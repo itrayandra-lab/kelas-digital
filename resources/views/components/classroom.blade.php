@@ -9,9 +9,12 @@
 @php
     $sections = $progress?->sections ?? $course->sections()->with('lessons')->get();
 
+    // User intern / magang: internship_position ada (tidak null)
+    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
+
     // Every module in study order, with where it links and whether the learner may open it.
     $items = collect([[
-        'key' => 'intro', 'group' => null, 'label' => 'Pengenalan Kelas', 'icon' => 'fa-flag', 'sub' => 'Mulai di sini',
+        'key' => 'intro', 'group' => null, 'label' => $isIntern ? 'Pengenalan Assessment' : 'Pengenalan Kelas', 'icon' => 'fa-flag', 'sub' => 'Mulai di sini',
         'url' => route('course.intro', $course->slug), 'open' => (bool) $progress, 'done' => $progress && $progress->percent() > 0,
     ]]);
 

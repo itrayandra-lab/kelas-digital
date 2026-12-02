@@ -246,10 +246,10 @@
                             @if($videoCount)<li><i class="fas fa-play-circle"></i>{{ $videoCount }} video pembelajaran</li>@endif
                             @if($textCount)<li><i class="fas fa-file-alt"></i>{{ $textCount }} materi bacaan</li>@endif
                             @if($totalMinutes)<li><i class="fas fa-clock"></i>Total {{ $fmtMinutes($totalMinutes) }}</li>@endif
-                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>Pre-test &amp; post-test di setiap modul ({{ $questionCount }} soal)</li>@endif
+                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>{{ $isIntern ? 'Tes di setiap modul' : 'Pre-test & post-test di setiap modul' }} ({{ $questionCount }} soal)</li>@endif
                             @if($course->schedule_start)<li><i class="fas fa-video"></i>Sesi live {{ $course->meeting_platform ? 'via '.$course->meeting_platform : '' }}</li>@endif
                             <li><i class="fas fa-mobile-alt"></i>Akses dari HP dan laptop</li>
-                            <li><i class="fas fa-infinity"></i>{{ $isIntern ? 'Mengerjakan kapan saja, sesuai kecepatanmu' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
+                            <li><i class="fas fa-infinity"></i>{{ $isIntern ? 'Kerjakan sesuai waktu yang ditetapkan' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
                         </ul>
                     </div>
                 </div>
@@ -302,17 +302,27 @@
             @endif
 
             {{-- Learning path --}}
-            @if($lessons->isNotEmpty() && ! $isIntern)
+            @if($lessons->isNotEmpty())
                 @php
-                    $steps = collect([
-                        $questionCount ? ['fa-clipboard-list', 'Pre-test modul', 'Ukur pemahaman awal'] : null,
-                        ['fa-book-open', 'Materi modul', 'Video & bacaan berurutan'],
-                        $questionCount ? ['fa-clipboard-check', 'Post-test modul', 'Lulus minimal '.$course->post_test_pass_score.', lalu modul berikutnya terbuka'] : null,
-                        ['fa-trophy', 'Selesai', 'Semua modul tuntas'],
-                    ])->filter()->values();
+                    if ($isIntern) {
+                        $steps = collect([
+                            ['fa-file-lines', 'Persiapan', 'Baca pengantar dan ketentuan integritas, lalu centang kesiapan untuk memulai.'],
+                            ['fa-clipboard-list', 'Instruksi Assessment', 'Baca petunjuk setiap bagian sebelum mulai mengerjakan soal.'],
+                            ['fa-pen-to-square', 'Mengerjakan Assessment', 'Kerjakan 45 soal dalam 3 sesi sesuai waktu tiap soal.'],
+                            ['fa-feather', 'Refleksi (Opsional)', 'Dua pertanyaan reflektif yang boleh diisi atau dilewati. Tidak dinilai dan tidak memengaruhi hasil.'],
+                            ['fa-flag-checkered', 'Selesai', 'Assessment selesai setelah soal terakhir terkirim. Info berikutnya dikirim lewat WhatsApp atau email.'],
+                        ]);
+                    } else {
+                        $steps = collect([
+                            $questionCount ? ['fa-clipboard-list', 'Pre-test modul', 'Ukur pemahaman awal'] : null,
+                            ['fa-book-open', 'Materi modul', 'Video & bacaan berurutan'],
+                            $questionCount ? ['fa-clipboard-check', 'Post-test modul', 'Lulus minimal '.$course->post_test_pass_score.', lalu modul berikutnya terbuka'] : null,
+                            ['fa-trophy', 'Selesai', 'Semua modul tuntas'],
+                        ])->filter()->values();
+                    }
                 @endphp
                 <div style="margin-bottom:2rem;">
-                    <h2 class="cd-h2">Alur belajar</h2>
+                    <h2 class="cd-h2">{{ $isIntern ? 'Alur Assessment' : 'Alur belajar' }}</h2>
                     <div class="cd-steps" style="--steps:{{ $steps->count() }};">
                         @foreach($steps as [$icon, $label, $hint])
                             <div class="cd-step">
@@ -327,7 +337,7 @@
 
             {{-- Curriculum --}}
             <div style="margin-bottom:2rem;" x-data="{ all: false, open: { 0: true } }">
-                <h2 class="cd-h2">Kurikulum</h2>
+                <h2 class="cd-h2">{{ $isIntern ? 'Assessment' : 'Kurikulum' }}</h2>
                 @if($sections->isEmpty())
                     <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isIntern ? 'Materi Assessment akan segera ditambahkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
                 @else
