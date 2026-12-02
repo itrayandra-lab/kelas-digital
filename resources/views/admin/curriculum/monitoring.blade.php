@@ -35,7 +35,7 @@
     {{-- Server-safe note --}}
     <div class="mb-4 p-3 bg-blue-50 border border-blue-100 rounded-lg text-xs text-blue-900">
         <i class="fas fa-shield-alt mr-1"></i>
-        Data diperbarui otomatis setiap <strong>3 detik</strong> lewat permintaan JSON ringan (polling), bukan koneksi permanen, agar server tetap aman dan tidak down.
+        Data diperbarui otomatis setiap <strong>30 detik</strong> lewat permintaan JSON ringan (polling), bukan koneksi permanen, agar server tetap aman dan tidak down.
         Semua informasi diambil dari data yang sudah ada di database (daftar, percobaan tes, progres soal).
     </div>
 
@@ -133,7 +133,7 @@ function monitor() {
         users: [], counts: { total:0, registered:0, started:0, in_progress:0, finished:0 },
         q: '', statusFilter: '', lastUpdate: '-', timer: null,
         dataUrl: {{ \Illuminate\Support\Js::from(route('admin.curriculum.monitoring.data', $course)) }},
-        init() { this.refresh(); this.timer = setInterval(() => this.refresh(), 3000); },
+        init() { this.refresh(); this.timer = setInterval(() => this.refresh(), 30000); },
         async refresh() {
             try {
                 const res = await fetch(this.dataUrl, { headers: { 'Accept': 'application/json' } });
