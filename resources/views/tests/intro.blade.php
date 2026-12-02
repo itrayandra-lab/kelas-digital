@@ -12,8 +12,8 @@
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
     
-    // Check if this is an internship assessment course
-    $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+    // Check if this is an internship assessment (user has internship_position)
+    $isInternshipAssessment = auth()->user()->internship_position !== null;
     $passedBefore = $kind === 'post' && $progress->postTestPassed($section);
     $attemptedBefore = $kind === 'post' && $history->isNotEmpty();
     // For internship assessment, cannot retake after any attempt (passed or not)
@@ -23,78 +23,124 @@
         @include('tests._header')
 
         @if($pending)
-            <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:2.5rem 1.5rem;text-align:center;">
-                <div style="width:72px;height:72px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
-                    <i class="fas fa-hourglass-half" style="font-size:1.8rem;color:#d97706;"></i>
+            @if($isInternshipAssessment)
+                {{-- For internship assessment: simple completion message without scores --}}
+                <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:2.5rem 1.5rem;text-align:center;">
+                    <div style="width:72px;height:72px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="fas fa-check" style="font-size:1.8rem;color:#0284c7;"></i>
+                    </div>
+                    <h2 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);">Assessment Telah Selesai</h2>
+                    <p style="font-size:.9rem;color:var(--muted);margin:.5rem auto 1.5rem;max-width:500px;line-height:1.7;">
+                        Terima kasih telah menyelesaikan Assessment Program Maganghub Kemnaker. Jawaban Anda telah disimpan dan sedang diproses.
+                        <br><br>
+                        <strong>Tahap Selanjutnya:</strong><br>
+                        Tim pengurus program akan mengevaluasi hasil assessment Anda dan memberikan informasi lanjutan melalui email dalam waktu yang akan ditentukan. Pantau email Anda untuk perkembangan selanjutnya.
+                    </p>
+                    <a href="{{ route('dashboard') }}" style="display:inline-block;padding:.75rem 1.5rem;background:var(--blue);color:#fff;font-weight:700;border-radius:10px;text-decoration:none;">Ke Dashboard</a>
                 </div>
-                <h2 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);">Hasilmu sedang diverifikasi</h2>
-                <p style="font-size:.9rem;color:var(--muted);margin:.5rem auto 0;max-width:460px;">
-                    Jawabanmu sudah terkirim. Jawaban essay sedang diperiksa, jadi nilainya belum bisa ditampilkan.
-                    Cek lagi halaman ini atau <strong>Kursus Saya</strong> nanti.
-                </p>
-                <a href="{{ route('dashboard') }}" style="display:inline-block;margin-top:1.25rem;padding:.75rem 1.5rem;background:var(--blue);color:#fff;font-weight:700;border-radius:10px;text-decoration:none;">Ke Kursus Saya</a>
-            </div>
+            @else
+                {{-- For regular courses: show verification message --}}
+                <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:2.5rem 1.5rem;text-align:center;">
+                    <div style="width:72px;height:72px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                        <i class="fas fa-hourglass-half" style="font-size:1.8rem;color:#d97706;"></i>
+                    </div>
+                    <h2 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);">Hasilmu sedang diverifikasi</h2>
+                    <p style="font-size:.9rem;color:var(--muted);margin:.5rem auto 0;max-width:460px;">
+                        Jawabanmu sudah terkirim. Jawaban essay sedang diperiksa, jadi nilainya belum bisa ditampilkan.
+                        Cek lagi halaman ini atau <strong>Kursus Saya</strong> nanti.
+                    </p>
+                    <a href="{{ route('dashboard') }}" style="display:inline-block;margin-top:1.25rem;padding:.75rem 1.5rem;background:var(--blue);color:#fff;font-weight:700;border-radius:10px;text-decoration:none;">Ke Kursus Saya</a>
+                </div>
+            @endif
         @else
             <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:1.75rem;">
-                <p style="font-size:.95rem;color:var(--ink-2);line-height:1.7;">
-                    @if($kind === 'pre')
-                        Pre-test mengukur pemahaman awalmu sebelum mempelajari modul ini. Nilainya tidak menentukan kelulusan.
+                @if(!$isInternshipAssessment)
+                    <p style="font-size:.95rem;color:var(--ink-2);line-height:1.7;">
+                        @if($kind === 'pre')
+                            Pre-test mengukur pemahaman awalmu sebelum mempelajari modul ini. Nilainya tidak menentukan kelulusan.
+                        @else
+                            Post-test menguji pemahamanmu setelah mempelajari modul ini. Kamu perlu nilai minimal
+                            <strong>{{ $course->post_test_pass_score }}</strong> untuk membuka modul berikutnya.
+                        @endif
+                    </p>
+
+                    <div style="background:var(--surf);border-radius:12px;padding:1rem 1.1rem;margin-top:1.1rem;">
+                        <div style="font-size:.8rem;font-weight:700;color:var(--ink);margin-bottom:.4rem;">
+                            {{ $kind === 'pre' ? 'Materi yang akan dibahas di modul ini' : 'Materi yang diuji' }}
+                        </div>
+                        <ol style="font-size:.85rem;color:var(--ink-2);line-height:1.8;padding-left:1.2rem;list-style:decimal;">
+                            @foreach($section->lessons as $lesson)
+                                <li>{{ $lesson->title }} <span style="color:var(--muted);">({{ $lesson->isVideo() ? 'video' : ($lesson->isPdf() ? 'PDF' : 'bacaan') }})</span></li>
+                            @endforeach
+                        </ol>
+                    </div>
+                    <div data-tour="test-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin:1.25rem 0;">
+                        <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
+                            <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $questions->count() }}</div>
+                            <div style="font-size:.75rem;color:var(--muted);">soal</div>
+                        </div>
+                        <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
+                            <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $totalMinutes }}</div>
+                            <div style="font-size:.75rem;color:var(--muted);">menit total</div>
+                        </div>
+                        <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
+                            <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $kind === 'pre' ? '-' : $course->post_test_pass_score }}</div>
+                            <div style="font-size:.75rem;color:var(--muted);">nilai lulus</div>
+                        </div>
+                    </div>
+
+                    <div style="font-size:.8rem;font-weight:700;color:var(--ink);margin-bottom:.3rem;">Tata cara</div>
+                    <ul data-tour="test-rules" style="font-size:.85rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
+                        <li>Soal muncul satu per satu. Kamu tidak bisa kembali ke soal sebelumnya.</li>
+                        <li>Setiap soal pilihan punya waktu {{ $choiceSeconds }} detik{{ $hasEssay ? ', dan setiap soal essay '.$essayMinutes.' menit' : '' }}. Kalau waktunya habis, soal itu dianggap kosong dan langsung lanjut.</li>
+                        <li>Sudah yakin dengan jawabanmu? Klik <strong>Lanjut</strong> tanpa menunggu waktu habis.</li>
+                        <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
+                        <li>Tes bisa diulang {{ \App\Models\QuizAttempt::RETAKE_WAIT_SECONDS / 60 }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
+                        @if($hasEssay)
+                            <li>Jawaban essay diperiksa berdasarkan ketepatan konsep dan kualitas argumen, jadi nilainya bisa muncul setelah diverifikasi.</li>
+                        @endif
+                    </ul>
+                @else
+                    {{-- For internship assessment: show waiting for approval only if already attempted --}}
+                    @if($history->isNotEmpty())
+                        <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:2.5rem 1.5rem;text-align:center;">
+                            <div style="width:72px;height:72px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                                <i class="fas fa-hourglass-half" style="font-size:1.8rem;color:#d97706;"></i>
+                            </div>
+                            <h2 style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;">Anda sudah melakukan assessment</h2>
+                            <p style="font-size:.95rem;color:var(--ink-2);margin:0;line-height:1.7;">
+                                Jawaban Anda sedang menunggu persetujuan dari tim penyelenggara program. Kami akan menginformasikan hasil evaluasi melalui email Anda.
+                            </p>
+                        </div>
                     @else
-                        Post-test menguji pemahamanmu setelah mempelajari modul ini. Kamu perlu nilai minimal
-                        <strong>{{ $course->post_test_pass_score }}</strong> untuk membuka modul berikutnya.
+                        {{-- For internship assessment before first attempt: show intro message --}}
+                        <div style="background:#f0f9ff;border:1.5px solid #bfdbfe;border-radius:16px;padding:2rem 1.5rem;text-align:center;margin-bottom:1.5rem;">
+                            <h3 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);margin-bottom:0.75rem;">Siap Mengerjakan Assessment?</h3>
+                            <p style="font-size:1rem;color:var(--ink-2);line-height:1.8;margin:0;">
+                                Silakan selesaikan assessment ini dengan sebaik-baiknya. Jawaban Anda akan dievaluasi oleh tim penyelenggara program Maganghub Kemnaker.
+                            </p>
+                        </div>
                     @endif
-                </p>
-
-                <div style="background:var(--surf);border-radius:12px;padding:1rem 1.1rem;margin-top:1.1rem;">
-                    <div style="font-size:.8rem;font-weight:700;color:var(--ink);margin-bottom:.4rem;">
-                        {{ $kind === 'pre' ? 'Materi yang akan dibahas di modul ini' : 'Materi yang diuji' }}
-                    </div>
-                    <ol style="font-size:.85rem;color:var(--ink-2);line-height:1.8;padding-left:1.2rem;list-style:decimal;">
-                        @foreach($section->lessons as $lesson)
-                            <li>{{ $lesson->title }} <span style="color:var(--muted);">({{ $lesson->isVideo() ? 'video' : ($lesson->isPdf() ? 'PDF' : 'bacaan') }})</span></li>
-                        @endforeach
-                    </ol>
-                </div>
-                <div data-tour="test-stats" style="display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem;margin:1.25rem 0;">
-                    <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
-                        <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $questions->count() }}</div>
-                        <div style="font-size:.75rem;color:var(--muted);">soal</div>
-                    </div>
-                    <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
-                        <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $totalMinutes }}</div>
-                        <div style="font-size:.75rem;color:var(--muted);">menit total</div>
-                    </div>
-                    <div style="background:var(--surf);border-radius:12px;padding:.9rem;text-align:center;">
-                        <div style="font-family:'Sora',sans-serif;font-size:1.4rem;font-weight:800;color:var(--ink);">{{ $kind === 'pre' ? '-' : $course->post_test_pass_score }}</div>
-                        <div style="font-size:.75rem;color:var(--muted);">nilai lulus</div>
-                    </div>
-                </div>
-
-                <div style="font-size:.8rem;font-weight:700;color:var(--ink);margin-bottom:.3rem;">Tata cara</div>
-                <ul data-tour="test-rules" style="font-size:.85rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
-                    <li>Soal muncul satu per satu. Kamu tidak bisa kembali ke soal sebelumnya.</li>
-                    <li>Setiap soal pilihan punya waktu {{ $choiceSeconds }} detik{{ $hasEssay ? ', dan setiap soal essay '.$essayMinutes.' menit' : '' }}. Kalau waktunya habis, soal itu dianggap kosong dan langsung lanjut.</li>
-                    <li>Sudah yakin dengan jawabanmu? Klik <strong>Lanjut</strong> tanpa menunggu waktu habis.</li>
-                    <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
-                    <li>Tes bisa diulang {{ \App\Models\QuizAttempt::RETAKE_WAIT_SECONDS / 60 }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
-                    @if($hasEssay)
-                        <li>Jawaban essay diperiksa berdasarkan ketepatan konsep dan kualitas argumen, jadi nilainya bisa muncul setelah diverifikasi.</li>
-                    @endif
-                </ul>
+                @endif
 
                 @if($history->isNotEmpty())
-                    @php $passedBefore = $kind === 'post' && $progress->postTestPassed($section); @endphp
                     @if($kind === 'pre')
                         <div style="background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
                             Nilai pre-test pertamamu, <strong>{{ $progress->firstScore($section, 'pre') ?? '-' }}</strong>, tetap tercatat sebagai nilai awal. Mengulang pre-test hanya untuk latihan.
                         </div>
                     @elseif($passedBefore)
                         @if($isInternshipAssessment)
-                            {{-- For internship assessment, show that they passed and cannot retake --}}
-                            <div style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
-                                <i class="fas fa-check-circle" style="margin-right:.5rem;"></i>
-                                <strong>Assessment selesai!</strong> Nilai akhir kamu: <strong>{{ $progress->postScore($section) }}</strong>. 
-                                Hasil telah disimpan dan tidak dapat diubah. Terima kasih telah mengikuti Assessment Program Maganghub.
+                            {{-- For internship assessment, show completion without scores --}}
+                            <div style="background:#dbeafe;color:#0284c7;border:1px solid #0284c7;border-radius:10px;padding:1.25rem 1rem;font-size:.875rem;margin-top:1rem;line-height:1.6;">
+                                <div style="display:flex;align-items:flex-start;gap:.75rem;">
+                                    <i class="fas fa-check-circle" style="margin-top:.2rem;flex-shrink:0;font-size:1.3rem;"></i>
+                                    <div>
+                                        <strong style="display:block;margin-bottom:.4rem;">Assessment Selesai</strong>
+                                        <p style="margin:0 0 .6rem;">Terima kasih telah menyelesaikan Assessment Program Maganghub Kemnaker. Jawaban Anda telah disimpan dan diproses oleh sistem.</p>
+                                        <p style="margin:0 0 .6rem;"><strong>Tahap Selanjutnya:</strong> Tim pengurus program akan mengevaluasi hasil assessment Anda secara menyeluruh dan memberikan informasi lanjutan tentang tahapan berikutnya melalui email dalam waktu yang akan ditentukan.</p>
+                                        <p style="margin:0;font-size:.8rem;color:#0c4a6e;">Pantau email Anda dan dashboard untuk perkembangan lebih lanjut.</p>
+                                    </div>
+                                </div>
                             </div>
                         @else
                             <div style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
@@ -104,16 +150,15 @@
                         @endif
                     @elseif(! $lastAttempt->isPending())
                         @if($isInternshipAssessment)
-                            {{-- For internship assessment, show comprehensive feedback message --}}
-                            <div style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:10px;padding:1.25rem 1rem;font-size:.875rem;margin-top:1rem;line-height:1.6;">
+                            {{-- For internship assessment, show simple message without scores --}}
+                            <div style="background:#f0f9ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:10px;padding:1.25rem 1rem;font-size:.875rem;margin-top:1rem;line-height:1.6;">
                                 <div style="display:flex;align-items:flex-start;gap:.75rem;">
                                     <i class="fas fa-info-circle" style="margin-top:.2rem;flex-shrink:0;"></i>
                                     <div>
                                         <strong style="display:block;margin-bottom:.4rem;">Assessment Tahap Awal</strong>
-                                        <p style="margin:0 0 .6rem;">Skor Anda saat ini: <strong>{{ $lastAttempt->score }}</strong> dari 100 (target minimum: {{ $course->post_test_pass_score }}).</p>
                                         <p style="margin:0 0 .6rem;">Kesempatan asesmen ini hanya satu kali untuk memastikan proses evaluasi yang fair dan objektif. Hasil Anda sedang dalam tahap review awal oleh tim penyelenggara program.</p>
                                         <p style="margin:0 0 .6rem;"><strong>Langkah selanjutnya:</strong> Tim pengurus program akan mengevaluasi hasil assessment Anda secara menyeluruh dan memberikan umpan balik serta informasi lanjutan melalui email dan dashboard Anda dalam waktu yang akan ditentukan.</p>
-                                        <p style="margin:0;font-size:.8rem;color:#7f1d1d;">Jika ada pertanyaan, silakan hubungi penyelenggara melalui email dukungan atau portal program.</p>
+                                        <p style="margin:0;font-size:.8rem;color:#1e40af;">Jika ada pertanyaan, silakan hubungi penyelenggara melalui email dukungan atau portal program.</p>
                                     </div>
                                 </div>
                             </div>
@@ -124,7 +169,7 @@
                         @endif
                     @endif
 
-                    @if(!($isInternshipAssessment && $attemptedBefore))
+                    @if(!$isInternshipAssessment && $history->isNotEmpty())
                         <div style="margin-top:1rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
                             <div style="padding:.6rem 1rem;background:var(--surf);font-size:.8rem;font-weight:700;color:var(--ink);">Riwayat percobaan</div>
                             @foreach($history as $past)
@@ -159,7 +204,7 @@
                         </button>
                     </form>
                 @elseif($isInternshipAssessment && $attemptedBefore)
-                    <div style="margin-top:1.5rem;padding:1rem;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;text-align:center;font-size:.9rem;color:#991b1b;">
+                    <div style="margin-top:1.5rem;padding:1rem;background:#f0f9ff;border:1px solid #bfdbfe;border-radius:12px;text-align:center;font-size:.9rem;color:#1e40af;">
                         <i class="fas fa-lock" style="margin-right:.5rem;"></i>
                         <strong>Assessment telah selesai</strong> dan tidak dapat diulang. Hasil Anda sudah tercatat.
                     </div>

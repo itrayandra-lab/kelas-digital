@@ -193,6 +193,26 @@
                                 @enderror
                             </div>
 
+                            <div>
+                                <label for="assessment_start_datetime" class="block text-sm font-medium text-gray-700 mb-2">Tanggal Launching Kelas (Mulai)</label>
+                                <input type="datetime-local" name="assessment_start_datetime" id="assessment_start_datetime"
+                                    value="{{ old('assessment_start_datetime') }}"
+                                    class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                @error('assessment_start_datetime')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
+                            <div>
+                                <label for="assessment_end_datetime" class="block text-sm font-medium text-gray-700 mb-2">Tanggal Launching Kelas (Selesai)</label>
+                                <input type="datetime-local" name="assessment_end_datetime" id="assessment_end_datetime"
+                                    value="{{ old('assessment_end_datetime') }}"
+                                    class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                                @error('assessment_end_datetime')
+                                    <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                @enderror
+                            </div>
+
 
                             <div class="md:col-span-2">
                                 <label for="benefits" class="block text-sm font-medium text-gray-700 mb-2">Yang Akan Didapat (Benefits)</label>

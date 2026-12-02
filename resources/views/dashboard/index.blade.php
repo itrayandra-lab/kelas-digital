@@ -289,6 +289,29 @@
                 </div>
             @endif
 
+            @if($user->internship_position && $assessmentCourse && !$isEnrolledInAssessment)
+                <h2 class="db-h2">Daftar Assessment</h2>
+                <div class="db-box db-resume" style="display:grid;grid-template-columns:minmax(0,1fr);overflow:hidden;box-shadow:0 10px 30px rgba(10,22,40,.07);margin-bottom:2.25rem;">
+                    <div style="background:linear-gradient(135deg,#1474bc,#10b981);min-height:100%;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;aspect-ratio:16/9;padding:2rem;">
+                        <div style="text-align:center;color:#fff;">
+                            <i class="fas fa-clipboard-check" style="font-size:2.5rem;margin-bottom:.8rem;display:block;opacity:.9;"></i>
+                            <p style="font-family:'Sora',sans-serif;font-size:1.15rem;font-weight:700;margin:0;">Assessment Program Magang</p>
+                        </div>
+                    </div>
+                    <div class="db-resume-body">
+                        <div>
+                            <h3 class="db-resume-title">{{ $assessmentCourse->title }}</h3>
+                            <p style="font-size:.9rem;color:var(--muted);margin:.5rem 0 1rem;line-height:1.5;">Daftarkan diri Anda sekarang untuk mengikuti assessment program internship. Ini adalah langkah penting dalam perjalanan karir Anda.</p>
+                        </div>
+                        <div>
+                            <a href="{{ route('course.show', $assessmentCourse->slug) }}" class="db-btn">
+                                <i class="fas fa-arrow-right" aria-hidden="true"></i> Daftar Sekarang
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
             <h2 class="db-h2">{{ $user->internship_position ? 'ASSESSMENT' : 'Kursus saya' }}</h2>
             @if(! $total && $unpaid->isEmpty())
                 <div class="db-empty">
@@ -384,25 +407,27 @@
                 <a href="{{ route('events.index') }}" class="db-ev-more">{{ $myEvents->isEmpty() ? 'Lihat event mendatang' : 'Lihat event lainnya' }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
             </div>
 
-            <div class="db-box">
-                <h3><i class="fas fa-chart-line" aria-hidden="true"></i> Nilai tes terakhir</h3>
-                @forelse($recentTests as $attempt)
-                    @php
-                        $state = $attempt->isPending() ? 'wait' : ($attempt->kind === 'pre' ? 'pre' : ($attempt->passed ? 'ok' : 'no'));
-                        $label = ['wait' => 'Sedang diverifikasi', 'pre' => 'Nilai awal', 'ok' => 'Lulus', 'no' => 'Belum lulus'][$state];
-                    @endphp
-                    <div class="db-test">
-                        <div class="db-score {{ $state }}">{{ $state === 'wait' ? '…' : $attempt->score }}</div>
-                        <div class="db-test-info">
-                            <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : 'Post-test' }} · {{ $attempt->section?->title }}</b>
-                            <small>{{ $attempt->course?->title }}</small>
-                            <em class="{{ $state }}">{{ $label }}</em>
+            @if(!auth()->user()->internship_position)
+                <div class="db-box">
+                    <h3><i class="fas fa-chart-line" aria-hidden="true"></i> Nilai tes terakhir</h3>
+                    @forelse($recentTests as $attempt)
+                        @php
+                            $state = $attempt->isPending() ? 'wait' : ($attempt->kind === 'pre' ? 'pre' : ($attempt->passed ? 'ok' : 'no'));
+                            $label = ['wait' => 'Sedang diverifikasi', 'pre' => 'Nilai awal', 'ok' => 'Lulus', 'no' => 'Belum lulus'][$state];
+                        @endphp
+                        <div class="db-test">
+                            <div class="db-score {{ $state }}">{{ $state === 'wait' ? '…' : $attempt->score }}</div>
+                            <div class="db-test-info">
+                                <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : 'Post-test' }} · {{ $attempt->section?->title }}</b>
+                                <small>{{ $attempt->course?->title }}</small>
+                                <em class="{{ $state }}">{{ $label }}</em>
+                            </div>
                         </div>
-                    </div>
-                @empty
-                    <p class="db-note" style="font-size:.85rem;margin:0;">Nilai pre-test dan post-test akan muncul di sini setelah kamu mengerjakannya.</p>
-                @endforelse
-            </div>
+                    @empty
+                        <p class="db-note" style="font-size:.85rem;margin:0;">Nilai pre-test dan post-test akan muncul di sini setelah kamu mengerjakannya.</p>
+                    @endforelse
+                </div>
+            @endif
 
             <div class="db-box">
                 <h3><i class="fas fa-route" aria-hidden="true"></i> Cara belajar di sini</h3>

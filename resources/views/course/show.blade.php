@@ -221,6 +221,16 @@
                         </div>
                     @endif
 
+                    @if($course->assessment_start_datetime && $course->assessment_end_datetime)
+                        <div style="margin-top:.75rem;padding:.75rem;background:#f0f9ff;border:1px solid #bfdbfe;border-radius:10px;">
+                            <div style="font-size:.8rem;font-weight:700;color:#0284c7;margin-bottom:.4rem;"><i class="fas fa-calendar-alt" style="margin-right:.4rem;"></i>Jadwal Assessment</div>
+                            <div style="font-size:.85rem;color:var(--ink-2);line-height:1.6;">
+                                <div><strong>Mulai:</strong> {{ $course->assessment_start_datetime->locale('id')->translatedFormat('d F Y H:i') }} WIB</div>
+                                <div><strong>Selesai:</strong> {{ $course->assessment_end_datetime->locale('id')->translatedFormat('d F Y H:i') }} WIB</div>
+                            </div>
+                        </div>
+                    @endif
+
                     @include('course._cta')
 
                     @if($userEnrollment && $userEnrollment->payment_status === 'pending' && $userEnrollment->status === 'pending' && ! $course->isFreeClass())

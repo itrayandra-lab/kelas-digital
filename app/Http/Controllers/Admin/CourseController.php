@@ -66,6 +66,8 @@ class CourseController extends Controller
             'schedule_end' => 'nullable|date|after_or_equal:schedule_start',
             'meeting_platform' => 'nullable|string|max:100',
             'meeting_link' => 'nullable|url|max:500',
+            'assessment_start_datetime' => 'nullable|date_format:Y-m-d\TH:i',
+            'assessment_end_datetime' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:assessment_start_datetime',
         ]);
 
         $thumbnail = 'default-course.jpg';
@@ -89,6 +91,8 @@ class CourseController extends Controller
             'schedule_end' => $data['schedule_end'] ?? null,
             'meeting_platform' => $data['meeting_platform'] ?? null,
             'meeting_link' => $data['meeting_link'] ?? null,
+            'assessment_start_datetime' => $data['assessment_start_datetime'] ?? null,
+            'assessment_end_datetime' => $data['assessment_end_datetime'] ?? null,
         ]);
 
         // Next step after creating a course is building its curriculum, so go straight there.
@@ -213,6 +217,8 @@ class CourseController extends Controller
             'schedule_end' => 'nullable|date|after_or_equal:schedule_start',
             'meeting_platform' => 'nullable|string|max:100',
             'meeting_link' => 'nullable|url|max:500',
+            'assessment_start_datetime' => 'nullable|date_format:Y-m-d\TH:i',
+            'assessment_end_datetime' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:assessment_start_datetime',
         ]);
 
         $payload = [
@@ -230,6 +236,8 @@ class CourseController extends Controller
             'schedule_end' => $data['schedule_end'] ?? null,
             'meeting_platform' => $data['meeting_platform'] ?? null,
             'meeting_link' => $data['meeting_link'] ?? null,
+            'assessment_start_datetime' => $data['assessment_start_datetime'] ?? null,
+            'assessment_end_datetime' => $data['assessment_end_datetime'] ?? null,
         ];
 
         if ($request->hasFile('thumbnail')) {

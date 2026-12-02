@@ -68,6 +68,18 @@ class DashboardController extends Controller
             ->sortBy(fn ($r) => $r->event->event_date->format('Y-m-d').$r->session->starts_at)
             ->values();
 
-        return view('dashboard.index', compact('user', 'ongoing', 'finished', 'unpaid', 'recentTests', 'stats', 'recommended', 'myEvents'));
+        // For internship users: check if they're enrolled in the assessment course
+        $assessmentCourse = null;
+        $isEnrolledInAssessment = false;
+        if ($user->internship_position) {
+            $assessmentCourse = Course::where('slug', 'assessment-maganghub-kemnaker')->first();
+            if ($assessmentCourse) {
+                $isEnrolledInAssessment = $user->enrolledCourses()
+                    ->where('course_id', $assessmentCourse->id)
+                    ->exists();
+            }
+        }
+
+        return view('dashboard.index', compact('user', 'ongoing', 'finished', 'unpaid', 'recentTests', 'stats', 'recommended', 'myEvents', 'assessmentCourse', 'isEnrolledInAssessment'));
     }
 }

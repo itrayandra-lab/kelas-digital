@@ -53,6 +53,8 @@ class Course extends Model
         'meeting_platform',
         'meeting_link',
         'post_test_pass_score',
+        'assessment_start_datetime',
+        'assessment_end_datetime',
     ];
 
     /**
@@ -77,6 +79,8 @@ class Course extends Model
         'featured_at' => 'datetime',
         'schedule_start' => 'datetime',
         'schedule_end' => 'datetime',
+        'assessment_start_datetime' => 'datetime',
+        'assessment_end_datetime' => 'datetime',
     ];
 
     /**

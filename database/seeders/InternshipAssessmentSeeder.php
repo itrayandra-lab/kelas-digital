@@ -36,6 +36,8 @@ class InternshipAssessmentSeeder extends Seeder
             'thumbnail' => 'default-course.jpg',
             'trailer_video_id' => null,
             'post_test_pass_score' => 70,
+            'assessment_start_datetime' => now()->setHour(7)->setMinute(0)->setSecond(0), // 7:00 AM today
+            'assessment_end_datetime' => now()->setHour(12)->setMinute(0)->setSecond(0), // 12:00 PM today
         ]);
 
         // Create the three sections for the assessment

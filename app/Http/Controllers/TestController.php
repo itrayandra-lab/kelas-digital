@@ -69,8 +69,8 @@ class TestController extends Controller
     {
         [$course, $progress] = $this->context($slug, $section, $kind);
 
-        // For internship assessment course, prevent retaking post-test after any attempt
-        $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+        // For internship assessment (user has internship_position), prevent retaking post-test after any attempt
+        $isInternshipAssessment = auth()->user()->internship_position !== null;
         if ($isInternshipAssessment && $kind === 'post') {
             $hasAttempted = QuizAttempt::where('user_id', auth()->id())
                 ->where('course_id', $course->id)
@@ -147,7 +147,18 @@ class TestController extends Controller
         $questions = $attempt->questions();
 
         if ($attempt->isFinished($questions)) {
-            $attempt->finish($questions, $course->post_test_pass_score, app(EssayGrader::class));
+            // Grade pilihan ganda dan multiple choice otomatis
+            $marks = (array) $attempt->essay_marks;
+            foreach ($questions->where('type', '!=', 'essay') as $q) {
+                $marks[$q->id] = $q->scoreFor($attempt->answers[$q->id] ?? null);
+            }
+            $attempt->essay_marks = $marks;
+
+            // Set status pending saat user selesai (essay belum dinilai)
+            $attempt->status = 'pending';
+
+            // Dispatch background job untuk grade essay
+            \App\Jobs\GradeEssayAnswers::dispatch($attempt->id);
         }
 
         $attempt->save();
