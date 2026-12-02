@@ -78,9 +78,10 @@
 
             <div class="au-row">
                 <div>
-                    <label for="username" class="au-label">Username/NIM</label>
+                    <label for="username" class="au-label">Username</label>
                     <input type="text" id="username" name="username" value="{{ old('username') }}" required autocomplete="username" spellcheck="false"
-                        minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" placeholder="mis. 122210xxx" class="au-input">
+                        minlength="3" maxlength="20" pattern="[A-Za-z0-9_\-]+" placeholder="mis. budi_santoso" class="au-input" aria-describedby="username-hint">
+                    <p class="au-hint" id="username-hint">3–20 karakter: huruf, angka, _ atau -</p>
                 </div>
                 <div>
                     <label for="email" class="au-label">Email *</label>

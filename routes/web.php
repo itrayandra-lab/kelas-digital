@@ -58,7 +58,7 @@ Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:lo
 Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::get('/register/maganghub', [InternshipRegistrationController::class, 'showRegister'])->name('internship.show');
-Route::post('/register/maganghub', [InternshipRegistrationController::class, 'register'])->name('internship.register');
+Route::post('/register/maganghub', [InternshipRegistrationController::class, 'register'])->middleware('throttle:register')->name('internship.register');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/courses', [CourseController::class, 'index'])->name('course.index');
