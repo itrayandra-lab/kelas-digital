@@ -67,7 +67,7 @@
                 <div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end;">
                     @if($section->pre_count)<span class="ci-chip">Pre-test</span>@endif
                     <span class="ci-chip">{{ $section->lessons->count() }} materi</span>
-                    @if($section->post_count)<span class="ci-chip">Post-test</span>@endif
+                    @if($section->post_count)<span class="ci-chip">{{ $isIntern ? 'Assessment' : 'Post-test' }}</span>@endif
                 </div>
             </div>
         @endforeach

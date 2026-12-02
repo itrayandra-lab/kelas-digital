@@ -20,14 +20,26 @@
 
     foreach ($sections as $sIndex => $section) {
         $no = $sIndex + 1;
-        $test = function (string $kind) use ($progress, $section, $course, $no) {
+        $test = function (string $kind) use ($progress, $section, $course, $no, $isIntern) {
             $done = $kind === 'pre' ? $progress?->preTestDone($section) : $progress?->postTestPassed($section);
             $score = $done ? ($kind === 'pre' ? $progress->firstScore($section, 'pre') : $progress->postScore($section)) : null;
 
+            // Internship / magang: tanpa pre-test; post-test disebut "Assessment", progres tidak butuh lulus.
+            $label = $kind === 'pre'
+                ? 'Pre-test'
+                : ($isIntern ? 'Assessment' : 'Post-test');
+            $sub = ($kind === 'pre'
+                    ? 'Ukur pemahaman awal'
+                    : ($isIntern ? 'Selesai untuk lanjut' : 'Lulus untuk lanjut'));
+            // Intern: skor tidak ditampilkan (hide scores) sesuai ketentuan asesmen
+            if (! $isIntern) {
+                $sub .= $score !== null ? " · Skor {$score}" : '';
+            }
+
             return [
                 'key' => "{$kind}-{$section->id}", 'group' => $section, 'no' => $no,
-                'label' => $kind === 'pre' ? 'Pre-test' : 'Post-test',
-                'sub' => ($kind === 'pre' ? 'Ukur pemahaman awal' : 'Lulus untuk lanjut').($score !== null ? " · Skor {$score}" : ''),
+                'label' => $label,
+                'sub' => $sub,
                 'icon' => $kind === 'pre' ? 'fa-clipboard-list' : 'fa-clipboard-check',
                 'url' => route('course.test', [$course->slug, $section, $kind]),
                 'open' => (bool) $progress?->testUnlocked($section, $kind), 'done' => (bool) $done,

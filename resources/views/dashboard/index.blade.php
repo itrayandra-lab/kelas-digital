@@ -282,7 +282,7 @@
                         </div>
                         <div>
                             <a href="{{ route('course.learn', $resume['course']->slug) }}" class="db-btn">
-                                <i class="fas fa-play" aria-hidden="true"></i> {{ $p->percent() > 0 ? 'Lanjut Belajar' : 'Mulai Belajar' }}
+                                <i class="fas fa-play" aria-hidden="true"></i> {{ $p->percent() > 0 ? ($user->internship_position !== null ? 'Lanjut Assessment' : 'Lanjut Belajar') : 'Mulai Belajar' }}
                             </a>
                         </div>
                     </div>
@@ -418,7 +418,7 @@
                         <div class="db-test">
                             <div class="db-score {{ $state }}">{{ $state === 'wait' ? '…' : $attempt->score }}</div>
                             <div class="db-test-info">
-                                <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : 'Post-test' }} · {{ $attempt->section?->title }}</b>
+                                <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : ($user->internship_position !== null ? 'Assessment' : 'Post-test') }} · {{ $attempt->section?->title }}</b>
                                 <small>{{ $attempt->course?->title }}</small>
                                 <em class="{{ $state }}">{{ $label }}</em>
                             </div>
@@ -429,6 +429,7 @@
                 </div>
             @endif
 
+            @if($user->internship_position === null)
             <div class="db-box">
                 <h3><i class="fas fa-route" aria-hidden="true"></i> Cara belajar di sini</h3>
                 <ol class="db-steps">
@@ -438,6 +439,7 @@
                     <li><i class="fas fa-trophy" style="background:#efeafe;color:#6d4ed8;" aria-hidden="true"></i><span><b>Selesaikan kelas</b>Tuntaskan semua modul sampai akhir.</span></li>
                 </ol>
             </div>
+            @endif
         </aside>
     </div>
 

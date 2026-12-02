@@ -306,11 +306,10 @@
                 @php
                     if ($isIntern) {
                         $steps = collect([
-                            ['fa-file-lines', 'Persiapan', 'Baca pengantar dan ketentuan integritas, lalu centang kesiapan untuk memulai.'],
-                            ['fa-clipboard-list', 'Instruksi Assessment', 'Baca petunjuk setiap bagian sebelum mulai mengerjakan soal.'],
-                            ['fa-pen-to-square', 'Mengerjakan Assessment', 'Kerjakan 45 soal dalam 3 sesi sesuai waktu tiap soal.'],
-                            ['fa-feather', 'Refleksi (Opsional)', 'Dua pertanyaan reflektif yang boleh diisi atau dilewati. Tidak dinilai dan tidak memengaruhi hasil.'],
-                            ['fa-flag-checkered', 'Selesai', 'Assessment selesai setelah soal terakhir terkirim. Info berikutnya dikirim lewat WhatsApp atau email.'],
+                            ['fa-clipboard-list', 'Baca instruksi setiap bagian', 'Sebelum mengerjakan setiap bagian, baca petunjuk pengerjaannya terlebih dahulu.'],
+                            ['fa-pen-to-square', 'Jawab 45 soal dalam satu sesi', 'Single Choice: 20 soal, pilih 1 dari 5 pilihan, 60 detik per soal. / Multiple Choice: 20 soal, pilih tepat 3 dari 6 pilihan, 60 detik per soal. / Essay: 5 soal, 120–240 detik per soal, dijawab dengan kata-kata Anda sendiri.'],
+                            ['fa-stopwatch', 'Ikuti aturan waktu dan navigasi', 'Soal ditampilkan satu per satu dan tidak dapat dikembalikan. Anda dapat mengubah jawaban selama belum dikirim dan waktu masih tersedia. Assessment tidak dapat dijeda atau ditunda.'],
+                            ['fa-flag-checkered', 'Selesaikan Assessment', 'Refleksi di akhir bersifat opsional dan tidak dinilai. Setelah soal terakhir terkirim, Assessment selesai. Informasi berikutnya akan dikirim lewat WhatsApp atau email.'],
                         ]);
                     } else {
                         $steps = collect([
@@ -322,7 +321,7 @@
                     }
                 @endphp
                 <div style="margin-bottom:2rem;">
-                    <h2 class="cd-h2">{{ $isIntern ? 'Alur Assessment' : 'Alur belajar' }}</h2>
+                    <h2 class="cd-h2">{{ $isIntern ? 'Mekanisme Assessment' : 'Alur belajar' }}</h2>
                     <div class="cd-steps" style="--steps:{{ $steps->count() }};">
                         @foreach($steps as [$icon, $label, $hint])
                             <div class="cd-step">
@@ -375,7 +374,7 @@
                                 @if($section->post_count)
                                     <div class="cd-row">
                                         <i class="fas {{ $progress?->postTestPassed($section) ? 'fa-check-circle ok' : 'fa-clipboard-check' }} ic"></i>
-                                        <span class="t"><strong>Post-test</strong> · {{ $section->post_count }} soal · lulus minimal {{ $course->post_test_pass_score }}</span>
+                                        <span class="t"><strong>{{ $isIntern ? 'Assessment' : 'Post-test' }}</strong> · {{ $section->post_count }} soal · {{ $isIntern ? 'selesai untuk lanjut' : 'lulus minimal '.$course->post_test_pass_score }}</span>
                                         @if($progress?->reviewer)<a href="{{ route('course.test', [$course->slug, $section, 'post']) }}">Buka</a>@endif
                                     </div>
                                 @endif

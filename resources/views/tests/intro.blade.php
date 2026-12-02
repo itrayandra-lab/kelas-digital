@@ -1,7 +1,12 @@
 @extends('layouts.app')
 
+@php
+    // Check if this is an internship assessment (user has internship_position)
+    $isInternshipAssessment = auth()->check() && auth()->user()->internship_position !== null;
+@endphp
+
 @section('seo')
-    <title>{{ ($kind === 'pre' ? 'Pre-test' : 'Post-test').' '.$section->title.' — '.$course->title }} - Ray Academy</title>
+    <title>{{ ($kind === 'pre' ? 'Pre-test' : ($isInternshipAssessment ? 'Assessment' : 'Post-test')).' '.$section->title.' — '.$course->title }} - Ray Academy</title>
     <meta name="robots" content="noindex">
 @endsection
 
@@ -196,7 +201,7 @@
                           onsubmit="const b = this.querySelector('button'); if (b.disabled) return false; b.disabled = true; b.textContent = 'Memulai...';">
                         @csrf
                         <button type="submit" data-tour="test-start" @disabled($waitSeconds) style="width:100%;padding:.9rem;background:var(--blue);color:#fff;font-weight:700;font-size:.95rem;border:none;border-radius:12px;cursor:pointer;{{ $waitSeconds ? 'opacity:.5;cursor:not-allowed;' : '' }}">
-                            {{ $history->isNotEmpty() ? 'Ulangi' : 'Mulai' }} {{ $kind === 'pre' ? 'Pre-test' : 'Post-test' }}
+                            {{ $history->isNotEmpty() ? 'Ulangi' : 'Mulai' }} {{ $kind === 'pre' ? 'Pre-test' : ($isInternshipAssessment ? 'Assessment' : 'Post-test') }}
                         </button>
                     </form>
                 @elseif($isInternshipAssessment && $attemptedBefore)
