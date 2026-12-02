@@ -23,7 +23,7 @@
                         </form>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }}</div>
+                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ $question->duration_seconds ?? 30 }} detik</div>
                         <div class="text-sm text-gray-900 whitespace-pre-line">{{ $question->question }}</div>
                         @if($question->type === 'essay')
                             <div class="mt-1 text-xs text-gray-600"><span class="font-semibold text-green-700">Kunci:</span> {{ Str::limit($question->answer_key, 140) }}</div>

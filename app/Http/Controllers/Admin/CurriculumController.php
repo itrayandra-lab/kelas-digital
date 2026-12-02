@@ -205,6 +205,7 @@ class CurriculumController extends Controller
                 $question = $section->questions()->create([
                     'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'],
                     'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'order' => $i + 1,
+                    'duration_seconds' => 30,
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
@@ -291,6 +292,7 @@ class CurriculumController extends Controller
             'type' => ['required', Rule::in($types)],
             'question' => 'required|string|max:5000',
             'answer_key' => 'exclude_unless:type,essay|required|string|max:5000',
+            'duration_seconds' => 'nullable|integer|min:5|max:600',
             'options' => 'exclude_if:type,essay|exclude_if:type,true_false|required|array|min:2',
             'options.*.text' => 'exclude_if:type,essay|exclude_if:type,true_false|required|string|max:500',
             'correct' => 'exclude_if:type,essay|required|array|min:1',
@@ -300,13 +302,21 @@ class CurriculumController extends Controller
             'correct.required' => 'Tandai minimal satu jawaban yang benar.',
             'type.in' => 'Pre-test hanya boleh berisi pilihan ganda dan benar/salah.',
             'answer_key.required' => 'Kunci jawaban essay wajib diisi. AI memakainya untuk menilai jawaban peserta.',
+            'duration_seconds.integer' => 'Durasi harus berupa angka detik.',
+            'duration_seconds.min' => 'Durasi minimal 5 detik.',
+            'duration_seconds.max' => 'Durasi maksimal 600 detik (10 menit).',
         ]);
 
         if (in_array($data['type'], ['single', 'true_false']) && count($data['correct']) !== 1) {
             throw \Illuminate\Validation\ValidationException::withMessages(['correct' => 'Soal ini hanya boleh punya satu jawaban benar.']);
         }
 
-        return ['type' => $data['type'], 'question' => $data['question'], 'answer_key' => $data['answer_key'] ?? null];
+        return [
+            'type' => $data['type'],
+            'question' => $data['question'],
+            'answer_key' => $data['answer_key'] ?? null,
+            'duration_seconds' => $data['duration_seconds'] ?? 30,
+        ];
     }
 
     /**

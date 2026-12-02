@@ -80,8 +80,8 @@ class TestController extends Controller
                 ->exists();
             
             if ($hasAttempted) {
-                return redirect()->route('course.test', [$slug, $section, $kind])
-                    ->with('error', 'Assessment sudah diselesaikan. Kesempatan asesmen hanya satu kali dan tidak dapat diulang.');
+                return redirect()->route('course.learn', $course->slug)
+                    ->with('message', 'Assessment sudah diselesaikan. Silakan lanjut ke modul berikutnya.');
             }
         }
 
@@ -167,6 +167,13 @@ class TestController extends Controller
     private function afterFinish(QuizAttempt $attempt, Course $course, CourseSection $section)
     {
         $label = ($attempt->kind === 'pre' ? 'Pre-test ' : 'Post-test ').$section->title;
+
+        // Internship / magang: tidak bisa mengulang test, tetapi boleh lanjut ke modul berikutnya.
+        $isInternship = auth()->user()->internship_position !== null;
+        if ($isInternship && $attempt->kind === 'post') {
+            return redirect()->route('course.learn', $course->slug)
+                ->with('message', "{$label} selesai. Silakan lanjut ke modul berikutnya.");
+        }
 
         if ($attempt->isPending()) {
             return redirect()->route('course.test', [$course->slug, $section, $attempt->kind]);

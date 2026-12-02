@@ -175,7 +175,7 @@
                 <h1 class="db-hello">{{ $user->name }}</h1>
                 <p class="db-sub">
                     @if($resume)
-                        Kamu sedang belajar <strong>{{ $resume['course']->title }}</strong>{{ $resume['progress']->percent() > 0 ? ', sudah '.$resume['progress']->percent().'%. Ayo lanjutkan!' : '. Yuk, mulai hari ini!' }}
+                        Kamu sedang mengikuti <strong>{{ $resume['course']->title }}</strong>{{ $resume['progress']->percent() > 0 ? ', sudah '.$resume['progress']->percent().'%. Ayo lanjutkan!' : '. Yuk, mulai hari ini!' }}
                     @elseif($total)
                         Semua kelasmu sudah selesai. Saatnya pilih kelas baru.
                     @elseif($myEvents->isNotEmpty())
@@ -187,7 +187,7 @@
             </div>
         </div>
         <div class="db-stats" data-tour="stats">
-            <div class="db-stat c1"><i class="fas fa-book-open" aria-hidden="true"></i><strong>{{ $total }}</strong><span>Kelas diikuti</span></div>
+            <div class="db-stat c1"><i class="fas fa-book-open" aria-hidden="true"></i><strong>{{ $total }}</strong><span>{{ $user->internship_position !== null ? 'Tes yang diikuti' : 'Kelas diikuti' }}</span></div>
             <div class="db-stat c2"><i class="fas fa-play" aria-hidden="true"></i><strong>{{ $stats['lessons'] }}</strong><span>Materi dipelajari</span></div>
             <div class="db-stat c3"><i class="fas fa-clipboard-check" aria-hidden="true"></i><strong>{{ $stats['passed'] }}</strong><span>Modul lulus</span></div>
             <div class="db-stat c4"><i class="fas fa-trophy" aria-hidden="true"></i><strong>{{ $finished->count() }}</strong><span>Kelas selesai</span></div>

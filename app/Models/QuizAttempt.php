@@ -73,7 +73,8 @@ class QuizAttempt extends Model
 
     public static function secondsFor(CourseQuestion $question): int
     {
-        return $question->type === 'essay' ? self::SECONDS_PER_ESSAY : self::SECONDS_PER_CHOICE;
+        // Durasi per-soal dari database (default 30 detik untuk pilihan ganda, 180 untuk essay)
+        return (int) ($question->duration_seconds ?? ($question->type === 'essay' ? self::SECONDS_PER_ESSAY : self::SECONDS_PER_CHOICE));
     }
 
     /** Total time for a set of questions, for showing "20 menit" before a test starts. */

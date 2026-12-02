@@ -28,14 +28,16 @@
 @php
     $learnPoints = collect(preg_split('/\r?\n/', (string) $course->benefits))
         ->map(fn ($l) => trim(preg_replace('/^[\s•\-\*✅✔️☑️]+/u', '', $l)))->filter()->values();
+    // User intern / magang: internship_position ada (tidak null)
+    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
 @endphp
 
 <x-classroom :course="$course" :progress="$progress" current="intro">
     <div style="font-size:.75rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;">Persiapan Belajar</div>
-    <h1 style="font-family:'Sora',sans-serif;font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;color:var(--ink);margin:.3rem 0 1.25rem;">Pengenalan Kelas</h1>
+    <h1 style="font-family:'Sora',sans-serif;font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;color:var(--ink);margin:.3rem 0 1.25rem;">{{ $isIntern ? 'Pengenalan Assessment' : 'Pengenalan Kelas' }}</h1>
 
     <div class="ci-card">
-        <h2 class="ci-h2">Tentang kelas ini</h2>
+        <h2 class="ci-h2">{{ $isIntern ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
         <div style="font-size:.93rem;color:var(--ink-2);line-height:1.8;">{!! nl2br(e($course->description)) !!}</div>
         <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem;font-size:.85rem;color:var(--muted);">
             <span><i class="fas fa-chalkboard-teacher" style="color:var(--blue);"></i> {{ $course->instructor }}</span>
@@ -71,6 +73,28 @@
         @endforeach
     </div>
 
+    @if($isIntern)
+    <div class="ci-card">
+        <h2 class="ci-h2">Mekanisme Assessment</h2>
+        <div class="ci-steps">
+            <div class="ci-step"><span class="ci-step-n">1</span><div><strong>Kerjakan latihan terlebih dahulu</strong><p>Setiap bagian dibuka dengan latihan untuk memahami cara pengerjaan. Jawaban latihan tidak dinilai dan tidak memengaruhi hasil Assessment.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">2</span><div><strong>Jawab 45 soal dalam satu sesi</strong><p>Single Choice: 20 soal, pilih 1 dari 5 pilihan, 60 detik per soal.<br>Multiple Choice: 20 soal, pilih tepat 3 dari 6 pilihan, 60 detik per soal.<br>Essay: 5 soal, 120–240 detik per soal, dijawab dengan kata-kata Anda sendiri.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">3</span><div><strong>Ikuti aturan waktu dan navigasi</strong><p>Soal ditampilkan satu per satu dan tidak dapat dikembalikan. Anda dapat mengubah jawaban selama belum dikirim dan waktu masih tersedia. Assessment tidak dapat dijeda atau ditunda. Tersedia dua jeda istirahat, masing-masing maksimal 5 menit.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">4</span><div><strong>Selesaikan Assessment</strong><p>Setelah seluruh soal utama terkirim, Assessment selesai. Refleksi di akhir bersifat opsional dan tidak dinilai. Informasi tahap berikutnya tersedia di Candidate Portal.</p></div></div>
+        </div>
+    </div>
+
+    <div class="ci-card">
+        <h2 class="ci-h2">Aturan Assessment</h2>
+        <ul style="font-size:.88rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
+            <li>Soal muncul satu per satu, dan Anda tidak dapat kembali ke soal sebelumnya.</li>
+            <li>Setiap soal Single Choice dan Multiple Choice memiliki waktu 60 detik. Setiap soal Essay memiliki waktu 120–240 detik sesuai yang ditampilkan di layar.</li>
+            <li>Jika waktu habis, jawaban yang sudah tersimpan dikirim otomatis dan Anda lanjut ke soal berikutnya. Soal yang belum dijawab tercatat sebagai kosong.</li>
+            <li>Me-refresh atau menutup halaman tidak menghentikan waktu. Jika terjadi gangguan teknis, ikuti prosedur pemulihan yang ditampilkan di layar.</li>
+            <li>Assessment ini berisi pilihan ganda dan essay, tanpa soal benar atau salah. Essay dinilai dari substansi jawaban, bukan dari panjang, tata bahasa, atau kecepatan menjawab.</li>
+        </ul>
+    </div>
+    @else
     <div class="ci-card">
         <h2 class="ci-h2">Mekanisme belajar</h2>
         <div class="ci-steps">
@@ -91,6 +115,7 @@
             <li>Pre-test berisi soal pilihan dan benar/salah. Post-test bisa berisi essay yang dinilai dari ketepatan konsep dan kualitas argumenmu.</li>
         </ul>
     </div>
+    @endif
 
     <a href="{{ route('course.learn', $course->slug) }}" style="display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.95rem;background:var(--blue);color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">
         @php

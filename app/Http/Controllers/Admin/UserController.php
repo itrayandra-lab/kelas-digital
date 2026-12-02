@@ -17,15 +17,24 @@ class UserController extends Controller
     /**
      * Display a listing of users.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Exclude Super Admin users from the list
-        $users = User::with('roles')
+        $query = User::with('roles')
             ->whereDoesntHave('roles', function ($query) {
                 $query->where('name', 'Super-Admin');
-            })
-            ->latest()
-            ->paginate(20);
+            });
+
+        // Add search functionality
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('username', 'like', "%{$search}%");
+            });
+        }
+
+        $users = $query->latest()->paginate(20);
 
         return view('admin.users.index', compact('users'));
     }

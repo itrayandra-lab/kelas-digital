@@ -6,7 +6,7 @@
     
     // Check if this is an internship assessment course (by user internship_position)
     $isInternshipAssessment = auth()->user() && auth()->user()->internship_position !== null;
-    $startButtonText = $isInternshipAssessment ? 'Mulai Sekarang' : 'Mulai Belajar';
+    $startButtonText = $isInternshipAssessment ? 'Mulai Tes' : 'Mulai Belajar';
     
     // Check if assessment schedule has started (for internship assessment courses)
     $assessmentStarted = true;
@@ -36,7 +36,7 @@
         @if($progress?->isCourseFinished())
             <a href="{{ route('course.completed', $course->slug) }}" class="cta-btn cta-success"><i class="fas fa-trophy"></i> Lihat Hasil</a>
         @else
-            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? 'Lanjut Belajar' : $startButtonText }}</a>
+            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? ($isInternshipAssessment ? 'Lanjut Tes' : 'Lanjut Belajar') : $startButtonText }}</a>
         @endif
     @elseif($course->isFreeClass())
         @if($isInternshipAssessment && !$assessmentStarted)

@@ -29,14 +29,14 @@
                     <div style="width:72px;height:72px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
                         <i class="fas fa-check" style="font-size:1.8rem;color:#0284c7;"></i>
                     </div>
-                    <h2 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);">Assessment Telah Selesai</h2>
+                    <h2 style="font-family:'Sora',sans-serif;font-size:1.25rem;font-weight:800;color:var(--ink);">Assessment Selesai</h2>
                     <p style="font-size:.9rem;color:var(--muted);margin:.5rem auto 1.5rem;max-width:500px;line-height:1.7;">
-                        Terima kasih telah menyelesaikan Assessment Program Maganghub Kemnaker. Jawaban Anda telah disimpan dan sedang diproses.
+                        Terima kasih telah menyelesaikan Assessment Program Maganghub Kemnaker. Jawaban Anda sudah tersimpan.
                         <br><br>
-                        <strong>Tahap Selanjutnya:</strong><br>
-                        Tim pengurus program akan mengevaluasi hasil assessment Anda dan memberikan informasi lanjutan melalui email dalam waktu yang akan ditentukan. Pantau email Anda untuk perkembangan selanjutnya.
+                        <strong>Lanjut ke tahap selanjutnya Modul 2.</strong>
                     </p>
-                    <a href="{{ route('dashboard') }}" style="display:inline-block;padding:.75rem 1.5rem;background:var(--blue);color:#fff;font-weight:700;border-radius:10px;text-decoration:none;">Ke Dashboard</a>
+                    <a href="{{ route('course.learn', $course->slug) }}" style="display:inline-block;padding:.75rem 1.5rem;background:var(--blue);color:#fff;font-weight:700;border-radius:10px;text-decoration:none;margin-right:.5rem;"><i class="fas fa-arrow-right"></i> Lanjut ke tahap selanjutnya Modul 2</a>
+                    <a href="{{ route('dashboard') }}" style="display:inline-block;padding:.75rem 1.5rem;background:var(--surf);color:var(--ink);font-weight:700;border-radius:10px;text-decoration:none;border:1px solid var(--border);">Ke Dashboard</a>
                 </div>
             @else
                 {{-- For regular courses: show verification message --}}
@@ -104,12 +104,12 @@
                     {{-- For internship assessment: show waiting for approval only if already attempted --}}
                     @if($history->isNotEmpty())
                         <div style="background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:2.5rem 1.5rem;text-align:center;">
-                            <div style="width:72px;height:72px;border-radius:50%;background:#fef3c7;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
-                                <i class="fas fa-hourglass-half" style="font-size:1.8rem;color:#d97706;"></i>
+                            <div style="width:72px;height:72px;border-radius:50%;background:#dbeafe;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;">
+                                <i class="fas fa-check" style="font-size:1.8rem;color:#0284c7;"></i>
                             </div>
-                            <h2 style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;">Anda sudah melakukan assessment</h2>
+                            <h2 style="font-family:'Sora',sans-serif;font-size:1.5rem;font-weight:800;color:var(--ink);margin-bottom:0.5rem;">Assessment Selesai</h2>
                             <p style="font-size:.95rem;color:var(--ink-2);margin:0;line-height:1.7;">
-                                Jawaban Anda sedang menunggu persetujuan dari tim penyelenggara program. Kami akan menginformasikan hasil evaluasi melalui email Anda.
+                                Jawaban Anda sudah tersimpan. Silakan lanjut ke tahap selanjutnya Modul 2.
                             </p>
                         </div>
                     @else
@@ -136,9 +136,7 @@
                                     <i class="fas fa-check-circle" style="margin-top:.2rem;flex-shrink:0;font-size:1.3rem;"></i>
                                     <div>
                                         <strong style="display:block;margin-bottom:.4rem;">Assessment Selesai</strong>
-                                        <p style="margin:0 0 .6rem;">Terima kasih telah menyelesaikan Assessment Program Maganghub Kemnaker. Jawaban Anda telah disimpan dan diproses oleh sistem.</p>
-                                        <p style="margin:0 0 .6rem;"><strong>Tahap Selanjutnya:</strong> Tim pengurus program akan mengevaluasi hasil assessment Anda secara menyeluruh dan memberikan informasi lanjutan tentang tahapan berikutnya melalui email dalam waktu yang akan ditentukan.</p>
-                                        <p style="margin:0;font-size:.8rem;color:#0c4a6e;">Pantau email Anda dan dashboard untuk perkembangan lebih lanjut.</p>
+                                        <p style="margin:0;">Jawaban Anda sudah tersimpan. Silakan lanjut ke tahap selanjutnya Modul 2.</p>
                                     </div>
                                 </div>
                             </div>
@@ -155,10 +153,8 @@
                                 <div style="display:flex;align-items:flex-start;gap:.75rem;">
                                     <i class="fas fa-info-circle" style="margin-top:.2rem;flex-shrink:0;"></i>
                                     <div>
-                                        <strong style="display:block;margin-bottom:.4rem;">Assessment Tahap Awal</strong>
-                                        <p style="margin:0 0 .6rem;">Kesempatan asesmen ini hanya satu kali untuk memastikan proses evaluasi yang fair dan objektif. Hasil Anda sedang dalam tahap review awal oleh tim penyelenggara program.</p>
-                                        <p style="margin:0 0 .6rem;"><strong>Langkah selanjutnya:</strong> Tim pengurus program akan mengevaluasi hasil assessment Anda secara menyeluruh dan memberikan umpan balik serta informasi lanjutan melalui email dan dashboard Anda dalam waktu yang akan ditentukan.</p>
-                                        <p style="margin:0;font-size:.8rem;color:#1e40af;">Jika ada pertanyaan, silakan hubungi penyelenggara melalui email dukungan atau portal program.</p>
+                                        <strong style="display:block;margin-bottom:.4rem;">Assessment Selesai</strong>
+                                        <p style="margin:0;">Jawaban Anda sudah tersimpan. Silakan lanjut ke tahap selanjutnya Modul 2.</p>
                                     </div>
                                 </div>
                             </div>
@@ -206,8 +202,11 @@
                 @elseif($isInternshipAssessment && $attemptedBefore)
                     <div style="margin-top:1.5rem;padding:1rem;background:#f0f9ff;border:1px solid #bfdbfe;border-radius:12px;text-align:center;font-size:.9rem;color:#1e40af;">
                         <i class="fas fa-lock" style="margin-right:.5rem;"></i>
-                        <strong>Assessment telah selesai</strong> dan tidak dapat diulang. Hasil Anda sudah tercatat.
+                        <strong>Assessment selesai</strong> dan tidak dapat diulang. Silakan lanjut ke tahap selanjutnya Modul 2.
                     </div>
+                    <a href="{{ route('course.learn', $course->slug) }}" style="display:block;margin-top:.75rem;padding:.9rem;background:var(--blue);color:#fff;font-weight:700;font-size:.95rem;border-radius:12px;text-decoration:none;text-align:center;">
+                        <i class="fas fa-arrow-right" style="margin-right:.5rem;"></i> Lanjut ke tahap selanjutnya Modul 2
+                    </a>
                 @endif
             </div>
         @endif

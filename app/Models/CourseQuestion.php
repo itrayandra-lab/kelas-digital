@@ -16,7 +16,7 @@ class CourseQuestion extends Model
     /** Pre-tests only measure the starting point, so they have no essays. */
     public const PRE_TYPES = ['single', 'multiple', 'true_false'];
 
-    protected $fillable = ['course_id', 'section_id', 'kind', 'type', 'question', 'answer_key', 'order'];
+    protected $fillable = ['course_id', 'section_id', 'kind', 'type', 'question', 'answer_key', 'order', 'duration_seconds'];
 
     public function section()
     {

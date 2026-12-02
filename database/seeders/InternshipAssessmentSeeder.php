@@ -10,7 +10,11 @@ class InternshipAssessmentSeeder extends Seeder
 {
     /**
      * Create an assessment course for the Maganghub internship program
-     * with 3 parts: Part 01 (20 single choice), Part 02 (20 multiple choice), Part 03 (5 essay)
+     * with 3 modules: each module has instruction lesson + test.
+     *
+     * Module 1: Part 01 Single Choice (20 questions, 60 detik each)
+     * Module 2: Part 02 Multiple Choice (20 questions, 60 detik each)
+     * Module 3: Part 03 Essay (5 questions, 180 detik each)
      */
     public function run(): void
     {
@@ -40,13 +44,24 @@ class InternshipAssessmentSeeder extends Seeder
             'assessment_end_datetime' => now()->setHour(12)->setMinute(0)->setSecond(0), // 12:00 PM today
         ]);
 
-        // Create the three sections for the assessment
-        $section = $course->sections()->create([
-            'title' => 'Assessment Maganghub Kemnaker',
+        // ========================================================================
+        // MODULE 1: Part 01 - Single Choice (20 questions)
+        // ========================================================================
+        $section1 = $course->sections()->create([
+            'title' => 'Modul 1: Instruksi & Tes Part 01 (Single Choice)',
             'order' => 1,
         ]);
 
-        // ===== PART 01: SINGLE CHOICE QUESTIONS (20 questions) =====
+        // Lesson: Instruksi Modul 1
+        $section1->lessons()->create([
+            'course_id' => $course->id,
+            'title' => 'Instruksi Part 01 - Single Choice',
+            'type' => 'text',
+            'content' => '<p>Bagian pertama terdiri dari 20 soal pilihan ganda (single choice). Setiap soal memiliki 5 opsi (a–e), pilih satu jawaban yang paling benar. Waktu yang tersedia 60 detik per soal. Soal muncul satu per satu dan tidak dapat kembali ke soal sebelumnya.</p>',
+            'order' => 1,
+        ]);
+
+        // Questions: Part 01 (Single Choice)
         $part01Questions = [
             [
                 'question' => 'Jika pola berikut adalah: 2, 4, 8, 16, ?, berapa angka berikutnya?',
@@ -131,12 +146,13 @@ class InternshipAssessmentSeeder extends Seeder
         ];
 
         foreach ($part01Questions as $index => $q) {
-            $question = $section->questions()->create([
+            $question = $section1->questions()->create([
                 'course_id' => $course->id,
                 'kind' => 'post',
                 'type' => 'single',
                 'question' => $q['question'],
                 'order' => $index + 1,
+                'duration_seconds' => 60,
             ]);
 
             foreach ($q['options'] as $text => $isCorrect) {
@@ -147,7 +163,24 @@ class InternshipAssessmentSeeder extends Seeder
             }
         }
 
-        // ===== PART 02: MULTIPLE CHOICE QUESTIONS (20 questions, select 3) =====
+        // ========================================================================
+        // MODULE 2: Part 02 - Multiple Choice (20 questions, select 3)
+        // ========================================================================
+        $section2 = $course->sections()->create([
+            'title' => 'Modul 2: Instruksi & Tes Part 02 (Multiple Choice)',
+            'order' => 2,
+        ]);
+
+        // Lesson: Instruksi Modul 2
+        $section2->lessons()->create([
+            'course_id' => $course->id,
+            'title' => 'Instruksi Part 02 - Multiple Choice',
+            'type' => 'text',
+            'content' => '<p>Bagian kedua terdiri dari 20 soal multiple choice. Setiap soal memiliki 6 opsi (a–f), pilih tepat tiga jawaban yang paling benar. Waktu yang tersedia 60 detik per soal. Soal muncul satu per satu dan tidak dapat kembali ke soal sebelumnya.</p>',
+            'order' => 1,
+        ]);
+
+        // Questions: Part 02 (Multiple Choice)
         $part02Questions = [
             [
                 'question' => 'Mana saja yang termasuk soft skills yang penting dalam dunia kerja? (Pilih 3)',
@@ -232,12 +265,13 @@ class InternshipAssessmentSeeder extends Seeder
         ];
 
         foreach ($part02Questions as $index => $q) {
-            $question = $section->questions()->create([
+            $question = $section2->questions()->create([
                 'course_id' => $course->id,
                 'kind' => 'post',
                 'type' => 'multiple',
                 'question' => $q['question'],
-                'order' => count($part01Questions) + $index + 1,
+                'order' => $index + 1,
+                'duration_seconds' => 60,
             ]);
 
             foreach ($q['options'] as $text => $isCorrect) {
@@ -248,38 +282,61 @@ class InternshipAssessmentSeeder extends Seeder
             }
         }
 
-        // ===== PART 03: ESSAY QUESTIONS (5 questions) =====
+        // ========================================================================
+        // MODULE 3: Part 03 - Essay (5 questions)
+        // ========================================================================
+        $section3 = $course->sections()->create([
+            'title' => 'Modul 3: Instruksi & Tes Part 03 (Essay)',
+            'order' => 3,
+        ]);
+
+        // Lesson: Instruksi Modul 3
+        $section3->lessons()->create([
+            'course_id' => $course->id,
+            'title' => 'Instruksi Part 03 - Essay',
+            'type' => 'text',
+            'content' => '<p>Bagian ketiga terdiri dari 5 soal essay. Jawablah setiap soal dengan kata-kata Anda sendiri. Waktu yang tersedia berbeda per soal (120, 180, atau 240 detik). Jawaban essay dinilai AI berdasarkan kunci jawaban, atau dapat dinilai sendiri oleh admin di tab Jawaban.</p>',
+            'order' => 1,
+        ]);
+
+        // Questions: Part 03 (Essay)
         $part03Questions = [
             [
                 'question' => 'Ceritakan pengalaman Anda mengatasi konflik atau tantangan dalam kelompok. Bagaimana Anda menyelesaikannya dan apa yang Anda pelajari?',
                 'answer_key' => 'Jawaban yang baik menunjukkan: (1) Deskripsi situasi yang jelas, (2) Tindakan konkret yang diambil, (3) Fokus pada komunikasi atau kolaborasi, (4) Pembelajaran yang didapat, (5) Aplikasi di masa depan.',
+                'duration_seconds' => 120,
             ],
             [
                 'question' => 'Jelaskan bagaimana Anda mengambil keputusan penting dalam situasi yang penuh ketidakpastian. Metode atau framework apa yang Anda gunakan?',
                 'answer_key' => 'Jawaban yang baik mencakup: (1) Proses structured (define problem, gather info, evaluate options), (2) Consideration dari multiple perspectives, (3) Risk assessment, (4) Contoh konkret, (5) Reflection tentang hasil.',
+                'duration_seconds' => 120,
             ],
             [
                 'question' => 'Apa yang Anda pahami tentang integritas dan bagaimana hal tersebut diterapkan dalam konteks profesional? Berikan contoh nyata.',
                 'answer_key' => 'Jawaban yang baik meliputi: (1) Pemahaman jelas tentang integritas (konsistensi antara nilai dan tindakan), (2) Relevansi di dunia kerja, (3) Contoh situasi nyata, (4) Konsekuensi dari menjaga atau melanggar integritas, (5) Personal commitment.',
+                'duration_seconds' => 180,
             ],
             [
                 'question' => 'Bagaimana Anda membangun dan mempertahankan kepercayaan dalam tim? Apa langkah-langkah konkret yang dapat dilakukan?',
                 'answer_key' => 'Jawaban yang baik menunjukkan: (1) Understanding trust sebagai foundation kolaborasi, (2) Concrete actions (komunikasi terbuka, deliver promises, transparency), (3) Handling ketika trust tergoyahkan, (4) Long-term perspective, (5) Evidence dari pengalaman personal.',
+                'duration_seconds' => 180,
             ],
             [
                 'question' => 'Bayangkan Anda menghadapi kegagalan atau kesalahan besar di pekerjaan. Bagaimana cara Anda mengatasinya dan memastikan tidak terulang?',
                 'answer_key' => 'Jawaban yang baik mencakup: (1) Acknowledgment jujur atas kesalahan, (2) Analisis root cause, (3) Immediate corrective actions, (4) Communication dengan stakeholders, (5) Long-term preventive measures, (6) Growth mindset.',
+                'duration_seconds' => 240,
             ],
         ];
 
         foreach ($part03Questions as $index => $q) {
-            $section->questions()->create([
+            $section3->questions()->create([
                 'course_id' => $course->id,
                 'kind' => 'post',
                 'type' => 'essay',
                 'question' => $q['question'],
                 'answer_key' => $q['answer_key'],
-                'order' => count($part01Questions) + count($part02Questions) + $index + 1,
+                'order' => $index + 1,
+                'duration_seconds' => $q['duration_seconds'],
             ]);
         }
     }

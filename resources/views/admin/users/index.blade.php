@@ -4,9 +4,26 @@
 
 @section('content')
 
-<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
+<div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
     <div class="flex-1">
-        </div>
+        <form method="GET" action="{{ route('admin.users.index') }}" class="flex gap-2">
+            <div class="flex-1">
+                <input type="text" name="search" placeholder="Search by name, email, or username..." 
+                       value="{{ request('search') }}" 
+                       class="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+            </div>
+            <button type="submit" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
+                <i class="fas fa-search mr-2"></i>
+                Search
+            </button>
+            @if(request('search'))
+                <a href="{{ route('admin.users.index') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
+                    <i class="fas fa-times mr-2"></i>
+                    Clear
+                </a>
+            @endif
+        </form>
+    </div>
     <a href="{{ route('admin.users.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
         Add New User
@@ -86,7 +103,11 @@
                 @empty
                     <tr>
                         <td colspan="4" class="px-6 py-12 text-center text-sm text-gray-500">
-                            No users found.
+                            @if(request('search'))
+                                No users found matching "{{ request('search') }}".
+                            @else
+                                No users found.
+                            @endif
                         </td>
                     </tr>
                 @endforelse

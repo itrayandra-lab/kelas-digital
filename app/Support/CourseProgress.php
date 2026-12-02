@@ -123,7 +123,16 @@ class CourseProgress
 
     public function postTestPassed(CourseSection $section): bool
     {
-        return $this->attemptsFor($section, 'post')->contains(fn ($a) => $a->status === 'graded' && $a->passed);
+        $attempts = $this->attemptsFor($section, 'post');
+
+        // Internship / magang: sudah mengerjakan test dianggap selesai,
+        // meski belum lulus atau masih menunggu penilaian, sehingga boleh lanjut ke modul berikutnya.
+        // Tidak bisa mengulang test (diatur di TestController).
+        if ($this->user->internship_position !== null) {
+            return $attempts->contains(fn ($a) => $a->status !== 'in_progress');
+        }
+
+        return $attempts->contains(fn ($a) => $a->status === 'graded' && $a->passed);
     }
 
     public function postTestPending(CourseSection $section): bool

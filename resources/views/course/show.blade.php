@@ -151,6 +151,9 @@
     $fullPrice = 'Rp'.number_format($course->price, 0, ',', '.');
     $priceLabel = $course->isFreeClass() || ($partlyFree && ! $userHasAccess) ? 'Gratis' : $fullPrice;
     $freeSectionCount = $sections->where('is_free', true)->count();
+    // User intern / magang: internship_position ada (tidak null)
+    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
+    $noun = $isIntern ? 'Assessment' : 'kelas';
 @endphp
 
 @section('content')
@@ -179,7 +182,7 @@
                     @if($enrolledStudentsCount >= \App\Models\Course::MIN_STUDENTS_SHOWN)
                         <span><i class="fas fa-users"></i>{{ number_format($enrolledStudentsCount) }} peserta</span>
                     @else
-                        <span><i class="fas fa-bolt"></i>Kelas baru</span>
+                        <span><i class="fas fa-bolt"></i>{{ $isIntern ? 'Assessment baru' : 'Kelas baru' }}</span>
                     @endif
                     <span><i class="fas fa-layer-group"></i>{{ $sections->count() }} modul · {{ $lessons->count() }} materi</span>
                     @if($totalMinutes)<span><i class="fas fa-clock"></i>{{ $fmtMinutes($totalMinutes) }}</span>@endif
@@ -238,7 +241,7 @@
                     @endif
 
                     <div class="cd-includes">
-                        <h4>Kelas ini mencakup</h4>
+                        <h4>{{ $isIntern ? 'Assessment ini mencakup' : 'Kelas ini mencakup' }}</h4>
                         <ul>
                             @if($videoCount)<li><i class="fas fa-play-circle"></i>{{ $videoCount }} video pembelajaran</li>@endif
                             @if($textCount)<li><i class="fas fa-file-alt"></i>{{ $textCount }} materi bacaan</li>@endif
@@ -246,7 +249,7 @@
                             @if($questionCount)<li><i class="fas fa-clipboard-check"></i>Pre-test &amp; post-test di setiap modul ({{ $questionCount }} soal)</li>@endif
                             @if($course->schedule_start)<li><i class="fas fa-video"></i>Sesi live {{ $course->meeting_platform ? 'via '.$course->meeting_platform : '' }}</li>@endif
                             <li><i class="fas fa-mobile-alt"></i>Akses dari HP dan laptop</li>
-                            <li><i class="fas fa-infinity"></i>Belajar kapan saja, sesuai kecepatanmu</li>
+                            <li><i class="fas fa-infinity"></i>{{ $isIntern ? 'Mengerjakan kapan saja, sesuai kecepatanmu' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
                         </ul>
                     </div>
                 </div>
@@ -326,7 +329,7 @@
             <div style="margin-bottom:2rem;" x-data="{ all: false, open: { 0: true } }">
                 <h2 class="cd-h2">Kurikulum</h2>
                 @if($sections->isEmpty())
-                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">Materi kelas akan segera ditambahkan.</div>
+                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isIntern ? 'Materi Assessment akan segera ditambahkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
                 @else
                     <div class="cd-cur-head">
                         <span>{{ $sections->count() }} modul · {{ $lessons->count() }} materi{{ $totalMinutes ? ' · '.$fmtMinutes($totalMinutes) : '' }}</span>
@@ -375,7 +378,7 @@
             {{-- Description --}}
             @if($course->description)
                 <div style="margin-bottom:2rem;" x-data="{ more: false }">
-                    <h2 class="cd-h2">Tentang kelas ini</h2>
+                    <h2 class="cd-h2">{{ $isIntern ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
                     <div class="cd-desc" :class="more ? '' : 'clamp'">{!! nl2br(e($course->description)) !!}</div>
                     @if(Str::length($course->description) > 600)
                         <button type="button" class="cd-more" @click="more = !more" x-text="more ? 'Tampilkan lebih sedikit' : 'Tampilkan selengkapnya'"></button>

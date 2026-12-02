@@ -11,6 +11,7 @@
                 ? [$question->options->firstWhere('is_correct', true)?->text === 'Salah' ? 'false' : 'true']
                 : $question->options->values()->filter->is_correct->keys()->map(fn ($k) => (string) $k)->values())
             : [],
+        'durationSeconds' => $question?->duration_seconds ?? 30,
     ];
 @endphp
 <form action="{{ $action }}" method="POST" x-data="{{ json_encode($state) }}" class="space-y-4">
@@ -72,6 +73,15 @@
             placeholder="Tulis jawaban yang benar. AI menilai jawaban peserta benar kalau maknanya mendekati kunci ini."
             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $question?->answer_key }}</textarea>
         <p class="mt-1 text-xs text-gray-500">Gaya bahasa peserta boleh berbeda; yang dinilai adalah kesamaan maknanya.</p>
+    </div>
+
+    {{-- Durasi menjawab soal --}}
+    <div>
+        <label class="block text-sm font-medium text-gray-700 mb-1">Durasi menjawab (detik)</label>
+        <input type="number" name="duration_seconds" x-model="durationSeconds" :value="durationSeconds"
+            min="5" max="600" placeholder="30"
+            class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+        <p class="mt-1 text-xs text-gray-500">Default 30 detik. Essay biasanya lebih lama (mis. 180 detik = 3 menit).</p>
     </div>
 
     <div class="flex gap-2">
