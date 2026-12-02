@@ -302,7 +302,7 @@
             @endif
 
             {{-- Learning path --}}
-            @if($lessons->isNotEmpty())
+            @if($lessons->isNotEmpty() && ! $isIntern)
                 @php
                     $steps = collect([
                         $questionCount ? ['fa-clipboard-list', 'Pre-test modul', 'Ukur pemahaman awal'] : null,
