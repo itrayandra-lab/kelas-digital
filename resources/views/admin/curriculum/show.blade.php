@@ -16,9 +16,14 @@
                 {{ $course->sections->count() }} modul · {{ $course->sections->sum(fn ($s) => $s->lessons->count()) }} materi · {{ $course->questions->count() }} soal tes
             </p>
         </div>
-        <a href="{{ route('course.show', $course->slug) }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50">
-            <i class="fas fa-external-link-alt mr-2"></i> Lihat halaman kelas
-        </a>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+            <a href="{{ route('admin.curriculum.monitoring', $course) }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white border border-primary-600 text-sm font-semibold rounded-lg hover:bg-primary-700">
+                <i class="fas fa-wave-square mr-2"></i> Monitor Realtime
+            </a>
+            <a href="{{ route('course.show', $course->slug) }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50">
+                <i class="fas fa-external-link-alt mr-2"></i> Lihat halaman kelas
+            </a>
+        </div>
     </div>
 
     @if(session('success'))

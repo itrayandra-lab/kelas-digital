@@ -8,6 +8,7 @@ use App\Models\CourseQuestion;
 use App\Models\CourseSection;
 use App\Models\Lesson;
 use App\Models\QuizAttempt;
+use App\Models\User;
 use App\Support\QuestionImport;
 use App\Support\WordDocument;
 use Illuminate\Http\Request;
@@ -229,6 +230,196 @@ class CurriculumController extends Controller
         $this->swap($question->section->testQuestions($question->kind)->get(), $question, $direction);
 
         return $this->back($question->course, null, 'tes');
+    }
+
+    // ---------- Realtime monitoring ----------
+
+    /** Monitor page: who registered / started / is working / finished the test. */
+    public function monitoring(Course $course)
+    {
+        return view('admin.curriculum.monitoring', compact('course'));
+    }
+
+    /** JSON list for realtime polling (server-safe, lightweight). */
+    public function monitoringData(Course $course)
+    {
+        return response()->json([
+            'course' => ['id' => $course->id, 'title' => $course->title, 'slug' => $course->slug],
+            'generated_at' => now()->toIso8601String(),
+            'counts' => $this->monitoringCounts($course),
+            'users' => $this->monitoringRows($course),
+        ]);
+    }
+
+    /** One user's detail: which part, finished / not finished / just started. */
+    public function monitoringDetail(Course $course, User $user)
+    {
+        return view('admin.curriculum.monitoring-detail', compact('course', 'user'));
+    }
+
+    /** JSON detail for realtime polling. */
+    public function monitoringDetailData(Course $course, User $user)
+    {
+        return response()->json($this->monitoringUserDetail($course, $user));
+    }
+
+    /** @return \Illuminate\Support\Collection<int, array<string,mixed>> */
+    private function monitoringRows(Course $course): \Illuminate\Support\Collection
+    {
+        $attempts = QuizAttempt::where('course_id', $course->id)->with(['user', 'section'])->get();
+        $enrolled = $course->enrollments()->pluck('user_id');
+
+        $userIds = $attempts->pluck('user_id')->merge($enrolled)->unique()->values();
+        $users = User::whereIn('id', $userIds)->get()->keyBy('id');
+
+        $sections = $course->sections()->with('questions')->get();
+
+        return $userIds->map(function ($uid) use ($attempts, $users, $enrolled, $sections, $course) {
+            $user = $users->get($uid);
+            $userAttempts = $attempts->where('user_id', $uid)->values();
+            $inProgress = $userAttempts->where('status', 'in_progress')->sortByDesc('updated_at')->values();
+            $finished = $userAttempts->where('status', '!=', 'in_progress')->values();
+            $current = $inProgress->first();
+
+            $currentSection = null;
+            $currentQuestionIndex = null;
+            $currentQuestionTotal = null;
+            $currentQuestion = null;
+            if ($current) {
+                $section = $current->section ?? $sections->firstWhere('id', $current->section_id);
+                $currentSection = $section?->title;
+                $questions = $current->questions();
+                $currentQuestionTotal = $questions->count();
+                $currentQuestionIndex = min($current->current_index + 1, max(1, $currentQuestionTotal));
+                $q = $questions->get($current->current_index);
+                $currentQuestion = $q ? \Illuminate\Support\Str::limit($q->question, 120) : null;
+            }
+
+            if ($inProgress->isNotEmpty()) {
+                $fresh = $current && $current->current_index === 0 && empty((array) $current->answers);
+                $status = $fresh ? 'started' : 'in_progress';
+            } elseif ($finished->isNotEmpty()) {
+                $status = 'finished';
+            } elseif ($enrolled->contains($uid)) {
+                $status = 'registered';
+            } else {
+                $status = 'registered';
+            }
+
+            $lastActive = $userAttempts->max('updated_at');
+
+            return [
+                'id' => (int) $uid,
+                'name' => $user?->name ?? 'Pengguna dihapus',
+                'email' => $user?->email,
+                'username' => $user?->username,
+                'initials' => strtoupper(substr($user?->name ?? '?', 0, 1)),
+                'intern' => $user ? $user->internship_position !== null : false,
+                'registered' => $enrolled->contains($uid),
+                'status' => $status,
+                'attempts' => $userAttempts->count(),
+                'in_progress_attempts' => $inProgress->count(),
+                'finished_attempts' => $finished->count(),
+                'current_section' => $currentSection,
+                'current_kind' => $current?->kind,
+                'current_question_index' => $currentQuestionIndex,
+                'current_question_total' => $currentQuestionTotal,
+                'current_question' => $currentQuestion,
+                'last_active' => $lastActive?->toIso8601String(),
+                'detail_url' => route('admin.curriculum.monitoring.detail', [$course, $uid]),
+            ];
+        })->sortByDesc(fn ($r) => [$r['status'] === 'in_progress' ? 2 : ($r['status'] === 'started' ? 1 : 0), $r['last_active'] ?? ''])->values();
+    }
+
+    /** @return array<string,mixed> */
+    private function monitoringUserDetail(Course $course, User $user): array
+    {
+        $attempts = QuizAttempt::where('course_id', $course->id)->where('user_id', $user->id)
+            ->with('section')->orderByDesc('id')->get();
+        $sections = $course->sections()->with('questions')->orderBy('order')->orderBy('id')->get();
+
+        $inProgress = $attempts->where('status', 'in_progress')->sortByDesc('updated_at')->values();
+        $current = $inProgress->first();
+
+        $currentDetail = null;
+        if ($current) {
+            $section = $current->section ?? $sections->firstWhere('id', $current->section_id);
+            $questions = $current->questions();
+            $total = $questions->count();
+            $idx = $current->current_index;
+            $q = $questions->get($idx);
+            $currentDetail = [
+                'section' => $section?->title,
+                'kind' => $current->kind,
+                'question_index' => min($idx + 1, max(1, $total)),
+                'question_total' => $total,
+                'question' => $q?->question,
+                'question_type' => $q?->type,
+                'duration_seconds' => $q?->duration_seconds ?? 30,
+                'answered' => count((array) $current->answers),
+                'question_started_at' => $current->question_started_at?->toIso8601String(),
+                'status' => 'in_progress',
+            ];
+        }
+
+        $attemptList = $attempts->map(function ($a) use ($sections) {
+            $section = $a->section ?? $sections->firstWhere('id', $a->section_id);
+            $total = $a->questions()->count();
+            return [
+                'id' => $a->id,
+                'section' => $section?->title,
+                'kind' => $a->kind,
+                'status' => $a->status,
+                'score' => $a->score,
+                'passed' => (bool) $a->passed,
+                'current_index' => $a->current_index,
+                'question_total' => $total,
+                'answered' => count((array) $a->answers),
+                'started_at' => $a->created_at?->toIso8601String(),
+                'updated_at' => $a->updated_at?->toIso8601String(),
+                'finished' => $a->status !== 'in_progress',
+            ];
+        })->values();
+
+        // status ringkas
+        if ($inProgress->isNotEmpty()) {
+            $status = ($current && $current->current_index === 0 && empty((array) $current->answers)) ? 'started' : 'in_progress';
+        } elseif ($attempts->where('status', '!=', 'in_progress')->isNotEmpty()) {
+            $status = 'finished';
+        } else {
+            $status = 'registered';
+        }
+
+        return [
+            'generated_at' => now()->toIso8601String(),
+            'course' => ['id' => $course->id, 'title' => $course->title, 'slug' => $course->slug],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'username' => $user->username,
+                'initials' => strtoupper(substr($user->name ?? '?', 0, 1)),
+                'intern' => $user->internship_position !== null,
+                'registered' => $course->enrollments()->where('user_id', $user->id)->exists(),
+            ],
+            'status' => $status,
+            'current' => $currentDetail,
+            'attempts' => $attemptList,
+            'sections' => $sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'order' => $s->order])->values(),
+        ];
+    }
+
+    /** @return array<string,int> */
+    private function monitoringCounts(Course $course): array
+    {
+        $rows = $this->monitoringRows($course);
+        return [
+            'total' => $rows->count(),
+            'registered' => $rows->where('registered', true)->count(),
+            'started' => $rows->where('status', 'started')->count(),
+            'in_progress' => $rows->where('status', 'in_progress')->count(),
+            'finished' => $rows->where('status', 'finished')->count(),
+        ];
     }
 
     // ---------- Helpers ----------

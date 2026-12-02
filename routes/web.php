@@ -190,6 +190,12 @@ Route::prefix('admin')
             Route::delete('questions/{question}', 'destroyQuestion')->name('questions.destroy');
             Route::post('questions/{question}/move/{direction}', 'moveQuestion')->whereIn('direction', ['up', 'down'])->name('questions.move');
             Route::put('attempts/{attempt}/review', 'reviewAttempt')->name('attempts.review');
+
+            // Realtime monitoring: who registered/started/finished the test; server-safe polling
+            Route::get('courses/{course}/curriculum/monitoring', 'monitoring')->name('curriculum.monitoring');
+            Route::get('courses/{course}/curriculum/monitoring/data', 'monitoringData')->name('curriculum.monitoring.data');
+            Route::get('courses/{course}/curriculum/monitoring/detail/{user}', 'monitoringDetail')->name('curriculum.monitoring.detail');
+            Route::get('courses/{course}/curriculum/monitoring/detail/{user}/data', 'monitoringDetailData')->name('curriculum.monitoring.detail.data');
         });
 
         // Events and their registrations
