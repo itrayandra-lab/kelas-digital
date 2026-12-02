@@ -29,8 +29,8 @@
         .au-points b { display:block; color:#fff; }
         .au-foot { font-size:.82rem; color:rgba(255,255,255,.7); }
 
-        .au-main { display:flex; flex-direction:column; padding:1.5rem 1.25rem 2.5rem; }
-        .au-top { display:flex; justify-content:space-between; align-items:center; gap:1rem; max-width:30rem; width:100%; margin:0 auto; }
+        .au-main { display:flex; flex-direction:column; padding:1.5rem 1.25rem 2.5rem; position:relative; }
+        .au-top { position:absolute; top:1.5rem; right:1.5rem; display:flex; gap:.5rem; align-items:center; }
         .au-top img { height:34px; }
         .au-back { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; font-size:.88rem; font-weight:600; color:var(--muted); text-decoration:none; }
         .au-back:hover { color:var(--blue); }
@@ -88,7 +88,6 @@
         <main class="au-main">
             <div class="au-top">
                 <a href="{{ route('home') }}" class="au-logo"><img src="{{ asset('logo.png') }}" alt="Ray Academy"></a>
-                <a href="{{ route('home') }}" class="au-back"><i class="fas fa-arrow-left" aria-hidden="true"></i> Kembali ke beranda</a>
             </div>
             <div class="au-form">
                 @yield('form')

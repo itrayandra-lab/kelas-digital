@@ -289,13 +289,27 @@
                 </div>
             @endif
 
-            <h2 class="db-h2">Kursus saya</h2>
+            <h2 class="db-h2">{{ $user->internship_position ? 'ASSESSMENT' : 'Kursus saya' }}</h2>
             @if(! $total && $unpaid->isEmpty())
                 <div class="db-empty">
-                    <div class="db-empty-icon"><i class="fas fa-graduation-cap" aria-hidden="true"></i></div>
-                    <h3 style="font-family:'Sora',sans-serif;font-weight:700;color:var(--ink);margin:0;">Kamu belum mengikuti kelas apa pun</h3>
-                    <p class="db-note" style="margin:.4rem 0 1.1rem;">Pilih kelas pertamamu dari katalog. Ada juga kelas gratis.</p>
-                    <a href="{{ route('course.index') }}" class="db-btn">Jelajahi Kelas</a>
+                    <div class="db-empty-icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></div>
+                    <h3 style="font-family:'Sora',sans-serif;font-weight:700;color:var(--ink);margin:0;">
+                        @if($user->internship_position)
+                            Assessment Belum Tersedia
+                        @else
+                            Kamu belum mengikuti kelas apa pun
+                        @endif
+                    </h3>
+                    <p class="db-note" style="margin:.4rem 0 1.1rem;">
+                        @if($user->internship_position)
+                            Assessment akan tersedia setelah persiapan selesai. Tim pengurus program akan mengaktifkannya untuk Anda. Silakan kembali lagi untuk melihat perkembangan terbaru.
+                        @else
+                            Pilih kelas pertamamu dari katalog. Ada juga kelas gratis.
+                        @endif
+                    </p>
+                    @if(!$user->internship_position)
+                        <a href="{{ route('course.index') }}" class="db-btn">Jelajahi Kelas</a>
+                    @endif
                 </div>
             @else
                 <div class="db-tabs" data-tour="tabs">
@@ -338,6 +352,18 @@
         </div>
 
         <aside class="db-side">
+            @if($user->internship_position)
+                <div class="db-box">
+                    <h3><i class="fas fa-briefcase" aria-hidden="true"></i> Info Magang</h3>
+                    <ol class="db-steps">
+                        <li><i class="fas fa-building" style="background:#e3f0fb;color:#1474bc;" aria-hidden="true"></i><span><b>{{ $user->company_code }}</b>Company Code</span></li>
+                        <li><i class="fas fa-briefcase" style="background:#dff6ec;color:#0f8a5f;" aria-hidden="true"></i><span><b>{{ ucfirst(str_replace('_', ' ', $user->internship_position)) }}</b>Posisi Magang</span></li>
+                        <li><i class="fas fa-envelope" style="background:#fff1db;color:#b45f06;" aria-hidden="true"></i><span><b style="word-break: break-all;">{{ $user->email }}</b>Email</span></li>
+                        <li><i class="fas fa-phone" style="background:#efeafe;color:#6d4ed8;" aria-hidden="true"></i><span><b>{{ $user->phone }}</b>Nomor Telepon</span></li>
+                    </ol>
+                </div>
+            @endif
+
             <div class="db-box" data-tour="events">
                 <h3><i class="fas fa-calendar-days" aria-hidden="true"></i> Event saya</h3>
                 @forelse($myEvents as $reg)

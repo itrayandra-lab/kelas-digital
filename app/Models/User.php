@@ -28,6 +28,8 @@ class User extends Authenticatable
         'origin_type',
         'institution',
         'phone',
+        'company_code',
+        'internship_position',
     ];
 
     /** Where a learner comes from; the institution name is asked for everyone except the general public. */
