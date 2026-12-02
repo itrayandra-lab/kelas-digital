@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             TagSeeder::class,
             ArticleSeederNew::class,
             DemoCourseSeeder::class,
+            InternshipAssessmentSeeder::class,
             SettingsSeeder::class,
             ShareDomainPermissionSeeder::class,
         ]);

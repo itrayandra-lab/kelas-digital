@@ -93,7 +93,11 @@
     </div>
 
     <a href="{{ route('course.learn', $course->slug) }}" style="display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.95rem;background:var(--blue);color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">
-        {{ $progress->percent() > 0 ? 'Lanjut Belajar' : 'Mulai Belajar' }} <i class="fas fa-arrow-right"></i>
+        @php
+            $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+            $startText = $isInternshipAssessment ? 'Mulai Sekarang' : 'Mulai Belajar';
+        @endphp
+        {{ $progress->percent() > 0 ? 'Lanjut Belajar' : $startText }} <i class="fas fa-arrow-right"></i>
     </a>
 </x-classroom>
 @endsection

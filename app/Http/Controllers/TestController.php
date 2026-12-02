@@ -69,6 +69,22 @@ class TestController extends Controller
     {
         [$course, $progress] = $this->context($slug, $section, $kind);
 
+        // For internship assessment course, prevent retaking post-test after any attempt
+        $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+        if ($isInternshipAssessment && $kind === 'post') {
+            $hasAttempted = QuizAttempt::where('user_id', auth()->id())
+                ->where('course_id', $course->id)
+                ->where('section_id', $section->id)
+                ->where('kind', 'post')
+                ->where('status', '!=', 'in_progress')
+                ->exists();
+            
+            if ($hasAttempted) {
+                return redirect()->route('course.test', [$slug, $section, $kind])
+                    ->with('error', 'Assessment sudah diselesaikan. Kesempatan asesmen hanya satu kali dan tidak dapat diulang.');
+            }
+        }
+
         if ($progress->reviewer || ($kind === 'post' && $progress->postTestPending($section))) {
             return redirect()->route('course.test', [$slug, $section, $kind]);
         }

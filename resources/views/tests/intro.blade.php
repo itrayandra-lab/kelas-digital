@@ -11,6 +11,13 @@
     $essayMinutes = \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60;
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
+    
+    // Check if this is an internship assessment course
+    $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+    $passedBefore = $kind === 'post' && $progress->postTestPassed($section);
+    $attemptedBefore = $kind === 'post' && $history->isNotEmpty();
+    // For internship assessment, cannot retake after any attempt (passed or not)
+    $canRetake = !($isInternshipAssessment && $attemptedBefore);
 @endphp
 <x-classroom :course="$course" :progress="$progress" :current="$kind.'-'.$section->id">
         @include('tests._header')
@@ -82,53 +89,87 @@
                             Nilai pre-test pertamamu, <strong>{{ $progress->firstScore($section, 'pre') ?? '-' }}</strong>, tetap tercatat sebagai nilai awal. Mengulang pre-test hanya untuk latihan.
                         </div>
                     @elseif($passedBefore)
-                        <div style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
-                            Kamu sudah lulus post-test ini. Nilai resmimu <strong>{{ $progress->postScore($section) }}</strong>, dari percobaan pertama yang lulus.
-                            Percobaan berikutnya dihitung sebagai latihan, jadi tidak mengubah nilai resmi maupun progresmu.
-                        </div>
+                        @if($isInternshipAssessment)
+                            {{-- For internship assessment, show that they passed and cannot retake --}}
+                            <div style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
+                                <i class="fas fa-check-circle" style="margin-right:.5rem;"></i>
+                                <strong>Assessment selesai!</strong> Nilai akhir kamu: <strong>{{ $progress->postScore($section) }}</strong>. 
+                                Hasil telah disimpan dan tidak dapat diubah. Terima kasih telah mengikuti Assessment Program Maganghub.
+                            </div>
+                        @else
+                            <div style="background:#f0fdf4;color:#166534;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
+                                Kamu sudah lulus post-test ini. Nilai resmimu <strong>{{ $progress->postScore($section) }}</strong>, dari percobaan pertama yang lulus.
+                                Percobaan berikutnya dihitung sebagai latihan, jadi tidak mengubah nilai resmi maupun progresmu.
+                            </div>
+                        @endif
                     @elseif(! $lastAttempt->isPending())
-                        <div style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
-                            Skor percobaan terakhirmu: <strong>{{ $lastAttempt->score }}</strong>. Kamu bisa mencoba lagi.
-                        </div>
+                        @if($isInternshipAssessment)
+                            {{-- For internship assessment, show comprehensive feedback message --}}
+                            <div style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca;border-radius:10px;padding:1.25rem 1rem;font-size:.875rem;margin-top:1rem;line-height:1.6;">
+                                <div style="display:flex;align-items:flex-start;gap:.75rem;">
+                                    <i class="fas fa-info-circle" style="margin-top:.2rem;flex-shrink:0;"></i>
+                                    <div>
+                                        <strong style="display:block;margin-bottom:.4rem;">Assessment Tahap Awal</strong>
+                                        <p style="margin:0 0 .6rem;">Skor Anda saat ini: <strong>{{ $lastAttempt->score }}</strong> dari 100 (target minimum: {{ $course->post_test_pass_score }}).</p>
+                                        <p style="margin:0 0 .6rem;">Kesempatan asesmen ini hanya satu kali untuk memastikan proses evaluasi yang fair dan objektif. Hasil Anda sedang dalam tahap review awal oleh tim penyelenggara program.</p>
+                                        <p style="margin:0 0 .6rem;"><strong>Langkah selanjutnya:</strong> Tim pengurus program akan mengevaluasi hasil assessment Anda secara menyeluruh dan memberikan umpan balik serta informasi lanjutan melalui email dan dashboard Anda dalam waktu yang akan ditentukan.</p>
+                                        <p style="margin:0;font-size:.8rem;color:#7f1d1d;">Jika ada pertanyaan, silakan hubungi penyelenggara melalui email dukungan atau portal program.</p>
+                                    </div>
+                                </div>
+                            </div>
+                        @else
+                            <div style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:10px;padding:.75rem 1rem;font-size:.875rem;margin-top:1rem;">
+                                Skor percobaan terakhirmu: <strong>{{ $lastAttempt->score }}</strong>. Kamu bisa mencoba lagi.
+                            </div>
+                        @endif
                     @endif
 
-                    <div style="margin-top:1rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
-                        <div style="padding:.6rem 1rem;background:var(--surf);font-size:.8rem;font-weight:700;color:var(--ink);">Riwayat percobaan</div>
-                        @foreach($history as $past)
-                            <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;border-top:1px solid var(--border);font-size:.85rem;">
-                                <span style="color:var(--muted);width:1.5rem;">#{{ $history->count() - $loop->index }}</span>
-                                <span style="flex:1;color:var(--ink-2);">{{ $past->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</span>
-                                @if($past->isPending())
-                                    <span style="color:#b45309;font-weight:600;">Menunggu penilaian</span>
-                                @else
-                                    <strong style="font-family:'Sora',sans-serif;color:var(--ink);">{{ $past->score }}</strong>
-                                    @if($kind === 'post')
-                                        <span style="font-size:.75rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;{{ $past->passed ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b' }}">{{ $past->passed ? 'Lulus' : 'Belum lulus' }}</span>
+                    @if(!($isInternshipAssessment && $attemptedBefore))
+                        <div style="margin-top:1rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                            <div style="padding:.6rem 1rem;background:var(--surf);font-size:.8rem;font-weight:700;color:var(--ink);">Riwayat percobaan</div>
+                            @foreach($history as $past)
+                                <div style="display:flex;align-items:center;gap:.75rem;padding:.6rem 1rem;border-top:1px solid var(--border);font-size:.85rem;">
+                                    <span style="color:var(--muted);width:1.5rem;">#{{ $history->count() - $loop->index }}</span>
+                                    <span style="flex:1;color:var(--ink-2);">{{ $past->created_at->locale('id')->translatedFormat('d M Y, H:i') }}</span>
+                                    @if($past->isPending())
+                                        <span style="color:#b45309;font-weight:600;">Menunggu penilaian</span>
+                                    @else
+                                        <strong style="font-family:'Sora',sans-serif;color:var(--ink);">{{ $past->score }}</strong>
+                                        @if($kind === 'post')
+                                            <span style="font-size:.75rem;font-weight:700;padding:.15rem .55rem;border-radius:999px;{{ $past->passed ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b' }}">{{ $past->passed ? 'Lulus' : 'Belum lulus' }}</span>
+                                        @endif
                                     @endif
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
                 @endif
 
-                @if($waitSeconds)
+                @if($waitSeconds && $canRetake)
                     <p id="retake-wait" style="font-size:.85rem;color:var(--muted);text-align:center;margin-top:1.25rem;">
                         <i class="fas fa-hourglass-half"></i> Kamu bisa mengulang dalam <strong id="retake-clock">{{ intdiv($waitSeconds, 60) }}:{{ str_pad($waitSeconds % 60, 2, '0', STR_PAD_LEFT) }}</strong>
                     </p>
                 @endif
-                <form method="POST" action="{{ route('course.test.start', [$course->slug, $section, $kind]) }}" style="margin-top:{{ $waitSeconds ? '.6rem' : '1.5rem' }};"
-                      onsubmit="const b = this.querySelector('button'); if (b.disabled) return false; b.disabled = true; b.textContent = 'Memulai...';">
-                    @csrf
-                    <button type="submit" data-tour="test-start" @disabled($waitSeconds) style="width:100%;padding:.9rem;background:var(--blue);color:#fff;font-weight:700;font-size:.95rem;border:none;border-radius:12px;cursor:pointer;{{ $waitSeconds ? 'opacity:.5;cursor:not-allowed;' : '' }}">
-                        {{ $history->isNotEmpty() ? 'Ulangi' : 'Mulai' }} {{ $kind === 'pre' ? 'Pre-test' : 'Post-test' }}
-                    </button>
-                </form>
+                @if($canRetake)
+                    <form method="POST" action="{{ route('course.test.start', [$course->slug, $section, $kind]) }}" style="margin-top:{{ $waitSeconds ? '.6rem' : '1.5rem' }};"
+                          onsubmit="const b = this.querySelector('button'); if (b.disabled) return false; b.disabled = true; b.textContent = 'Memulai...';">
+                        @csrf
+                        <button type="submit" data-tour="test-start" @disabled($waitSeconds) style="width:100%;padding:.9rem;background:var(--blue);color:#fff;font-weight:700;font-size:.95rem;border:none;border-radius:12px;cursor:pointer;{{ $waitSeconds ? 'opacity:.5;cursor:not-allowed;' : '' }}">
+                            {{ $history->isNotEmpty() ? 'Ulangi' : 'Mulai' }} {{ $kind === 'pre' ? 'Pre-test' : 'Post-test' }}
+                        </button>
+                    </form>
+                @elseif($isInternshipAssessment && $attemptedBefore)
+                    <div style="margin-top:1.5rem;padding:1rem;background:#fef2f2;border:1px solid #fecaca;border-radius:12px;text-align:center;font-size:.9rem;color:#991b1b;">
+                        <i class="fas fa-lock" style="margin-right:.5rem;"></i>
+                        <strong>Assessment telah selesai</strong> dan tidak dapat diulang. Hasil Anda sudah tercatat.
+                    </div>
+                @endif
             </div>
         @endif
 </x-classroom>
 @endsection
 
-@if($waitSeconds)
+@if($waitSeconds && $canRetake)
 @push('scripts')
 <script>
 // Counts down the pause between attempts and enables the button when it ends (the server checks it again).

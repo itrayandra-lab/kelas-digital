@@ -3,6 +3,10 @@
     // A started checkout leaves the enrollment pending; "Mulai gratis" rows stay active until then.
     $isPending = $userEnrollment && $userEnrollment->payment_status === 'pending' && $userEnrollment->status === 'pending' && ! $course->isFreeClass();
     $partlyFree = $course->isPartlyFree();
+    
+    // Check if this is an internship assessment course
+    $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
+    $startButtonText = $isInternshipAssessment ? 'Mulai Sekarang' : 'Mulai Belajar';
 @endphp
 
 @guest
@@ -14,7 +18,7 @@
         @if($progress?->isCourseFinished())
             <a href="{{ route('course.completed', $course->slug) }}" class="cta-btn cta-success"><i class="fas fa-trophy"></i> Lihat Hasil</a>
         @else
-            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? 'Lanjut Belajar' : 'Mulai Belajar' }}</a>
+            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? 'Lanjut Belajar' : $startButtonText }}</a>
         @endif
     @elseif($course->isFreeClass())
         <form method="POST" action="{{ route('course.enroll', $course->slug) }}" style="margin:0;">
@@ -25,7 +29,7 @@
         @if($progress?->isCourseFinished())
             <a href="{{ route('course.completed', $course->slug) }}" class="cta-btn cta-success"><i class="fas fa-trophy"></i> Lihat Hasil</a>
         @elseif($progress)
-            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ $progress->percent() > 0 ? 'Lanjut Belajar' : 'Mulai Belajar' }}</a>
+            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ $progress->percent() > 0 ? 'Lanjut Belajar' : $startButtonText }}</a>
         @else
             <form method="POST" action="{{ route('course.enroll', $course->slug) }}" style="margin:0;">
                 @csrf
