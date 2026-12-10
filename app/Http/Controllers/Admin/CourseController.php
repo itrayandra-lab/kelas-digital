@@ -50,7 +50,7 @@ class CourseController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create courses');
-        $data = $request->validate($this->rules());
+        $data = $this->validated($request);
 
         $thumbnail = 'default-course.jpg';
         if ($request->hasFile('thumbnail')) {
@@ -184,15 +184,15 @@ class CourseController extends Controller
         $this->authorize('edit courses');
         $course = Course::findOrFail($id);
 
-        $data = $request->validate($this->rules());
+        $data = $this->validated($request);
 
         $payload = [
             'title' => $data['title'],
             'expert_id' => $data['expert_id'] ?? $course->expert_id,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
-            'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? $course->price),
-            'trailer_video_id' => $data['trailer_video_id'] ?? $course->trailer_video_id,
+            'price' => $data['course_type'] === 'free' ? 0 : $data['price'],
+            'trailer_video_id' => $data['trailer_video_id'] ?? '',
             'course_category_id' => $data['course_category_id'],
             'level' => $data['level'],
             'benefits' => $data['benefits'] ?? null,
@@ -207,6 +207,8 @@ class CourseController extends Controller
 
         if ($request->hasFile('thumbnail')) {
             $payload['thumbnail'] = $request->file('thumbnail')->store('courses', 'public');
+        } elseif ($request->boolean('remove_thumbnail')) {
+            $payload['thumbnail'] = 'default-course.jpg'; // falls back to the trailer's cover
         }
 
         $course->update($payload);
@@ -248,6 +250,20 @@ class CourseController extends Controller
         ];
     }
 
+    /** Validates the class form. A price may be typed the Indonesian way, with dots: 150.000. */
+    private function validated(Request $request): array
+    {
+        if (is_string($request->input('price'))) {
+            $request->merge(['price' => preg_replace('/[^0-9]/', '', $request->input('price'))]);
+        }
+
+        return $request->validate($this->rules(), [
+            'price.min' => 'Harga kelas berbayar minimal Rp1.000. Kalau kelasnya gratis, pilih Gratis.',
+            'expert_id.required' => 'Pilih pengajar kelas ini.',
+            'course_category_id.required' => 'Pilih sekolah dan program kelas ini.',
+        ]);
+    }
+
     private function rules(): array
     {
         $user = auth()->user();
@@ -264,7 +280,7 @@ class CourseController extends Controller
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'trailer_video_id' => 'nullable|string',
             'course_category_id' => array_filter(['required', 'exists:course_categories,id', $allowed === null ? null : Rule::in($allowed)]),
-            'level' => 'required|in:Beginner,Intermediate,Advanced',
+            'level' => ['required', Rule::in(array_keys(Course::LEVELS))],
             'benefits' => 'nullable|string',
             'topics_preview' => 'nullable|string',
             'schedule_start' => 'nullable|date',

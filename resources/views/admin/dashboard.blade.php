@@ -5,17 +5,24 @@
 @section('content')
 
     @if(auth()->user()->hasAnyRole(['pakar', 'mentor']))
-        <!-- Dashboard khusus untuk Instructor -->
-        <div class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-1 gap-6">
-            <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-sm font-medium text-gray-500">Total Kelas</p>
-                    <p class="text-3xl font-bold text-gray-900">{{ $totalCourses }}</p>
-                </div>
-                <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
-                    <i class="fas fa-book-open text-primary-600 text-2xl"></i>
-                </div>
+        @php $canCreate = auth()->user()->courseCategoryIds() !== []; @endphp
+        <div class="bg-white p-6 md:p-8 rounded-lg shadow-sm">
+            <h2 class="text-xl font-bold text-gray-900">Halo, {{ auth()->user()->name }}</h2>
+            <p class="mt-1 text-gray-600">Kamu mengelola <strong>{{ $totalCourses }}</strong> kelas. Membuat kelas baru cukup tiga langkah:</p>
+            <ol class="mt-5 grid gap-4 md:grid-cols-3">
+                <li class="p-4 rounded-lg bg-gray-50 border border-gray-200"><span class="inline-flex w-7 h-7 mr-1 items-center justify-center rounded-full bg-primary-600 text-white text-sm font-bold">1</span> <strong>Isi data kelas</strong><p class="mt-1 text-sm text-gray-600">Judul, sekolah, harga, dan deskripsi singkat.</p></li>
+                <li class="p-4 rounded-lg bg-gray-50 border border-gray-200"><span class="inline-flex w-7 h-7 mr-1 items-center justify-center rounded-full bg-primary-600 text-white text-sm font-bold">2</span> <strong>Susun materi</strong><p class="mt-1 text-sm text-gray-600">Buat modul, lalu isi video, PDF, atau tulisan.</p></li>
+                <li class="p-4 rounded-lg bg-gray-50 border border-gray-200"><span class="inline-flex w-7 h-7 mr-1 items-center justify-center rounded-full bg-primary-600 text-white text-sm font-bold">3</span> <strong>Buat soal tes</strong><p class="mt-1 text-sm text-gray-600">Ketik soal satu per satu, atau unggah dari file Word.</p></li>
+            </ol>
+            <div class="mt-6 flex flex-wrap gap-3">
+                @if ($canCreate)
+                    <a href="{{ route('admin.courses.create') }}" class="inline-flex items-center px-5 py-3 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700"><i class="fas fa-plus mr-2"></i> Tambah Kelas</a>
+                @endif
+                <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center px-5 py-3 bg-white border border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50"><i class="fas fa-book-open mr-2"></i> Lihat kelasku</a>
             </div>
+            @unless ($canCreate)
+                <p class="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Manage Users.</p>
+            @endunless
         </div>
     @elseif(auth()->user()->hasRole('content-manager'))
         <!-- Dashboard khusus untuk Content Manager -->

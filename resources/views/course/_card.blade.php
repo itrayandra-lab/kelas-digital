@@ -2,7 +2,7 @@
 @php
     $free = $course->isFreeClass();
     $partlyFree = $course->isPartlyFree();
-    $level = ['Beginner' => 'Pemula', 'Intermediate' => 'Menengah', 'Advanced' => 'Mahir'][$course->level] ?? null;
+    $level = \App\Models\Course::LEVELS[$course->level] ?? null;
 @endphp
 <a href="{{ route('course.show', $course->slug) }}" class="cc">
     <div class="cc-thumb">

@@ -18,6 +18,9 @@ class Course extends Model
     use HasSEO;
     use Sluggable;
 
+    /** Stored value => what learners and staff read. */
+    public const LEVELS = ['Beginner' => 'Pemula', 'Intermediate' => 'Menengah', 'Advanced' => 'Mahir'];
+
     protected static function booted(): void
     {
         // The instructor text is the chosen expert's name, so it can't be typed two ways.

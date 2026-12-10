@@ -532,11 +532,20 @@ class CourseLearningFlowTest extends TestCase
             'course_category_id' => $this->course->course_category_id, 'level' => 'Beginner',
             'benefits' => "Poin satu\nPoin dua",
         ];
-        $this->post(route('admin.courses.store'), $details)->assertSessionHasErrors('price');
-        $response = $this->post(route('admin.courses.store'), $details + ['price' => 25000])->assertSessionHasNoErrors();
+        $this->post(route('admin.courses.store'), $details)->assertSessionHasErrors(['price' => 'Harga wajib diisi.']);
+        $this->post(route('admin.courses.store'), $details + ['price' => '500'])->assertSessionHasErrors(['price' => 'Harga kelas berbayar minimal Rp1.000. Kalau kelasnya gratis, pilih Gratis.']);
+        // A price typed the Indonesian way, with dots, is read as a number.
+        $response = $this->post(route('admin.courses.store'), $details + ['price' => '25.000'])->assertSessionHasNoErrors();
         $course = Course::where('title', 'Kelas Uji Coba')->firstOrFail();
         $response->assertRedirect(route('admin.curriculum.show', $course));
         $this->assertSame('dQw4w9WgXcQ', $course->trailer_video_id);
+        $this->assertSame(25000, (int) $course->price);
+
+        // Saving the edit form with the video field emptied removes the video.
+        $this->put(route('admin.courses.update', $course->id), ['trailer_video_id' => ''] + $details + ['price' => '25.000'])
+            ->assertRedirect(route('admin.courses.edit', $course));
+        $this->assertSame('', (string) $course->fresh()->trailer_video_id);
+        $this->get(route('admin.courses.edit', $course->id))->assertOk()->assertSee('Perubahan kelas disimpan.')->assertSee('25.000');
 
         // 2. Sections and lessons.
         $this->post(route('admin.sections.store', $course), ['title' => 'Bab A']);

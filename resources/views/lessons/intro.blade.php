@@ -41,7 +41,7 @@
         <div style="font-size:.93rem;color:var(--ink-2);line-height:1.8;">{!! nl2br(e($course->description)) !!}</div>
         <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem;font-size:.85rem;color:var(--muted);">
             <span><i class="fas fa-chalkboard-teacher" style="color:var(--blue);"></i> {{ $course->instructor }}</span>
-            <span><i class="fas fa-signal" style="color:var(--blue);"></i> {{ $course->level }}</span>
+            <span><i class="fas fa-signal" style="color:var(--blue);"></i> {{ \App\Models\Course::LEVELS[$course->level] ?? $course->level }}</span>
             <span><i class="fas fa-layer-group" style="color:var(--blue);"></i> {{ $progress->sections->count() }} modul · {{ $progress->lessons->count() }} materi</span>
         </div>
     </div>

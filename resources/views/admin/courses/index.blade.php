@@ -64,7 +64,7 @@
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <span
                                     class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800">
-                                    {{ $course->level }}
+                                    {{ \App\Models\Course::LEVELS[$course->level] ?? $course->level }}
                                 </span>
                             </td>
                             <td class="px-4 py-4 text-sm font-medium">

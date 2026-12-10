@@ -174,7 +174,7 @@
                 <div class="cd-badges">
                     @if($course->isFreeClass())<span class="cd-badge free">Gratis</span>@endif
                     @if($partlyFree)<span class="cd-badge part">Sebagian Gratis</span>@endif
-                    <span class="cd-badge">{{ $course->level }}</span>
+                    <span class="cd-badge">{{ \App\Models\Course::LEVELS[$course->level] ?? $course->level }}</span>
                     @if($questionCount)<span class="cd-badge">Pre &amp; Post Test</span>@endif
                 </div>
                 <div class="cd-meta">
