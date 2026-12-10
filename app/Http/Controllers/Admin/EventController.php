@@ -71,7 +71,7 @@ class EventController extends Controller
             Storage::disk('public')->delete($oldCover);
         }
 
-        return redirect()->route('admin.events.index')->with('success', "Event \"{$event->title}\" disimpan.");
+        return redirect()->route('admin.events.index', $event->isPast() ? ['tampil' => 'lewat'] : [])->with('success', "Event \"{$event->title}\" disimpan.");
     }
 
     /** "Scan Tiket" in the sidebar: straight to the scanner when only one event is on, otherwise a short list to pick from. */

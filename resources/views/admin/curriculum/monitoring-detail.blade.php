@@ -114,7 +114,11 @@ function detailMonitor() {
         status: 'registered', current: null, attempts: [], user: { registered:false, intern:false },
         lastUpdate: '-', timer: null,
         dataUrl: {{ \Illuminate\Support\Js::from(route('admin.curriculum.monitoring.detail.data', [$course, $user])) }},
-        init() { this.refresh(); this.timer = setInterval(() => document.hidden || this.refresh(), 30000); },
+        init() {
+            this.refresh();
+            this.timer = setInterval(() => document.hidden || this.refresh(), 30000);
+            document.addEventListener('visibilitychange', () => document.hidden || this.refresh());
+        },
         async refresh() {
             try {
                 const res = await fetch(this.dataUrl, { headers: { 'Accept': 'application/json' } });

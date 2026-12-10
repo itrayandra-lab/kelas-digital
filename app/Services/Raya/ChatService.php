@@ -94,7 +94,7 @@ class ChatService
 
                 return "- [{$c->title}](/course/{$c->slug}) ({$meta})";
             });
-            $events = Event::published()->upcoming()->get()->map(fn (Event $e) => "- [{$e->title}](/events/{$e->slug}) (event gratis, {$e->dateLabel()}, ".($e->isOnline() ? 'online' : $e->venue).')');
+            $events = Event::published()->upcoming()->with('sessions')->get()->reject->isPast()->map(fn (Event $e) => "- [{$e->title}](/events/{$e->slug}) (event gratis, {$e->dateLabel()}, ".($e->isOnline() ? 'online' : $e->venue).')');
 
             return $lines->implode("\n").($events->isNotEmpty() ? "\n\nEvent mendatang:\n".$events->implode("\n") : '');
         });

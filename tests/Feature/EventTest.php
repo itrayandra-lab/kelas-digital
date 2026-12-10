@@ -147,6 +147,8 @@ class EventTest extends TestCase
 
         $this->get(route('events.index'))->assertSeeInOrder(['Event mendatang', 'Kelas Malam', 'Event yang sudah lewat', 'Kelas Pagi']);
         $this->get(route('events.past'))->assertOk()->assertSee('Kelas Pagi')->assertDontSee('Kelas Malam');
+        // AI assistants are not told to sign up for it either.
+        $this->get(route('llms'))->assertSee('Kelas Malam')->assertDontSee('Kelas Pagi');
     }
 
     public function test_admin_creates_and_edits_an_event_with_sessions(): void

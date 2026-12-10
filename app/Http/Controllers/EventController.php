@@ -18,9 +18,10 @@ class EventController extends Controller
         // An event that ended earlier today moves to the past list straight away.
         [$past, $upcoming] = Event::published()->upcoming()->with($seats)->withCount('registrations')->get()->partition->isPast();
         $past = $past->reverse()->concat(
-            Event::published()->whereDate('event_date', '<', today())->with('sessions')->withCount('registrations')->latest('event_date')->limit(6)->get()
-        )->take(6);
-        $morePast = $past->count() === 6;
+            Event::published()->whereDate('event_date', '<', today())->with('sessions')->withCount('registrations')->latest('event_date')->latest('id')->limit(7)->get()
+        );
+        $morePast = $past->count() > 6;
+        $past = $past->take(6);
 
         return view('events.index', compact('upcoming', 'past', 'morePast'));
     }
@@ -28,7 +29,7 @@ class EventController extends Controller
     public function past()
     {
         $events = Event::published()->whereDate('event_date', '<=', today())->with('sessions')->withCount('registrations')
-            ->latest('event_date')->paginate(12);
+            ->latest('event_date')->latest('id')->paginate(12);
         // Today's events still running stay on the upcoming list; a page may show one card fewer for a few hours.
         $events->setCollection($events->getCollection()->filter->isPast()->values());
 

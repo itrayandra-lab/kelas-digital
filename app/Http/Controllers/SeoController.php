@@ -113,7 +113,7 @@ class SeoController extends Controller
                 'courses' => Course::latest('updated_at')->get()->map(fn ($c) => [
                     'loc' => "{$base}/course/{$c->slug}", 'lastmod' => $c->updated_at, 'freq' => 'weekly', 'priority' => '0.9', 'image' => $c->thumbnail_url, 'title' => $c->title,
                 ]),
-                'events' => Event::published()->latest('event_date')->get()->map(fn ($e) => [
+                'events' => Event::published()->with('sessions')->latest('event_date')->get()->map(fn ($e) => [
                     'loc' => "{$base}/events/{$e->slug}", 'lastmod' => $e->updated_at, 'freq' => $e->isPast() ? 'yearly' : 'daily', 'priority' => $e->isPast() ? '0.4' : '0.9', 'image' => $e->cover_url, 'title' => $e->title,
                 ]),
                 'articles' => Article::published()->latest('published_at')->get()->map(fn ($a) => [
@@ -183,7 +183,7 @@ class SeoController extends Controller
                 }
             }
 
-            $events = Event::published()->upcoming()->get();
+            $events = Event::published()->upcoming()->with('sessions')->get()->reject->isPast();
             if ($events->isNotEmpty()) {
                 $out[] = '';
                 $out[] = '## Event mendatang';
@@ -251,7 +251,7 @@ class SeoController extends Controller
                 }
             }
 
-            foreach (Event::published()->latest('event_date')->get() as $e) {
+            foreach (Event::published()->with('sessions')->latest('event_date')->get() as $e) {
                 $block('EVENT', $e->title, "{$base}/events/{$e->slug}");
                 $out[] = "Tanggal: {$e->dateLabel()}";
                 $out[] = 'Sesi: '.$e->sessions->map(fn ($s) => "{$s->label} {$s->timeLabel()} {$e->timezone}")->implode(', ');
