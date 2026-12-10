@@ -22,6 +22,8 @@ class PaymentController extends Controller
         Config::$isProduction = config('midtrans.is_production');
         Config::$isSanitized = true;
         Config::$is3ds = true;
+        // Without a timeout a slow Midtrans holds PHP workers open. The SDK needs the header key present.
+        Config::$curlOptions = [CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 20, CURLOPT_HTTPHEADER => []];
     }
 
     /**
@@ -169,9 +171,6 @@ class PaymentController extends Controller
 
     public function notification(Request $request)
     {
-        Config::$serverKey = config('midtrans.server_key');
-        Config::$isProduction = config('midtrans.is_production');
-
         try {
             $notif = new Notification;
         } catch (\Exception $e) {

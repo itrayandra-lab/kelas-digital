@@ -4,15 +4,6 @@
 
 @section('content')
 
-    @if (session('thumbnail_info'))
-        <div class="mb-6 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg">
-            <div class="flex items-start">
-                <i class="fas fa-info-circle mt-0.5 mr-3"></i>
-                <p>{{ session('thumbnail_info') }}</p>
-            </div>
-        </div>
-    @endif
-
     @if ($errors->any())
         <div class="mb-6 bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-lg">
             <div class="flex items-start">
