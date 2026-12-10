@@ -14,7 +14,9 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use App\Support\CourseProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class CourseLearningFlowTest extends TestCase
@@ -565,9 +567,22 @@ class CourseLearningFlowTest extends TestCase
         $this->assertSame(25000, (int) $course->price);
 
         // Saving the edit form with the video field emptied removes the video.
-        $this->put(route('admin.courses.update', $course->id), ['trailer_video_id' => ''] + $details + ['price' => '25.000'])
+        // Cents typed as ",00" are dropped, not read as two more zeros.
+        $this->put(route('admin.courses.update', $course->id), ['trailer_video_id' => ''] + $details + ['price' => 'Rp 25.000,00'])
             ->assertRedirect(route('admin.courses.edit', $course));
         $this->assertSame('', (string) $course->fresh()->trailer_video_id);
+        $this->assertSame(25000, (int) $course->fresh()->price);
+
+        // A replaced or removed picture is deleted from storage, so old uploads don't pile up.
+        Storage::fake('public');
+        foreach (['first', 'second'] as $name) {
+            $this->put(route('admin.courses.update', $course->id), $details + ['price' => '25.000', 'thumbnail' => UploadedFile::fake()->image("$name.jpg")]);
+            $uploads[] = $course->fresh()->thumbnail;
+        }
+        Storage::disk('public')->assertMissing($uploads[0]);
+        $this->put(route('admin.courses.update', $course->id), $details + ['price' => '25.000', 'remove_thumbnail' => '1']);
+        Storage::disk('public')->assertMissing($uploads[1]);
+        $this->assertSame('default-course.jpg', $course->fresh()->thumbnail);
         $this->get(route('admin.courses.edit', $course->id))->assertOk()->assertSee('Perubahan kelas disimpan.')->assertSee('25.000');
 
         // 2. Sections and lessons.

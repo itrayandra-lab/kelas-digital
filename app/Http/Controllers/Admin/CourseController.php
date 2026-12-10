@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\CourseRoster;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -211,7 +212,11 @@ class CourseController extends Controller
             $payload['thumbnail'] = 'default-course.jpg'; // falls back to the trailer's cover
         }
 
+        $oldThumbnail = $course->thumbnail;
         $course->update($payload);
+        if ($oldThumbnail !== $course->thumbnail) {
+            $this->deleteThumbnail($oldThumbnail);
+        }
 
         return redirect()->route('admin.courses.edit', $course)->with('success', 'Perubahan kelas disimpan.');
     }
@@ -228,8 +233,17 @@ class CourseController extends Controller
             return back()->with('error', "{$course->title} sudah punya {$course->enrollments_count} peserta, jadi tidak bisa dihapus. Pendaftaran dan nilai mereka ikut terhapus kalau kelasnya dihapus.");
         }
         $course->delete();
+        $this->deleteThumbnail($course->thumbnail);
 
         return redirect()->route('admin.courses.index')->with('success', "{$course->title} dihapus.");
+    }
+
+    /** Uploaded pictures live under courses/; the shared default picture is never deleted. */
+    private function deleteThumbnail(?string $path): void
+    {
+        if ($path && str_starts_with($path, 'courses/')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**
@@ -254,11 +268,13 @@ class CourseController extends Controller
     private function validated(Request $request): array
     {
         if (is_string($request->input('price'))) {
-            $request->merge(['price' => preg_replace('/[^0-9]/', '', $request->input('price'))]);
+            // "150.000,00" or "150000.00": drop the cents first, or the price comes out 100 times higher.
+            $request->merge(['price' => preg_replace(['/[.,]\d{1,2}\s*$/', '/[^0-9]/'], '', trim($request->input('price')))]);
         }
 
         return $request->validate($this->rules(), [
             'price.min' => 'Harga kelas berbayar minimal Rp1.000. Kalau kelasnya gratis, pilih Gratis.',
+            'price.max' => 'Harga kelas paling tinggi Rp100.000.000. Cek lagi jumlah nolnya.',
             'expert_id.required' => 'Pilih pengajar kelas ini.',
             'course_category_id.required' => 'Pilih sekolah dan program kelas ini.',
         ]);
@@ -276,7 +292,7 @@ class CourseController extends Controller
                 : ['nullable', Rule::in(Expert::where('user_id', $user->id)->pluck('id'))],
             'description' => 'required',
             'course_type' => 'required|in:paid,free',
-            'price' => 'exclude_if:course_type,free|required|integer|min:1000',
+            'price' => 'exclude_if:course_type,free|required|integer|min:1000|max:100000000',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'trailer_video_id' => 'nullable|string',
             'course_category_id' => array_filter(['required', 'exists:course_categories,id', $allowed === null ? null : Rule::in($allowed)]),
