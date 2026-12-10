@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage Courses')
+@section('title', 'Kelola Kelas')
 
 @section('content')
 
@@ -116,7 +116,7 @@ KATour.page('admin-courses', [
   { element: '[data-tour="curriculum-btn"]', popover: { title: '2. Kurikulum & Tes', description: 'Setelah kelas dibuat, klik ini untuk menyusun modul, materi video/tulisan, dan soal pre-test & post-test.', side: 'left' } },
   { element: '[data-tour="learners-btn"]', popover: { title: 'Peserta kelas', description: 'Lihat siapa saja yang mendaftar, progres belajar masing-masing, nilai tes per modul, dan ekspor datanya ke CSV.', side: 'left' } },
   { element: '[data-tour="edit-course"]', popover: { title: 'Ubah detail kelas', description: 'Klik Edit kalau mau mengganti judul, harga, thumbnail, atau deskripsi.', side: 'left' } },
-  { popover: { title: 'Kategori kelas', description: 'Menu "Course Categories" di samping dipakai untuk mengelompokkan kelas (mis. Personal Branding, Digital Marketing). Kategori muncul sebagai filter di halaman Kursus.' } }
+  { popover: { title: 'Kategori kelas', description: 'Menu "Kategori Kelas" di samping dipakai untuk mengelompokkan kelas (mis. Personal Branding, Digital Marketing). Kategori muncul sebagai filter di halaman Kursus.' } }
 ]);
 </script>
 @endpush

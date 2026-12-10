@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Course Categories')
+@section('title', 'Kategori Kelas')
 
 @section('content')
 

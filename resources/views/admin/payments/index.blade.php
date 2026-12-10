@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage Payments')
+@section('title', 'Pembayaran')
 
 @section('content')
 

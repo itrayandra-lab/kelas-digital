@@ -16,9 +16,9 @@
         @endforeach
     </select>
     @if ($schools->isEmpty())
-        <p class="mt-1 text-sm text-amber-700">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Manage Users.</p>
+        <p class="mt-1 text-sm text-amber-700">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Kelola Pengguna.</p>
     @else
-        <p class="mt-1 text-xs text-gray-500">Tidak ada program yang cocok? Pilih "(umum)" di sekolahnya, atau minta admin menambah program di Course Categories.</p>
+        <p class="mt-1 text-xs text-gray-500">Tidak ada program yang cocok? Pilih "(umum)" di sekolahnya, atau minta admin menambah program di Kategori Kelas.</p>
     @endif
     @error('course_category_id')
         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

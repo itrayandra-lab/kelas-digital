@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage Articles')
+@section('title', 'Kelola Artikel')
 
 @section('content')
 

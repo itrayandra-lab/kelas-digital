@@ -21,7 +21,7 @@
                 <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center px-5 py-3 bg-white border border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50"><i class="fas fa-book-open mr-2"></i> Lihat kelasku</a>
             </div>
             @unless ($canCreate)
-                <p class="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Manage Users.</p>
+                <p class="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Kelola Pengguna.</p>
             @endunless
         </div>
     @elseif(auth()->user()->hasRole('content-manager'))

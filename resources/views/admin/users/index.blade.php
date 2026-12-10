@@ -1,6 +1,6 @@
 @extends('layouts.admin')
 
-@section('title', 'Manage Users')
+@section('title', 'Kelola Pengguna')
 
 @section('content')
 

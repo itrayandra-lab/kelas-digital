@@ -63,23 +63,23 @@
                     </a>
                 </div>
 
-                <!-- My Profile -->
+                <!-- Profil Saya -->
                 <div>
                     <a href="{{ route('profile.index') }}"
                         class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('profile.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                         <i class="fas fa-user mr-3 text-base"></i>
-                        My Profile
+                        Profil Saya
                     </a>
                 </div>
 
-                <!-- Course Management Group - Only for users with course permissions -->
+                <!-- Kelas Group - Only for users with course permissions -->
                 @can('view courses')
                 <div x-data="{ 
                     open: localStorage.getItem('course-group-open') !== 'false' 
                 }">
                     <button @click="open = !open; localStorage.setItem('course-group-open', open)" 
                         class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>Course Management</span>
+                        <span>Kelas</span>
                         <i class="fas fa-chevron-down transition-transform duration-200" 
                            :class="{ 'rotate-180': open }"></i>
                     </button>
@@ -90,7 +90,7 @@
                         <a href="{{ route('admin.courses.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.courses.*', 'admin.curriculum.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-book-open mr-3 text-base"></i>
-                            Manage Courses
+                            Kelola Kelas
                         </a>
                         @endcan
                         
@@ -98,7 +98,7 @@
                         <a href="{{ route('admin.course-categories.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-sitemap mr-3 text-base"></i>
-                            Course Categories
+                            Kategori Kelas
                         </a>
                         @endcan
                     </div>
@@ -121,14 +121,14 @@
                 </div>
                 @endcan
 
-                <!-- Content Management Group - Only for users with article permissions -->
+                <!-- Konten Group - Only for users with article permissions -->
                 @can('view articles')
                 <div x-data="{ 
                     open: localStorage.getItem('content-group-open') !== 'false' 
                 }">
                     <button @click="open = !open; localStorage.setItem('content-group-open', open)" 
                         class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>Content Management</span>
+                        <span>Konten</span>
                         <i class="fas fa-chevron-down transition-transform duration-200" 
                            :class="{ 'rotate-180': open }"></i>
                     </button>
@@ -139,7 +139,7 @@
                         <a href="{{ route('admin.articles.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.articles.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-file-alt mr-3 text-base"></i>
-                            Manage Articles
+                            Kelola Artikel
                         </a>
 
                         <a href="{{ route('admin.hero-slider.index') }}"
@@ -153,7 +153,7 @@
                         <a href="{{ route('admin.article-categories.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.article-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-folder-open mr-3 text-base"></i>
-                            Article Categories
+                            Kategori Artikel
                         </a>
                         @endcan
                         
@@ -161,7 +161,7 @@
                         <a href="{{ route('admin.tags.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.tags.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-tags mr-3 text-base"></i>
-                            Tags
+                            Tag
                         </a>
                         @endcan
                         
@@ -169,21 +169,21 @@
                         <a href="{{ route('admin.site-settings.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.site-settings.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-cog mr-3 text-base"></i>
-                            Site Settings
+                            Pengaturan Situs
                         </a>
                         @endcan
                     </div>
                 </div>
                 @endcan
 
-                <!-- System Management Group - Only show if user has at least one system permission -->
+                <!-- Sistem Group - Only show if user has at least one system permission -->
                 @if(auth()->user()->can('view users') || auth()->user()->can('manage roles and permissions') || auth()->user()->can('manage enrollments') || auth()->user()->can('view share domains'))
                 <div x-data="{ 
                     open: localStorage.getItem('system-group-open') !== 'false' 
                 }">
                     <button @click="open = !open; localStorage.setItem('system-group-open', open)" 
                         class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>System Management</span>
+                        <span>Sistem</span>
                         <i class="fas fa-chevron-down transition-transform duration-200" 
                            :class="{ 'rotate-180': open }"></i>
                     </button>
@@ -194,7 +194,7 @@
                         <a href="{{ route('admin.users.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-users mr-3 text-base"></i>
-                            Manage Users
+                            Kelola Pengguna
                         </a>
                         @endcan
                         
@@ -202,7 +202,7 @@
                         <a href="{{ route('admin.roles.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.activity-log.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-user-shield mr-3 text-base"></i>
-                            Roles & Permissions
+                            Peran & Izin
                         </a>
                         @endcan
                         
@@ -210,7 +210,7 @@
                         <a href="{{ route('admin.payments.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.payments.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-credit-card mr-3 text-base"></i>
-                            Manage Payments
+                            Pembayaran
                         </a>
                         <a href="{{ route('admin.vouchers.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.vouchers.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">

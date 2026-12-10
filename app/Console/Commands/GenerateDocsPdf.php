@@ -60,7 +60,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Daftar Kursus',
                         'desc' => 'Menampilkan semua kursus dalam tabel dengan pagination 10 data per halaman. Setiap baris menampilkan judul, kategori, tipe, harga, level, dan tombol aksi (Lihat, Edit, Hapus).',
-                        'howto' => 'Buka menu Course Management > Manage Courses. Gunakan pagination di bawah tabel untuk navigasi halaman.',
+                        'howto' => 'Buka menu Kelas > Kelola Kelas. Gunakan pagination di bawah tabel untuk navigasi halaman.',
                         'fields' => [],
                         'notes' => 'Permission required: view courses',
                     ],
@@ -114,7 +114,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'CRUD Kategori Kursus',
                     'desc' => 'Mengelola kategori untuk mengelompokkan kursus. Menampilkan daftar kategori dengan jumlah kursus di masing-masing kategori.',
-                    'howto' => 'Buka menu Course Management > Course Categories. Klik Tambah untuk membuat kategori baru, atau klik Edit untuk mengubah kategori yang ada.',
+                    'howto' => 'Buka menu Kelas > Kategori Kelas. Klik Tambah untuk membuat kategori baru, atau klik Edit untuk mengubah kategori yang ada.',
                     'fields' => [
                         ['label' => 'Nama Kategori', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama kategori (harus unik)'],
                         ['label' => 'Deskripsi', 'type' => 'textarea', 'required' => false, 'desc' => 'Penjelasan singkat tentang kategori'],
@@ -128,7 +128,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Menyusun Bab dan Materi',
                         'desc' => 'Satu halaman per kelas untuk menyusun bab, materi video atau tulisan, dan urutannya.',
-                        'howto' => 'Buka Manage Courses, klik "Kurikulum & Tes" pada kelas. Tambah bab di bagian bawah, lalu klik "Tambah materi di bab ini". Atur urutan dengan tombol panah naik/turun.',
+                        'howto' => 'Buka Kelola Kelas, klik "Kurikulum & Tes" pada kelas. Tambah bab di bagian bawah, lalu klik "Tambah materi di bab ini". Atur urutan dengan tombol panah naik/turun.',
                         'fields' => [
                             ['label' => 'Judul Materi', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama materi'],
                             ['label' => 'Jenis Materi', 'type' => 'select', 'required' => true, 'desc' => 'Video (link YouTube) atau Tulisan (editor teks)'],
@@ -158,7 +158,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Daftar Artikel',
                         'desc' => 'Tabel semua artikel diurutkan berdasarkan status, jadwal terbit, dan tanggal dibuat. Pagination 10 per halaman. Eager load kategori dan tags.',
-                        'howto' => 'Buka menu Content Management > Manage Articles. Gunakan pagination atau filter untuk navigasi.',
+                        'howto' => 'Buka menu Konten > Kelola Artikel. Gunakan pagination atau filter untuk navigasi.',
                         'fields' => [],
                         'notes' => 'Permission required: view articles',
                     ],
@@ -220,7 +220,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'CRUD Kategori Artikel',
                     'desc' => 'Mengelola kategori artikel. Tersedia 6 kategori default: Am-AI-Zing (AI), Do Better Class (pengembangan diri), Psikologi Bisnis, Marketing & Sales, Sekolah Kosmetik Indonesia, Sobat Anak (parenting).',
-                    'howto' => 'Buka menu Content Management > Article Categories. Klik Tambah untuk kategori baru. Klik Edit untuk mengubah.',
+                    'howto' => 'Buka menu Konten > Kategori Artikel. Klik Tambah untuk kategori baru. Klik Edit untuk mengubah.',
                     'fields' => [
                         ['label' => 'Nama Kategori', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama kategori (harus unik)'],
                         ['label' => 'Deskripsi', 'type' => 'textarea', 'required' => false, 'desc' => 'Penjelasan kategori'],
@@ -233,7 +233,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'CRUD Tags',
                     'desc' => 'Mengelola tags untuk artikel. Setiap tag menampilkan jumlah artikel yang menggunakan tag tersebut.',
-                    'howto' => 'Buka menu Content Management > Tags. Klik Tambah untuk tag baru. Klik Edit untuk mengubah nama tag.',
+                    'howto' => 'Buka menu Konten > Tags. Klik Tambah untuk tag baru. Klik Edit untuk mengubah nama tag.',
                     'fields' => [
                         ['label' => 'Nama Tag', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama tag (harus unik)'],
                     ],
@@ -245,7 +245,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'Atur Hero Slider',
                     'desc' => 'Memilih hingga 5 artikel untuk ditampilkan di hero slider pada halaman utama (homepage). Slider menampilkan artikel unggulan secara bergilir.',
-                    'howto' => 'Buka menu Content Management > Hero Slider. Pilih artikel dan tentukan urutan (1-5) untuk masing-masing artikel. Klik Simpan. Untuk menghapus artikel dari slider, klik tombol Hapus pada kartu artikel.',
+                    'howto' => 'Buka menu Konten > Hero Slider. Pilih artikel dan tentukan urutan (1-5) untuk masing-masing artikel. Klik Simpan. Untuk menghapus artikel dari slider, klik tombol Hapus pada kartu artikel.',
                     'fields' => [
                         ['label' => 'Artikel', 'type' => 'multi-select', 'required' => true, 'desc' => 'Pilih artikel (maksimal 5)'],
                         ['label' => 'Urutan', 'type' => 'number', 'required' => true, 'options' => ['Min: 1', 'Max: 5'], 'desc' => 'Posisi tampil di slider (harus unik, tidak boleh ada urutan yang sama)'],
@@ -259,7 +259,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Daftar Enrollment',
                         'desc' => 'Menampilkan dua bagian: (1) Enrollment pending dengan payment_status = pending yang membutuhkan persetujuan, (2) Semua enrollment diurutkan dari terbaru.',
-                        'howto' => 'Buka menu System Management > Manage Payments. Lihat daftar enrollment pending di bagian atas. Jika ada pembayaran yang perlu disetujui, klik tombol Approve.',
+                        'howto' => 'Buka menu Sistem > Pembayaran. Lihat daftar enrollment pending di bagian atas. Jika ada pembayaran yang perlu disetujui, klik tombol Approve.',
                         'fields' => [],
                         'notes' => 'Permission required: manage enrollments. Setiap baris menampilkan nama user, kursus, status pembayaran, dan tanggal enrollment.',
                     ],
@@ -285,7 +285,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Daftar Pengguna',
                         'desc' => 'Menampilkan semua user (kecuali Super Admin) dengan eager load roles. Pagination 20 per halaman.',
-                        'howto' => 'Buka menu System Management > Manage Users. Cari user menggunakan pagination.',
+                        'howto' => 'Buka menu Sistem > Kelola Pengguna. Cari user menggunakan pagination.',
                         'fields' => [],
                         'notes' => 'Permission required: view users. Super Admin tidak tampil di daftar ini.',
                     ],
@@ -324,7 +324,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Daftar Role',
                         'desc' => 'Menampilkan semua role dengan jumlah user di masing-masing role. Bisa menampilkan role yang sudah dihapus (soft delete) dengan parameter ?show_deleted=1.',
-                        'howto' => 'Buka menu System Management > Roles & Permissions. Lihat daftar role. Role system (super-admin, student) tidak bisa dihapus.',
+                        'howto' => 'Buka menu Sistem > Peran & Izin. Lihat daftar role. Role system (super-admin, student) tidak bisa dihapus.',
                         'fields' => [],
                         'notes' => 'Permission required: manage roles and permissions',
                     ],
@@ -341,7 +341,7 @@ class GenerateDocsPdf extends Command
                     [
                         'name' => 'Edit Role & Permission Matrix',
                         'desc' => 'Mengatur permission untuk role melalui permission matrix yang dikelompokkan berdasarkan fitur.',
-                        'howto' => 'Klik "Edit" pada role. Atur permission dengan mencentang kotak pada matrix. Permission dikelompokkan: Course Management, Lesson Management, Article Management, User Management, Enrollment Management, Category Management, Tag Management, Admin Panel, System Management, Student Features.',
+                        'howto' => 'Klik "Edit" pada role. Atur permission dengan mencentang kotak pada matrix. Permission dikelompokkan: Kelas, Lesson Management, Article Management, User Management, Enrollment Management, Category Management, Tag Management, Admin Panel, Sistem, Student Features.',
                         'fields' => [
                             ['label' => 'Nama Role', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama role'],
                             ['label' => 'Deskripsi', 'type' => 'textarea', 'required' => false, 'max' => 1000, 'desc' => 'Penjelasan role'],
@@ -363,7 +363,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'Pengaturan Umum',
                     'desc' => 'Mengelola informasi kontak dan tautan media sosial yang ditampilkan di website.',
-                    'howto' => 'Buka menu Content Management > Site Settings. Ubah field yang diperlukan lalu klik Simpan. Cache website otomatis dibersihkan setiap kali settings diupdate.',
+                    'howto' => 'Buka menu Konten > Pengaturan Situs. Ubah field yang diperlukan lalu klik Simpan. Cache website otomatis dibersihkan setiap kali settings diupdate.',
                     'fields' => [
                         ['label' => 'Email Kontak', 'type' => 'email', 'required' => true, 'desc' => 'Alamat email yang ditampilkan untuk kontak'],
                         ['label' => 'Telepon', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nomor telepon kontak'],
@@ -384,7 +384,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'CRUD Share Domains',
                     'desc' => 'Mengelola domain afiliasi/share yang terintegrasi dengan sistem. Setiap domain memiliki API key untuk autentikasi.',
-                    'howto' => 'Buka menu System Management > Share Domains. Klik Tambah untuk domain baru. Gunakan tombol Aktif/Nonaktif untuk mengubah status. Klik Regenerate API Key untuk membuat key baru.',
+                    'howto' => 'Buka menu Sistem > Share Domains. Klik Tambah untuk domain baru. Gunakan tombol Aktif/Nonaktif untuk mengubah status. Klik Regenerate API Key untuk membuat key baru.',
                     'fields' => [
                         ['label' => 'Nama Domain', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Domain name (harus unik)'],
                         ['label' => 'Webhook URL', 'type' => 'url', 'required' => true, 'max' => 255, 'desc' => 'URL webhook untuk integrasi'],
@@ -399,7 +399,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'Log Aktivitas',
                     'desc' => 'Mencatat semua aktivitas yang dilakukan oleh admin di sistem. Menggunakan Spatie Activitylog untuk logging yang komprehensif.',
-                    'howto' => 'Buka menu System Management > Activity Log. Gunakan filter untuk mencari: pilih user (causer), atur rentang tanggal (from/to), atau ketik kata kunci deskripsi. Pagination 20 per halaman.',
+                    'howto' => 'Buka menu Sistem > Activity Log. Gunakan filter untuk mencari: pilih user (causer), atur rentang tanggal (from/to), atau ketik kata kunci deskripsi. Pagination 20 per halaman.',
                     'fields' => [
                         ['label' => 'Filter User', 'type' => 'select', 'required' => false, 'desc' => 'Saring berdasarkan pengguna yang melakukan aksi'],
                         ['label' => 'Dari Tanggal', 'type' => 'date', 'required' => false, 'desc' => 'Awal rentang tanggal'],

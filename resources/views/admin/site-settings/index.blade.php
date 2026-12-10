@@ -1,13 +1,13 @@
 @extends('layouts.admin')
 
-@section('title', 'Site Settings')
+@section('title', 'Pengaturan Situs')
 
 @section('content')
 
 <div class="max-w-4xl mx-auto">
     <!-- Page Header -->
     <div class="mb-8">
-        <h1 class="text-3xl font-bold text-gray-900">Site Settings</h1>
+        <h1 class="text-3xl font-bold text-gray-900">Pengaturan Situs</h1>
         <p class="mt-2 text-sm text-gray-600">Manage contact information and social media links displayed across the site.</p>
     </div>
 
