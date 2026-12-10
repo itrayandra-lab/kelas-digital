@@ -78,7 +78,8 @@ return [
     |
     */
 
-    'locale' => env('APP_LOCALE', 'en'),
+    // The site is Indonesian only, so this ignores APP_LOCALE (servers still carry APP_LOCALE=en). Messages: lang/id.
+    'locale' => 'id',
 
     'fallback_locale' => env('APP_FALLBACK_LOCALE', 'en'),
 
