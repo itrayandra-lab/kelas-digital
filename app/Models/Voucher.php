@@ -50,14 +50,16 @@ class Voucher extends Model
      * A limited voucher counts paid uses plus other people's orders still waiting for payment (a Snap link lasts a
      * day), so ten checkouts can't share a single-use voucher before anyone pays. Call inside a lock on this row.
      */
-    public function isFullFor(int $userId): bool
+    public function isFullFor(int $userId, int $courseId): bool
     {
         if ($this->max_uses === null) {
             return false;
         }
 
+        // The user's own open order for this course is re-used, so it doesn't count twice; their other courses do.
         $held = Enrollment::where('voucher_id', $this->id)->where('payment_status', 'pending')
-            ->where('user_id', '!=', $userId)->where('updated_at', '>', now()->subDay())->count();
+            ->where(fn ($q) => $q->where('user_id', '!=', $userId)->orWhere('course_id', '!=', $courseId))
+            ->where('updated_at', '>', now()->subDay())->count();
 
         return $this->used_count + $held >= $this->max_uses;
     }

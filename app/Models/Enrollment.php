@@ -18,6 +18,7 @@ class Enrollment extends Model
         'payment_method',
         'payment_proof',
         'snap_token',
+        'order_id',
         'transaction_id',
         'midtrans_response',
         'enrolled_at',
@@ -59,11 +60,6 @@ class Enrollment extends Model
      * Whether a Midtrans payment pays for this order. An older, cheaper order (say a voucher checkout followed by
      * one without) must not open the course, or the voucher is used without being counted.
      */
-    public function isPaidBy(mixed $grossAmount): bool
-    {
-        return (int) round((float) $grossAmount) >= (int) $this->paid_amount;
-    }
-
     public function markPaid(array $attributes = []): void
     {
         DB::transaction(function () use ($attributes) {

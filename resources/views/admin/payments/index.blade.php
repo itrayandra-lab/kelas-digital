@@ -50,7 +50,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm font-medium text-gray-900">Rp
-                                    {{ number_format($enrollment->course->price, 0, ',', '.') }}</div>
+                                    {{ number_format($enrollment->paid_amount ?? $enrollment->course->price, 0, ',', '.') }}</div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">{{ $enrollment->enrolled_at->format('d M Y') }}</div>
@@ -110,7 +110,7 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">Rp
-                                    {{ number_format($enrollment->course->price, 0, ',', '.') }}</div>
+                                    {{ number_format($enrollment->paid_amount ?? $enrollment->course->price, 0, ',', '.') }}</div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap">
                                 @if ($enrollment->payment_status === 'completed')

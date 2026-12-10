@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Enrollment;
+use App\Models\User;
 use App\Support\CourseProgress;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class CourseController extends Controller
 {
@@ -107,69 +109,74 @@ class CourseController extends Controller
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu');
         }
 
-        $existingEnrollment = $user->enrollments()
-            ->where('course_id', $course->id)
-            ->first();
+        // The user's row is locked while this runs, so a double click can't make two enrollments.
+        return DB::transaction(function () use ($course, $user) {
+            User::whereKey($user->id)->lockForUpdate()->value('id');
 
-        // A pending/rejected enrollment from when the course was still paid would otherwise lock the user out.
-        if ($existingEnrollment && $course->isFreeClass() && $existingEnrollment->payment_status !== 'completed') {
-            $existingEnrollment->update([
-                'status' => 'active',
-                'payment_status' => 'completed',
-                'payment_method' => 'free',
-            ]);
+            $existingEnrollment = $user->enrollments()
+                ->where('course_id', $course->id)
+                ->first();
 
-            return redirect()->back()->with('message', 'Pendaftaran berhasil! Anda sudah terdaftar di kelas ini.');
-        }
+            // A pending/rejected enrollment from when the course was still paid would otherwise lock the user out.
+            if ($existingEnrollment && $course->isFreeClass() && $existingEnrollment->payment_status !== 'completed') {
+                $existingEnrollment->update([
+                    'status' => 'active',
+                    'payment_status' => 'completed',
+                    'payment_method' => 'free',
+                ]);
 
-        // "Mulai gratis": any enrollment row opens the free chapters; paying later upgrades the same row.
-        if ($course->isPartlyFree()) {
-            if (! $existingEnrollment) {
+                return redirect()->back()->with('message', 'Pendaftaran berhasil! Anda sudah terdaftar di kelas ini.');
+            }
+
+            // "Mulai gratis": any enrollment row opens the free chapters; paying later upgrades the same row.
+            if ($course->isPartlyFree()) {
+                if (! $existingEnrollment) {
+                    Enrollment::create([
+                        'user_id' => $user->id,
+                        'course_id' => $course->id,
+                        'status' => 'active',
+                        'enrolled_at' => now(),
+                        'payment_status' => 'pending',
+                        'payment_method' => 'trial',
+                    ]);
+                }
+
+                return redirect()->route('course.learn', $course->slug);
+            }
+
+            if ($existingEnrollment) {
+                $message = $course->isFreeClass()
+                    ? 'Anda sudah terdaftar di kelas ini.'
+                    : 'Anda sudah mendaftar kelas ini. Silakan selesaikan pembayaran.';
+
+                return redirect()->back()->with('message', $message);
+            }
+
+            if ($course->isFreeClass()) {
                 Enrollment::create([
                     'user_id' => $user->id,
                     'course_id' => $course->id,
                     'status' => 'active',
                     'enrolled_at' => now(),
-                    'payment_status' => 'pending',
-                    'payment_method' => 'trial',
+                    'payment_status' => 'completed',
+                    'payment_method' => 'free',
+                    'payment_proof' => null,
                 ]);
+
+                return redirect()->back()->with('message', 'Pendaftaran berhasil! Anda sudah terdaftar di kelas ini.');
             }
 
-            return redirect()->route('course.learn', $course->slug);
-        }
-
-        if ($existingEnrollment) {
-            $message = $course->isFreeClass()
-                ? 'Anda sudah terdaftar di kelas ini.'
-                : 'Anda sudah mendaftar kelas ini. Silakan selesaikan pembayaran.';
-
-            return redirect()->back()->with('message', $message);
-        }
-
-        if ($course->isFreeClass()) {
-            Enrollment::create([
+            $enrollment = Enrollment::create([
                 'user_id' => $user->id,
                 'course_id' => $course->id,
-                'status' => 'active',
+                'status' => 'pending',
                 'enrolled_at' => now(),
-                'payment_status' => 'completed',
-                'payment_method' => 'free',
+                'payment_status' => 'pending',
+                'payment_method' => 'midtrans',
                 'payment_proof' => null,
             ]);
 
-            return redirect()->back()->with('message', 'Pendaftaran berhasil! Anda sudah terdaftar di kelas ini.');
-        }
-
-        $enrollment = Enrollment::create([
-            'user_id' => $user->id,
-            'course_id' => $course->id,
-            'status' => 'pending',
-            'enrolled_at' => now(),
-            'payment_status' => 'pending',
-            'payment_method' => 'midtrans',
-            'payment_proof' => null,
-        ]);
-
-        return redirect()->back()->with('message', 'Pendaftaran berhasil! Silakan lakukan pembayaran.');
+            return redirect()->back()->with('message', 'Pendaftaran berhasil! Silakan lakukan pembayaran.');
+        });
     }
 }

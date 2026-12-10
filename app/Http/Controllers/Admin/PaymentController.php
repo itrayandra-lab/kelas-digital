@@ -81,13 +81,9 @@ class PaymentController extends Controller
      */
     public function approve(Request $request, string $id)
     {
-        $enrollment = Enrollment::findOrFail($id);
+        // markPaid also counts the voucher use, which a plain status update skipped.
+        Enrollment::findOrFail($id)->markPaid(['payment_method' => 'manual']);
 
-        $enrollment->update([
-            'payment_status' => 'completed',
-            'status' => 'active',
-        ]);
-
-        return redirect()->back()->with('success', 'Payment approved successfully.');
+        return redirect()->back()->with('success', 'Pembayaran disetujui. Peserta sudah bisa membuka kelasnya.');
     }
 }

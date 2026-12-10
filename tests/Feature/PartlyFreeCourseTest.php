@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Http\Controllers\PaymentController;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\CourseSection;
@@ -147,19 +148,32 @@ class PartlyFreeCourseTest extends TestCase
         // The first learner's order holds the only use while it waits for payment.
         $order = Enrollment::create(['user_id' => $first->id, 'course_id' => $this->course->id, 'enrolled_at' => now(), 'payment_method' => 'midtrans',
             'payment_status' => 'pending', 'status' => 'pending', 'voucher_id' => $voucher->id, 'paid_amount' => 50000]);
-        $this->assertTrue($voucher->isFullFor($second->id));
-        $this->assertFalse($voucher->isFullFor($first->id));
+        $this->assertTrue($voucher->isFullFor($second->id, $this->course->id));
+        $this->assertFalse($voucher->isFullFor($first->id, $this->course->id));
+        $this->assertTrue($voucher->isFullFor($first->id, $this->course->id + 1)); // not again on another course
         $this->actingAs($second)->postJson(route('payment.checkout', $this->course->slug), ['voucher' => 'SATU'])
             ->assertStatus(422)->assertJson(['error' => 'voucher']);
 
         // A day-old unpaid order no longer holds it.
         $order->forceFill(['updated_at' => now()->subDays(2)])->saveQuietly();
-        $this->assertFalse($voucher->isFullFor($second->id));
+        $this->assertFalse($voucher->isFullFor($second->id, $this->course->id));
 
-        // The same learner then checks out at full price: the old half-price link must not open the course.
-        $order->update(['voucher_id' => null, 'paid_amount' => 100000]);
-        $this->assertFalse($order->isPaidBy('50000.00'));
-        $this->assertTrue($order->isPaidBy('100000.00'));
+        // The learner checks out again at full price; the half-price order from before stays payable for a day.
+        $oldOrder = 'ENR-'.$order->id.'-'.(time() - 60).'-'.$voucher->id;
+        $order->update(['voucher_id' => null, 'paid_amount' => 100000, 'order_id' => 'ENR-'.$order->id.'-'.time().'-0']);
+        $apply = fn (...$args) => (fn () => $this->apply(...$args))->call(new PaymentController);
+
+        // The old order expiring leaves the newest one open.
+        $apply($order->fresh(), $oldOrder, (object) ['transaction_status' => 'expire']);
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        // A card payment held by the fraud check is not paid yet.
+        $this->assertFalse($apply($order->fresh(), $oldOrder, (object) ['transaction_status' => 'capture', 'fraud_status' => 'challenge', 'gross_amount' => '50000.00']));
+
+        // Paying the old order opens the class at that order's price, and its voucher use is counted.
+        $this->assertTrue($apply($order->fresh(), $oldOrder, (object) ['transaction_status' => 'settlement', 'gross_amount' => '50000.00', 'transaction_id' => 't1']));
+        $paid = $order->fresh();
+        $this->assertSame(['completed', 50000, $voucher->id], [$paid->payment_status, (int) $paid->paid_amount, $paid->voucher_id]);
+        $this->assertSame(1, $voucher->fresh()->used_count);
     }
 
     public function test_admins_open_any_lesson_in_any_order(): void

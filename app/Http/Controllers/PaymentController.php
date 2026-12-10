@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Enrollment;
+use App\Models\User;
 use App\Models\Voucher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -69,17 +70,21 @@ class PaymentController extends Controller
         }
 
         $amount = (int) $course->price - ($voucher?->discountFor((int) $course->price) ?? 0);
-        $existing = $user->enrollments()->where('course_id', $course->id)->first();
-
-        if ($existing && $existing->payment_status === 'completed') {
-            return response()->json(['error' => 'already_enrolled'], 400);
-        }
-
         $order = ['payment_status' => 'pending', 'status' => 'pending', 'voucher_id' => $voucher?->id, 'paid_amount' => $amount];
 
-        // The voucher row stays locked until this order is saved, so simultaneous checkouts are counted one by one.
-        $enrollment = DB::transaction(function () use ($voucher, $user, $course, $existing, $order) {
-            if ($voucher && Voucher::lockForUpdate()->find($voucher->id)->isFullFor($user->id)) {
+        // The user's row is locked while this runs, so a double click or a second tab can't make a second
+        // enrollment or undo a payment that just landed. The voucher row is locked so its uses are counted one by one.
+        $enrollment = DB::transaction(function () use ($voucher, $user, $course, $order, $amount) {
+            User::whereKey($user->id)->lockForUpdate()->value('id');
+            $existing = $user->enrollments()->where('course_id', $course->id)->first();
+
+            if ($existing?->payment_status === 'completed') {
+                return 'already_enrolled';
+            }
+            if ($existing && $this->openOrderMatches($existing, $amount, $voucher?->id)) {
+                return $existing;
+            }
+            if ($voucher && Voucher::lockForUpdate()->find($voucher->id)->isFullFor($user->id, $course->id)) {
                 return null;
             }
 
@@ -99,8 +104,15 @@ class PaymentController extends Controller
             ]);
         });
 
+        if ($enrollment === 'already_enrolled') {
+            return response()->json(['error' => 'already_enrolled'], 400);
+        }
         if (! $enrollment) {
             return response()->json(['error' => 'voucher', 'message' => 'Kuota voucher ini sudah habis.'], 422);
+        }
+        // Paying again for the same total gets the same open order, so the user can't be charged twice.
+        if ($this->openOrderMatches($enrollment, $amount, $voucher?->id)) {
+            return response()->json(['snap_token' => $enrollment->snap_token, 'enrollment_id' => $enrollment->id]);
         }
 
         if ($amount === 0) {
@@ -111,7 +123,8 @@ class PaymentController extends Controller
 
         $params = [
             'transaction_details' => [
-                'order_id' => 'ENR-'.$enrollment->id.'-'.time(),
+                // The voucher is part of the order id: the order that gets paid tells which voucher was used.
+                'order_id' => $orderId = 'ENR-'.$enrollment->id.'-'.time().'-'.($voucher?->id ?? 0),
                 'gross_amount' => $amount,
             ],
             'customer_details' => [
@@ -130,7 +143,7 @@ class PaymentController extends Controller
 
         try {
             $token = Snap::getSnapToken($params);
-            $enrollment->update(['snap_token' => $token]);
+            $enrollment->update(['snap_token' => $token, 'order_id' => $orderId]);
 
             return response()->json(['snap_token' => $token, 'enrollment_id' => $enrollment->id]);
         } catch (\Exception $e) {
@@ -157,16 +170,9 @@ class PaymentController extends Controller
             return response()->json(['success' => false], 422);
         }
 
-        if (! in_array($status->transaction_status ?? null, ['capture', 'settlement']) || ! $enrollment->isPaidBy($status->gross_amount ?? 0)) {
-            return response()->json(['success' => false], 422);
-        }
+        $paid = $this->apply($enrollment, $orderId, $status);
 
-        $enrollment->markPaid([
-            'transaction_id' => $status->transaction_id ?? null,
-            'payment_method' => 'midtrans',
-        ]);
-
-        return response()->json(['success' => true]);
+        return response()->json(['success' => $paid], $paid ? 200 : 422);
     }
 
     public function notification(Request $request)
@@ -177,36 +183,66 @@ class PaymentController extends Controller
             return response('OK', 200);
         }
 
-        $orderId = $notif->order_id;
-        $transactionId = $notif->transaction_id;
-        $transactionStatus = $notif->transaction_status;
+        // getResponse(), not the Notification object: its magic properties always read as unset with "??".
+        $status = $notif->getResponse();
+        $orderId = (string) ($status->order_id ?? '');
 
-        $parts = explode('-', $orderId);
-        $enrollmentId = $parts[1] ?? null;
-        $enrollment = Enrollment::find($enrollmentId);
-
-        if (! $enrollment) {
-            return response('OK', 200);
-        }
-
-        $enrollment->update([
-            'transaction_id' => $transactionId,
-            'midtrans_response' => $notif->getResponse(),
-        ]);
-
-        if (in_array($transactionStatus, ['capture', 'settlement']) && ! $enrollment->isPaidBy($notif->gross_amount ?? 0)) {
-            Log::warning('Midtrans: order dibayar dengan nominal lebih kecil dari pesanan terakhir, kelas tidak dibuka.', ['order_id' => $orderId, 'enrollment' => $enrollment->id]);
-        } elseif (in_array($transactionStatus, ['capture', 'settlement'])) {
-            $enrollment->markPaid(['payment_method' => 'midtrans']);
-        } elseif (in_array($transactionStatus, ['deny', 'cancel', 'expire']) && $enrollment->payment_status !== 'completed') {
-            // An old abandoned order expiring must not revoke a course that was already paid.
-            $enrollment->update([
-                'payment_status' => 'rejected',
-                'status' => 'inactive',
-            ]);
+        // Only this site's orders: another site on the same Midtrans account must not touch these rows.
+        if (preg_match('/^ENR-(\d+)-\d+(-\d+)?$/', $orderId, $m) && ($enrollment = Enrollment::find($m[1]))) {
+            $this->apply($enrollment, $orderId, $status, ['midtrans_response' => $status]);
         }
 
         return response('OK', 200);
+    }
+
+    /**
+     * Applies a status Midtrans itself reported for one order. Each checkout makes a new order and older ones stay
+     * payable for a day, so the order that gets paid sets the amount and voucher, and only the newest order can
+     * reject the row. Returns whether the class is paid.
+     */
+    private function apply(Enrollment $enrollment, string $orderId, object $status, array $extra = []): bool
+    {
+        $state = $status->transaction_status ?? null;
+        // A card capture flagged by Midtrans' fraud check is not money yet.
+        $paid = $state === 'settlement' || ($state === 'capture' && ($status->fraud_status ?? 'accept') === 'accept');
+
+        if ($paid && $enrollment->payment_status === 'completed') {
+            if ($enrollment->order_id && $enrollment->order_id !== $orderId) {
+                Log::warning('Midtrans: kelas ini dibayar lebih dari sekali, kembalikan salah satu pembayaran.', ['order_id' => $orderId, 'enrollment' => $enrollment->id]);
+            }
+
+            return true;
+        }
+
+        if ($paid) {
+            $voucherId = preg_match('/^ENR-\d+-\d+-(\d+)$/', $orderId, $m) ? ((int) $m[1] ?: null) : $enrollment->voucher_id;
+            $enrollment->markPaid($extra + [
+                'payment_method' => 'midtrans',
+                'order_id' => $orderId,
+                'transaction_id' => $status->transaction_id ?? null,
+                'paid_amount' => (int) round((float) ($status->gross_amount ?? $enrollment->paid_amount)),
+                'voucher_id' => $voucherId,
+            ]);
+
+            return true;
+        }
+
+        if (in_array($state, ['deny', 'cancel', 'expire'], true) && $enrollment->payment_status !== 'completed'
+            && in_array($enrollment->order_id, [null, $orderId], true)) {
+            $enrollment->update($extra + ['payment_status' => 'rejected', 'status' => 'inactive']);
+        }
+
+        return false;
+    }
+
+    /** The row's open order is for this same total and voucher and younger than Midtrans' one-day expiry. */
+    private function openOrderMatches(Enrollment $enrollment, int $amount, ?int $voucherId): bool
+    {
+        $madeAt = (int) (explode('-', (string) $enrollment->order_id)[2] ?? 0);
+
+        return $enrollment->payment_status === 'pending' && $enrollment->snap_token
+            && (int) $enrollment->paid_amount === $amount && $enrollment->voucher_id === $voucherId
+            && $madeAt > time() - 23 * 3600;
     }
 
     public function finish(Request $request)
