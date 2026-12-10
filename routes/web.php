@@ -128,10 +128,10 @@ Route::middleware('auth')->group(function () {
     // Profile management routes
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');
     Route::get('/profile/edit', [ProfileController::class, 'edit'])->name('profile.edit');
-    Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::put('/profile', [ProfileController::class, 'update'])->middleware('throttle:10,1')->name('profile.update');
     Route::put('/profile/origin', [ProfileController::class, 'updateOrigin'])->name('profile.origin');
     Route::get('/profile/change-password', [ProfileController::class, 'changePassword'])->name('profile.change-password');
-    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.update-password');
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:10,1')->name('profile.update-password');
 
     Route::post('/attachments', function (Request $request) {
         $request->validate([
