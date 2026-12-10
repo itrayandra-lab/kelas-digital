@@ -56,6 +56,16 @@ class AdminHardeningTest extends TestCase
             ->assertSee('<option value="'.$course->id.'" selected>Kelas Dulu Berbayar (sekarang gratis)</option>', false);
     }
 
+    public function test_a_new_article_with_a_taken_slug_gets_a_message_not_an_error_page(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin3'])->assignRole('admin'));
+        Article::create(['title' => 'Tips Branding', 'content' => '<p>Isi</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'Tim']);
+
+        $this->post(route('admin.articles.store'), ['title' => 'Tips Branding Baru', 'slug' => 'Tips Branding'])
+            ->assertSessionHasErrors('slug');
+    }
+
     public function test_a_faked_forwarded_ip_does_not_reset_the_login_limit(): void
     {
         // The test client is not a Cloudflare address, so X-Forwarded-For must be ignored.
