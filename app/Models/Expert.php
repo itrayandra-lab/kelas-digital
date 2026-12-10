@@ -51,6 +51,12 @@ class Expert extends Model
         return $this->belongsToMany(CourseCategory::class, 'course_category_expert');
     }
 
+    /** Schools this pakar teaches in: the ones shown on the website and the ones their account manages. None means every school. */
+    public function schoolIds(): array
+    {
+        return $this->schools->pluck('id')->merge($this->user?->schools->pluck('id') ?? [])->unique()->values()->all();
+    }
+
     public function initials(): string
     {
         $words = self::nameWords($this->name) ?: [$this->name];

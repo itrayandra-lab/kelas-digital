@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\CourseSection;
+use App\Models\Expert;
 use App\Models\Lesson;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
@@ -73,6 +74,53 @@ class InstructorRoleTest extends TestCase
         $this->get(route('admin.courses.index'))->assertOk()->assertSee('Kelas SEO Mentor')->assertSee('Kelas AEO Tim')->assertSee('Kelas GEO')->assertDontSee('Kelas Formulasi');
         $this->get(route('admin.curriculum.show', $team))->assertOk();
         $this->get(route('admin.curriculum.show', $foreign))->assertForbidden();
+    }
+
+    public function test_pakar_and_mentor_of_a_class_follow_the_school_and_who_saves_it(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $aiSchool = CourseCategory::where('slug', 'amaizing-class')->value('id');
+        $ai = CourseCategory::create(['name' => 'SEO & AEO', 'parent_id' => $aiSchool]);
+        $cosmetics = CourseCategory::create(['name' => 'Formulasi', 'parent_id' => CourseCategory::where('slug', 'sekolah-kosmetik-indonesia')->value('id')]);
+
+        $pakarAi = User::factory()->create(['name' => 'Pakar AI', 'username' => 'pakarai'])->assignRole('pakar');
+        $pakarAi->schools()->attach($aiSchool);
+        $expertAi = Expert::create(['name' => 'Pakar AI', 'user_id' => $pakarAi->id]);
+        $pakarKos = User::factory()->create(['name' => 'Pakar Kosmetik', 'username' => 'pakarkos'])->assignRole('pakar');
+        $pakarKos->schools()->attach($cosmetics->parent_id);
+        $expertKos = Expert::create(['name' => 'Pakar Kosmetik', 'user_id' => $pakarKos->id]);
+        $mentorAi = User::factory()->create(['name' => 'Mentor AI', 'username' => 'mentorai', 'supervisor_id' => $pakarAi->id])->assignRole('mentor');
+        $mentorKos = User::factory()->create(['name' => 'Mentor Kosmetik', 'username' => 'mentorkos', 'supervisor_id' => $pakarKos->id])->assignRole('mentor');
+        $form = ['description' => 'Isi.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $ai->id];
+
+        // Admin: the pakar must teach in the class's school, and the mentor must be that pakar's.
+        $this->actingAs(User::factory()->create(['username' => 'admin9'])->assignRole('admin'));
+        $this->get(route('admin.courses.create'))->assertOk()->assertSee('Pakar')->assertSee('Mentor');
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Salah Sekolah', 'expert_id' => $expertKos->id])->assertSessionHasErrors('expert_id');
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Salah Mentor', 'expert_id' => $expertAi->id, 'mentor_id' => $mentorKos->id])->assertSessionHasErrors('mentor_id');
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Kelas Admin', 'expert_id' => $expertAi->id, 'mentor_id' => $mentorAi->id])->assertSessionHasNoErrors();
+        $byAdmin = Course::where('title', 'Kelas Admin')->firstOrFail();
+        $this->assertSame([$expertAi->id, $mentorAi->id, 'Pakar AI'], [$byAdmin->expert_id, $byAdmin->mentor_id, $byAdmin->instructor]);
+
+        // The mentor set by the admin can open the class, though they didn't make it.
+        $this->actingAs($mentorAi)->get(route('admin.courses.edit', $byAdmin->id))->assertOk()->assertSee('Pakar AI');
+
+        // Pakar: they are the pakar; they pick only their own mentors.
+        $this->actingAs($pakarAi);
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Kelas Pakar', 'mentor_id' => $mentorKos->id])->assertSessionHasErrors('mentor_id');
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Kelas Pakar', 'expert_id' => $expertKos->id, 'mentor_id' => $mentorAi->id])->assertSessionHasNoErrors();
+        $byPakar = Course::where('title', 'Kelas Pakar')->firstOrFail();
+        $this->assertSame([$expertAi->id, $mentorAi->id], [$byPakar->expert_id, $byPakar->mentor_id]);
+
+        // Mentor: they are the mentor, their pakar is the pakar.
+        $this->actingAs($mentorAi);
+        $this->post(route('admin.courses.store'), $form + ['title' => 'Kelas Mentor', 'expert_id' => $expertKos->id])->assertSessionHasNoErrors();
+        $byMentor = Course::where('title', 'Kelas Mentor')->firstOrFail();
+        $this->assertSame([$expertAi->id, $mentorAi->id, 'Pakar AI'], [$byMentor->expert_id, $byMentor->mentor_id, $byMentor->instructor]);
+
+        // Saving a class as a mentor keeps its pakar and mentor.
+        $this->put(route('admin.courses.update', $byAdmin->id), $form + ['title' => 'Kelas Admin', 'expert_id' => $expertKos->id, 'mentor_id' => ''])->assertSessionHasNoErrors();
+        $this->assertSame([$expertAi->id, $mentorAi->id], [$byAdmin->fresh()->expert_id, $byAdmin->fresh()->mentor_id]);
     }
 
     public function test_event_staff_only_run_events(): void

@@ -37,7 +37,7 @@ class CourseController extends Controller
         $search = trim((string) $request->query('q'));
 
         // A mentor sees only their own classes, a pakar those of their schools; a mentor with none sees an empty list.
-        $courses = Course::manageableBy($user)->with('category.parent')->withCount('enrollments')
+        $courses = Course::manageableBy($user)->with(['category.parent', 'mentor:id,name'])->withCount('enrollments')
             ->when($school, fn ($q) => $q->whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id])))
             ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
             ->latest()->paginate(10)->withQueryString();
@@ -68,12 +68,12 @@ class CourseController extends Controller
             $thumbnail = $request->file('thumbnail')->store('courses', 'public');
         }
 
-        $course = Course::create([
+        $user = $request->user();
+        $course = Course::create($this->people($request, $data) + [
             'title' => $data['title'],
-            'expert_id' => $data['expert_id'] ?? null,
-            // Without an expert profile the class shows its maker's name as the instructor.
-            'instructor' => $request->user()->name,
-            'created_by' => $request->user()->id,
+            // Shown when the pakar has no website profile; a chosen profile's name replaces it (see Course::booted).
+            'instructor' => ($user->isMentor() ? $user->supervisor : null)?->name ?? $user->name,
+            'created_by' => $user->id,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? 0),
@@ -197,9 +197,8 @@ class CourseController extends Controller
 
         $data = $this->validated($request);
 
-        $payload = [
+        $payload = $this->people($request, $data, $course) + [
             'title' => $data['title'],
-            'expert_id' => $data['expert_id'] ?? $course->expert_id,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : $data['price'],
@@ -248,6 +247,48 @@ class CourseController extends Controller
         return redirect()->route('admin.courses.index')->with('success', "{$course->title} dihapus.");
     }
 
+    /**
+     * Pakar and mentor of the class, by who is saving it. An admin picks both. A pakar is the pakar of a new class and
+     * picks one of their own mentors. A mentor is the mentor of a new class and their pakar its pakar. Saving an
+     * existing class never takes it from the pakar it already has, unless an admin does it.
+     */
+    private function people(Request $request, array $data, ?Course $course = null): array
+    {
+        $user = $request->user();
+
+        return match (true) {
+            $user->managesAllCourses() => ['expert_id' => $data['expert_id'], 'mentor_id' => $data['mentor_id'] ?? null],
+            $user->isPakar() => ['mentor_id' => $data['mentor_id'] ?? null] + ($course ? [] : ['expert_id' => $user->expertProfile?->id]),
+            $course !== null => [],
+            default => ['expert_id' => $user->supervisor?->expertProfile?->id, 'mentor_id' => $user->id],
+        };
+    }
+
+    private function peopleRules(Request $request): array
+    {
+        $user = $request->user();
+
+        if ($user->managesAllCourses()) {
+            $expert = Expert::with(['schools', 'user.schools'])->find($request->input('expert_id'));
+            $category = CourseCategory::find($request->input('course_category_id'));
+            $school = $category?->parent_id ?? $category?->id;
+
+            return [
+                'expert_id' => ['required', 'exists:experts,id', function ($attribute, $value, $fail) use ($expert, $school) {
+                    if ($expert && $school && $expert->schoolIds() && ! in_array($school, $expert->schoolIds(), true)) {
+                        $fail('Pakar ini tidak mengajar di sekolah yang dipilih. Pilih pakar dari sekolah itu.');
+                    }
+                }],
+                'mentor_id' => ['nullable', Rule::in($expert?->user_id ? User::role('mentor')->where('supervisor_id', $expert->user_id)->pluck('id') : [])],
+            ];
+        }
+
+        // A pakar picks from their own mentors; the class's current mentor stays allowed.
+        $current = Course::whereKey($request->route('course'))->value('mentor_id');
+
+        return $user->isPakar() ? ['mentor_id' => ['nullable', Rule::in($user->mentors()->pluck('id')->push($current)->filter())]] : [];
+    }
+
     /** Uploaded pictures live under courses/; the shared default picture is never deleted. */
     private function deleteThumbnail(?string $path): void
     {
@@ -268,9 +309,16 @@ class CourseController extends Controller
         return [
             'schools' => CourseCategory::roots()->with('children')->orderBy('name')->get()
                 ->when($allowed !== null, fn ($schools) => $schools->whereIn('id', $allowed)->values()),
+            // Only admins choose; a pakar chooses among their own mentors, a mentor chooses nothing.
             'experts' => $user->managesAllCourses()
-                ? Expert::orderBy('name')->get(['id', 'name'])
-                : Expert::where('user_id', $user->id)->get(['id', 'name']),
+                ? Expert::with(['schools:id', 'user.schools:id'])->orderBy('name')->get()
+                    ->map(fn (Expert $e) => ['id' => $e->id, 'name' => $e->name, 'user_id' => $e->user_id, 'schools' => $e->schoolIds()])
+                : collect(),
+            'mentors' => match (true) {
+                $user->managesAllCourses() => User::role('mentor')->whereNotNull('supervisor_id')->orderBy('name')->get(['id', 'name', 'supervisor_id']),
+                $user->isPakar() => $user->mentors()->orderBy('name')->get(['id', 'name', 'supervisor_id']),
+                default => collect(),
+            },
         ];
     }
 
@@ -282,24 +330,23 @@ class CourseController extends Controller
             $request->merge(['price' => preg_replace(['/[.,]\d{1,2}\s*$/', '/[^0-9]/'], '', trim($request->input('price')))]);
         }
 
-        return $request->validate($this->rules(), [
+        return $request->validate($this->rules($request), [
             'price.min' => 'Harga kelas berbayar minimal Rp1.000. Kalau kelasnya gratis, pilih Gratis.',
             'price.max' => 'Harga kelas paling tinggi Rp100.000.000. Cek lagi jumlah nolnya.',
-            'expert_id.required' => 'Pilih pengajar kelas ini.',
+            'expert_id.required' => 'Pilih pakar kelas ini.',
+            'mentor_id.in' => 'Mentor ini bukan mentor dari pakar yang dipilih.',
             'course_category_id.required' => 'Pilih sekolah dan program kelas ini.',
         ]);
     }
 
-    private function rules(): array
+    private function rules(Request $request): array
     {
-        $user = auth()->user();
+        $user = $request->user();
         $allowed = $user->courseCategoryIds();
 
         return [
             'title' => 'required|string|max:255',
-            'expert_id' => $user->managesAllCourses()
-                ? ['required', 'exists:experts,id']
-                : ['nullable', Rule::in(Expert::where('user_id', $user->id)->pluck('id'))],
+            ...$this->peopleRules($request),
             'description' => 'required',
             'course_type' => 'required|in:paid,free',
             'price' => 'exclude_if:course_type,free|required|integer|min:1000|max:100000000',

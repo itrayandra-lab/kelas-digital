@@ -40,6 +40,7 @@ class Course extends Model
         'slug',
         'instructor',
         'expert_id',
+        'mentor_id',
         'created_by',
         'description',
         'price',
@@ -197,6 +198,12 @@ class Course extends Model
         return $this->belongsTo(Expert::class);
     }
 
+    /** The mentor helping the class's pakar; they may edit the class and see its learners. */
+    public function mentor()
+    {
+        return $this->belongsTo(User::class, 'mentor_id');
+    }
+
     /** The pakar or mentor who made this class in the admin. */
     public function creator()
     {
@@ -205,7 +212,8 @@ class Course extends Model
 
     /**
      * Classes this user may open and change in the admin: all of them for admins; for a pakar every class in their
-     * schools plus whatever their mentors made; for a mentor only the classes they made themselves.
+     * schools, the classes they are the pakar of, and whatever their mentors made or help with; for a mentor the
+     * classes they made or are the mentor of.
      */
     public function scopeManageableBy($query, User $user)
     {
@@ -217,10 +225,13 @@ class Course extends Model
             $categories = CourseCategory::withChildrenIds($user->schools()->pluck('course_categories.id'));
             $team = $user->mentors()->pluck('id')->push($user->id);
 
-            return $query->where(fn ($q) => $q->whereIn('course_category_id', $categories)->orWhereIn('created_by', $team));
+            return $query->where(fn ($q) => $q->whereIn('course_category_id', $categories)->orWhereIn('created_by', $team)
+                ->orWhereIn('mentor_id', $team)->orWhereIn('expert_id', Expert::where('user_id', $user->id)->select('id')));
         }
 
-        return $user->isMentor() ? $query->where('created_by', $user->id) : $query->whereRaw('1 = 0');
+        return $user->isMentor()
+            ? $query->where(fn ($q) => $q->where('created_by', $user->id)->orWhere('mentor_id', $user->id))
+            : $query->whereRaw('1 = 0');
     }
 
     public function isManageableBy(User $user): bool

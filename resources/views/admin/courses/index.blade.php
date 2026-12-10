@@ -55,7 +55,7 @@
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Judul</th>
                         <th scope="col"
-                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Pengajar</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Pakar / Mentor</th>
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Harga</th>
                         <th scope="col"
@@ -74,6 +74,7 @@
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">{{ $course->instructor }}</div>
+                                @if($course->mentor)<div class="text-xs text-gray-500">Mentor: {{ $course->mentor->name }}</div>@endif
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">{{ $course->price > 0 ? 'Rp '.number_format($course->price, 0, ',', '.') : 'Gratis' }}</div>

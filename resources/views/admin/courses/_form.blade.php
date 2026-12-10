@@ -34,8 +34,14 @@
                 @error('title')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
             </div>
 
-            @include('admin.courses._category-select', ['selected' => $course?->course_category_id])
-            @include('admin._expert-select', ['label' => 'Pengajar', 'selected' => $course?->expert_id])
+            @php
+                $current = (int) old('course_category_id', $course?->course_category_id);
+                // The school of the chosen program; with only one school to choose from, that one.
+                $startSchool = $schools->first(fn ($s) => $s->id === $current || $s->children->contains('id', $current))?->id
+                    ?? ($schools->count() === 1 ? $schools->first()->id : null);
+            @endphp
+            @include('admin.courses._category-select', ['current' => $current, 'startSchool' => $startSchool])
+            @include('admin.courses._people-select', ['startSchool' => $startSchool])
 
             <div class="md:col-span-2">
                 <label for="description" class="block text-sm font-semibold text-gray-800 mb-2">Deskripsi singkat <span class="text-red-600">*</span></label>

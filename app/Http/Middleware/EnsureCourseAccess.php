@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Admin pages of one class (details, curriculum, tests, learners, monitoring) only open for staff who may manage
- * that class: a mentor for their own classes, a pakar for the classes of their schools (Course::manageableBy).
+ * that class: a mentor for the classes they made or help with, a pakar for their schools and classes (Course::manageableBy).
  * The class is found from whichever part of it the route names.
  */
 class EnsureCourseAccess

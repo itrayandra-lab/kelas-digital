@@ -1,14 +1,11 @@
 {{-- School first, then one of its programs (sub categories). Only the program list is sent; "Umum" files the class
      under the school itself. Expects $schools (top categories with children, already limited to what this user may
-     use) and $selected (a category id or null). --}}
+     use), $current (the chosen category id or 0) and $startSchool. Tells the pakar list which school is picked. --}}
 @php
-    $current = (int) old('course_category_id', $selected);
-    $startSchool = $schools->first(fn ($s) => $s->id === $current || $s->children->contains('id', $current))?->id
-        ?? ($schools->count() === 1 ? $schools->first()->id : null);
     $tree = $schools->map(fn ($s) => ['id' => $s->id, 'programs' => $s->children->map->only(['id', 'name'])->values()])->values();
     $select = 'w-full block px-4 py-3 text-base border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition disabled:bg-gray-50 disabled:text-gray-400';
 @endphp
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-4"
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4" x-init="$watch('school', v => $dispatch('school-picked', v))"
     x-data="{ tree: @js($tree), school: @js($startSchool ?? ''), program: @js($current ?: ''),
               get programs() { return this.tree.find(s => s.id == this.school)?.programs ?? [] } }">
     <div>

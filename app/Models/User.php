@@ -136,7 +136,7 @@ class User extends Authenticatable
         return $this->hasRole('Super-Admin');
     }
 
-    /** A mentor creates classes and sees only their own; they work under one pakar (supervisor_id). */
+    /** A mentor helps one pakar (supervisor_id): they manage the classes they made or are the mentor of. */
     public function isMentor(): bool
     {
         return $this->hasRole('mentor');
