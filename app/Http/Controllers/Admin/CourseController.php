@@ -211,7 +211,7 @@ class CourseController extends Controller
 
         $course->update($payload);
 
-        return redirect()->route('admin.courses.index')->with('success', 'Course updated successfully.');
+        return redirect()->route('admin.courses.edit', $course)->with('success', 'Perubahan kelas disimpan.');
     }
 
     /**
@@ -220,10 +220,14 @@ class CourseController extends Controller
     public function destroy(string $id)
     {
         $this->authorize('delete courses');
-        $course = Course::findOrFail($id);
+        $course = Course::withCount('enrollments')->findOrFail($id);
+        // Deleting a class also deletes its enrollments and test results (cascade), so a class with learners stays.
+        if ($course->enrollments_count) {
+            return back()->with('error', "{$course->title} sudah punya {$course->enrollments_count} peserta, jadi tidak bisa dihapus. Pendaftaran dan nilai mereka ikut terhapus kalau kelasnya dihapus.");
+        }
         $course->delete();
 
-        return redirect()->route('admin.courses.index')->with('success', 'Course deleted successfully.');
+        return redirect()->route('admin.courses.index')->with('success', "{$course->title} dihapus.");
     }
 
     /**

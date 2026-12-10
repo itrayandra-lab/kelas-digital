@@ -241,6 +241,23 @@ class CourseLearningFlowTest extends TestCase
         $this->get(route('admin.curriculum.show', $this->course).'?tab=tes')->assertOk()->assertSee('Kunci:');
     }
 
+    public function test_a_class_or_module_with_learner_results_cannot_be_deleted(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'admin1'])->assignRole('admin');
+        $student = $this->student();
+        $this->actingAs($student);
+        $this->takeTest($this->bab1, 'pre', $this->answersFor($this->bab1, 'pre', true));
+
+        $this->actingAs($admin);
+        $this->delete(route('admin.sections.destroy', $this->bab1))->assertSessionHasErrors('section');
+        $this->delete(route('admin.courses.destroy', $this->course->id))->assertSessionHas('error');
+        $this->assertModelExists($this->bab1);
+
+        $this->delete(route('admin.sections.destroy', $this->bab2))->assertSessionHasNoErrors();
+        $this->assertModelMissing($this->bab2);
+    }
+
     public function test_admin_can_copy_and_clear_a_test_and_keeps_typed_input_after_an_error(): void
     {
         $this->seed(RolePermissionSeeder::class);

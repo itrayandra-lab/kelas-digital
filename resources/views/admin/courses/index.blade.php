@@ -11,7 +11,7 @@
         <a href="{{ route('admin.courses.create') }}" data-tour="add-course"
             class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
             <i class="fas fa-plus mr-2 -ml-1 text-base"></i>
-            Add New Course
+            Tambah Kelas
         </a>
         @endcan
     </div>
@@ -21,6 +21,11 @@
             {{ session('success') }}
         </div>
     @endif
+    @if (session('error'))
+        <div class="bg-red-50 border border-red-200 text-sm text-red-700 px-4 py-3 rounded-lg mb-6">
+            {{ session('error') }}
+        </div>
+    @endif
 
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
@@ -28,66 +33,66 @@
                 <thead class="bg-gray-50 border-b border-gray-200">
                     <tr>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Title</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Judul</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Instructor
-                        </th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Pengajar</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Price</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Harga</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Category</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Kategori</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Level</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Level</th>
                         <th scope="col"
-                            class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Actions
-                        </th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="bg-white divide-y divide-gray-200">
                     @forelse($courses as $course)
                         <tr class="hover:bg-gray-50 transition-colors">
-                            <td class="px-6 py-4">
+                            <td class="px-4 py-4">
                                 <div class="text-sm font-medium text-gray-900">{{ $course->title }}</div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-4 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">{{ $course->instructor }}</div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-700">Rp {{ number_format($course->price, 0, ',', '.') }}</div>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-700">{{ $course->price > 0 ? 'Rp '.number_format($course->price, 0, ',', '.') : 'Gratis' }}</div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-700">{{ optional($course->category)->name ?? 'N/A' }}</div>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <div class="text-sm text-gray-700">{{ $course->category?->name ?? '-' }}</div>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap">
+                            <td class="px-4 py-4 whitespace-nowrap">
                                 <span
                                     class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-primary-100 text-primary-800">
                                     {{ $course->level }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-4">
+                            <td class="px-4 py-4 text-sm font-medium">
+                                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
                                 <a href="{{ route('admin.courses.show', $course->id) }}" data-tour="learners-btn"
-                                    class="inline-flex items-center px-2.5 py-1 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"><i class="fas fa-users mr-1"></i> Peserta ({{ $course->enrollments_count }})</a>
+                                    class="inline-flex items-center whitespace-nowrap px-2.5 py-1 bg-white border border-gray-300 text-gray-700 rounded-md hover:bg-gray-50"><i class="fas fa-users mr-1"></i> Peserta ({{ $course->enrollments_count }})</a>
                                 @can('edit courses')
                                 <a href="{{ route('admin.curriculum.show', $course) }}" data-tour="curriculum-btn"
-                                    class="inline-flex items-center px-2.5 py-1 bg-primary-600 text-white rounded-md hover:bg-primary-700"><i class="fas fa-list-ol mr-1"></i> Kurikulum &amp; Tes</a>
+                                    class="inline-flex items-center whitespace-nowrap px-2.5 py-1 bg-primary-600 text-white rounded-md hover:bg-primary-700"><i class="fas fa-list-ol mr-1"></i> Kurikulum &amp; Tes</a>
                                 <a href="{{ route('admin.courses.edit', $course->id) }}" data-tour="edit-course"
                                     class="text-primary-600 hover:text-primary-800">Edit</a>
                                 @endcan
                                 @can('delete courses')
                                 <form action="{{ route('admin.courses.destroy', $course->id) }}" method="POST"
                                     class="inline"
-                                    onsubmit="return confirm('Are you sure you want to delete this course and all of its related lessons? This action cannot be undone.');">
+                                    onsubmit="return confirm(@js('Hapus kelas '.$course->title.' beserta semua modul, materi, dan soal tesnya? Tidak bisa dibatalkan.'));">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="text-red-600 hover:text-red-800">Delete</button>
+                                    <button type="submit" class="text-red-600 hover:text-red-800">Hapus</button>
                                 </form>
                                 @endcan
+                                </div>
                             </td>
                         </tr>
                     @empty
                         <tr>
                             <td colspan="6" class="px-6 py-12 text-center text-sm text-gray-500">
-                                No courses found. Click "Add New Course" to get started.
+                                Belum ada kelas. Klik "Tambah Kelas" untuk mulai.
                             </td>
                         </tr>
                     @endforelse

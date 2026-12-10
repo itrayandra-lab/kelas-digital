@@ -100,6 +100,11 @@ class CurriculumController extends Controller
 
     public function destroySection(CourseSection $section)
     {
+        // Deleting a module also deletes the pre-test and post-test results taken in it (cascade).
+        $taken = QuizAttempt::where('section_id', $section->id)->distinct()->count('user_id');
+        if ($taken) {
+            throw ValidationException::withMessages(['section' => "Modul {$section->title} tidak bisa dihapus karena tesnya sudah dikerjakan {$taken} peserta. Nilai mereka ikut terhapus kalau modulnya dihapus."]);
+        }
         $course = $section->course;
         $section->delete();
 

@@ -96,7 +96,7 @@
                             </form>
                         @endif
                         <button type="button" @click="renaming = true" class="text-gray-500 hover:text-primary-600" title="Ganti nama"><i class="fas fa-pen"></i></button>
-                        <form method="POST" action="{{ route('admin.sections.destroy', $section) }}" onsubmit="return confirm('Hapus modul ini beserta semua materinya?')">
+                        <form method="POST" action="{{ route('admin.sections.destroy', $section) }}" onsubmit="return confirm('Hapus modul ini beserta semua materi dan soal tesnya? Tidak bisa dibatalkan.')">
                             @csrf @method('DELETE')
                             <button class="text-gray-500 hover:text-red-600" title="Hapus modul"><i class="fas fa-trash"></i></button>
                         </form>
