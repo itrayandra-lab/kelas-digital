@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * "Marketing Strategy in the AI Era" from docs/docs (Master Course Structure V2.3, Modul 01, 03 and 04).
+ * "Marketing Strategy in the AI Era" from docs/docs (Master Course Structure V2.3, Modul 01 and 03 to 06).
  * Content lives in data/marketing-ai-course.json; module PDFs next to it in data/.
  * Safe to run on production: when the course already exists it only adds the lessons and tests a chapter is
  * still missing, and never touches lessons or questions an admin added or edited.
