@@ -65,7 +65,7 @@ class ChatService
             ['{{DATE}}', '{{CONTACT}}', '{{CATALOG}}', '{{FAMILIES}}'],
             [
                 now()->locale('id')->translatedFormat('l, d F Y'), $contact, $this->catalog(),
-                \App\Models\CourseCategory::families()->map(fn ($f) => "- {$f['name']} ([halaman kelasnya]({$f['href']})): {$f['description']}")->implode("
+                \App\Models\CourseCategory::families()->where('on_homepage', true)->map(fn ($f) => "- {$f['name']} ([halaman kelasnya]({$f['href']})): {$f['description']}")->implode("
 "),
             ],
             (string) file_get_contents(resource_path('raya/persona.md'))

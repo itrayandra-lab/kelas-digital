@@ -25,14 +25,9 @@ class CourseCategoryController extends Controller
         return view('admin.course-categories.index', compact('schools'));
     }
 
-    /** ?school=ID adds a program to that school; without it a new school. */
-    public function create(Request $request)
+    public function create()
     {
-        $school = CourseCategory::roots()->find($request->query('school'));
-
-        return $school
-            ? view('admin.course-categories.program', ['program' => null, 'school' => $school, 'schools' => $this->schools()])
-            : view('admin.course-categories.school', ['school' => null]);
+        return view('admin.course-categories.school', ['school' => null]);
     }
 
     public function store(Request $request)

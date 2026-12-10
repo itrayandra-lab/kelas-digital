@@ -66,4 +66,17 @@ class ManageSchoolsTest extends TestCase
         Storage::disk('public')->assertMissing($latest);
         $this->get(route('school.show', 'sekolah-kuliner'))->assertNotFound();
     }
+
+    public function test_same_slug_gets_a_suffix_and_raya_only_offers_homepage_schools(): void
+    {
+        $first = CourseCategory::create(['name' => 'Pastry & Bakery']);
+        $second = CourseCategory::create(['name' => 'Pastry Bakery']);
+        $this->assertSame(['pastry-bakery', 'pastry-bakery-2'], [$first->slug, $second->slug]);
+
+        // A top category that is not a school on the homepage (the MagangHub test) is not offered by RAYA.
+        CourseCategory::create(['name' => 'Recruitment Tool', 'description' => 'Program Penilaian dan Asesmen']);
+        $titles = array_column((new \App\Services\Raya\KnowledgeBase)->search('recruitment tool penilaian asesmen'), 'title');
+        $this->assertNotContains('Recruitment Tool', $titles);
+        $this->assertContains('Sekolah Kosmetik Indonesia', array_column((new \App\Services\Raya\KnowledgeBase)->search('sekolah kosmetik'), 'title'));
+    }
 }

@@ -79,7 +79,11 @@ class CourseCategory extends Model
     {
         // The slug is set once: renaming a category must not break its links or the school pages that list it by slug.
         static::creating(function ($category) {
-            $category->slug = Str::slug($category->name);
+            // "Pastry & Bakery" and "Pastry Bakery" are different names with the same slug, so the second gets "-2".
+            $base = $category->slug = Str::slug($category->name);
+            for ($n = 2; static::where('slug', $category->slug)->exists(); $n++) {
+                $category->slug = "{$base}-{$n}";
+            }
         });
         static::saved(fn () => Cache::forget('school-families'));
         static::deleted(fn () => Cache::forget('school-families'));

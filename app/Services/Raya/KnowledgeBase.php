@@ -112,7 +112,8 @@ class KnowledgeBase
     private function programChunks(): array
     {
         $out = [];
-        foreach (\App\Models\CourseCategory::families() as $f) {
+        // Only the schools on the homepage: other top categories (Recruitment Tool) are not offered to visitors.
+        foreach (\App\Models\CourseCategory::families()->where('on_homepage', true) as $f) {
             $out[] = ['title' => $f['name'], 'url' => $f['href'], 'text' => "[Sekolah: {$f['name']}]\n{$f['description']}\nHalaman kelasnya: {$f['href']}"];
         }
         $out[] = [
