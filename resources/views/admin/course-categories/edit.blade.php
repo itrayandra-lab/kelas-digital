@@ -36,6 +36,8 @@
                     @enderror
                 </div>
 
+                @include('admin.course-categories._parent-select', ['selected' => $category->parent_id])
+
 
                 <div>
                     <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>

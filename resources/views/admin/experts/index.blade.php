@@ -40,7 +40,7 @@
                                 @if($expert->featured)<span class="ml-2 inline-block px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700">Beranda</span>@endif
                             </td>
                             <td class="px-6 py-4 text-sm text-gray-700">
-                                {{ collect($expert->schools)->map(fn ($slug) => collect(config('homepage.families'))->firstWhere('slug', $slug)['name'] ?? $slug)->implode(', ') ?: '–' }}
+                                {{ $expert->schools->pluck('name')->implode(', ') ?: '–' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->courses_count }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->articles_count }}</td>

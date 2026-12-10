@@ -10,11 +10,36 @@ class CourseCategory extends Model
 {
     use HasFactory;
 
+    /** Top categories are the schools (Sekolah Kosmetik Indonesia, amAIzing, ...); their children are the programs. */
     protected $fillable = [
+        'parent_id',
         'name',
         'slug',
         'description',
     ];
+
+    public function parent()
+    {
+        return $this->belongsTo(self::class, 'parent_id');
+    }
+
+    public function children()
+    {
+        return $this->hasMany(self::class, 'parent_id')->orderBy('name');
+    }
+
+    public function scopeRoots($query)
+    {
+        return $query->whereNull('parent_id');
+    }
+
+    /** This category's id plus its sub categories', for "every class in this school". */
+    public static function withChildrenIds(iterable $ids): array
+    {
+        $ids = collect($ids)->all();
+
+        return $ids ? array_values(array_unique(array_merge($ids, static::whereIn('parent_id', $ids)->pluck('id')->all()))) : [];
+    }
 
     protected static function booted()
     {

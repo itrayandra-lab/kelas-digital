@@ -77,21 +77,7 @@
                         @enderror
                     </div>
 
-                    <div>
-                        <label for="course_category_id" class="block text-sm font-medium text-gray-700 mb-2">Category</label>
-                        <select name="course_category_id" id="course_category_id" required
-                            class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
-                            <option value="" disabled>-- Select category --</option>
-                            @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" {{ old('course_category_id', optional($course->category)->id) == $category->id ? 'selected' : '' }}>
-                                    {{ $category->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                        @error('course_category_id')
-                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                        @enderror
-                    </div>
+                    @include('admin.courses._category-select', ['selected' => $course->course_category_id])
 
                     <div>
                         <label for="level" class="block text-sm font-medium text-gray-700 mb-2">Level</label>

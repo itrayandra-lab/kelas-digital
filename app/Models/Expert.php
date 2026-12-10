@@ -7,14 +7,14 @@ use Illuminate\Support\Str;
 
 /**
  * A class instructor or article author. Courses and articles pick one from a dropdown; their old `instructor` and
- * `author` text columns are kept as the display name and follow this name. `schools` holds Learning Family slugs
- * (config/homepage.php); `featured` experts are the ones in the homepage group photo.
+ * `author` text columns are kept as the display name and follow this name. `schools` are the top course categories
+ * it is shown under; `featured` experts are the ones in the homepage group photo.
  */
 class Expert extends Model
 {
-    protected $fillable = ['name', 'schools', 'featured', 'order'];
+    protected $fillable = ['name', 'featured', 'order'];
 
-    protected $casts = ['schools' => 'array', 'featured' => 'boolean'];
+    protected $casts = ['featured' => 'boolean'];
 
     protected static function booted(): void
     {
@@ -44,6 +44,12 @@ class Expert extends Model
     public function articles()
     {
         return $this->hasMany(Article::class);
+    }
+
+    /** The schools (top course categories) this expert is shown under. */
+    public function schools()
+    {
+        return $this->belongsToMany(CourseCategory::class, 'course_category_expert');
     }
 
     public function initials(): string

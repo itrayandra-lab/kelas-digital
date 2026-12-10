@@ -70,28 +70,28 @@ return [
     /*
      * Learning Families ("schools") shown in "Explore What You Can Learn", each with its own page at /schools/{slug}.
      * Add a new family here and it appears on the page. image: public/img/home/{image}.webp. theme: blue, peach, teal or navy. featured: shown as the large card.
-     * categories: course category slugs that belong to the family; their classes carry the family name.
+     * The family's slug is also its top course category (Admin > Course Categories); its programs are the sub categories.
      */
     'families_intro' => 'RayAcademy menghadirkan empat bidang pembelajaran utama: pendidikan industri kosmetik, Artificial Intelligence (AI), branding dan marketing, serta kewirausahaan dan pengembangan usaha. Jelajahi kelas dan program sesuai minat, profesi, dan kebutuhan pengembangan kompetensi Anda.',
     'families' => [
         [
             'name' => 'Sekolah Kosmetik Indonesia', 'slug' => 'sekolah-kosmetik-indonesia', 'href' => '/schools/sekolah-kosmetik-indonesia', 'image' => 'family-ski', 'theme' => 'navy',
-            'active' => true, 'featured' => true, 'order' => 1, 'categories' => [],
+            'active' => true, 'featured' => true, 'order' => 1,
             'description' => 'Pendidikan dan pelatihan industri kosmetik yang mencakup sains kosmetik, formulasi, pengembangan produk kosmetik, manufaktur, hingga regulasi, pengujian, dan pengembangan produk. Menggabungkan teori, pengetahuan ilmiah, pengalaman praktis, dan kebutuhan nyata industri.',
         ],
         [
             'name' => 'amAIzing Class', 'slug' => 'amaizing-class', 'href' => '/schools/amaizing-class', 'image' => 'family-amaizing', 'theme' => 'blue',
-            'active' => true, 'featured' => false, 'order' => 2, 'categories' => ['technology-ai'],
+            'active' => true, 'featured' => false, 'order' => 2,
             'description' => 'Pembelajaran Artificial Intelligence (AI) untuk membantu riset, analisis informasi, pembuatan konten, penyusunan strategi, hingga otomatisasi pekerjaan dan pengembangan produktivitas.',
         ],
         [
             'name' => 'doBetter Class', 'slug' => 'dobetter-class', 'href' => '/schools/dobetter-class', 'image' => 'family-dobetter', 'theme' => 'peach',
-            'active' => true, 'featured' => false, 'order' => 3, 'categories' => ['digital-marketing', 'personal-branding', 'content-social-media'],
+            'active' => true, 'featured' => false, 'order' => 3,
             'description' => 'Pembelajaran branding dan marketing untuk memahami konsumen, melakukan riset pasar, membangun positioning brand, serta merancang strategi dan campaign pemasaran berbasis insight.',
         ],
         [
             'name' => 'LevelUp Class', 'slug' => 'levelup-class', 'href' => '/schools/levelup-class', 'image' => 'family-levelup', 'theme' => 'teal',
-            'active' => true, 'featured' => false, 'order' => 4, 'categories' => ['business-strategy', 'leadership', 'komunikasi-soft-skills'],
+            'active' => true, 'featured' => false, 'order' => 4,
             'description' => 'Pembelajaran kewirausahaan, pengembangan usaha, leadership, komunikasi, dan keterampilan profesional untuk membantu strategi bisnis, kepemimpinan tim, dan pengambilan keputusan.',
         ],
     ],

@@ -53,13 +53,15 @@ class SchoolPageTest extends TestCase
     {
         $this->seed(RolePermissionSeeder::class);
         $this->actingAs(User::factory()->create(['username' => 'adminray'])->assignRole('admin'));
-        $expert = Expert::create(['name' => 'Tamu Satu, S.E.', 'schools' => []]);
+        $expert = Expert::create(['name' => 'Tamu Satu, S.E.']);
         $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
         $article = Article::create(['title' => 'Tips', 'content' => '<p>Isi.</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'x', 'expert_id' => $expert->id]);
+        $levelup = CourseCategory::where('slug', 'levelup-class')->value('id');
 
-        $this->put(route('admin.experts.update', $expert), ['name' => 'Tamu Satu, S.E., M.M.', 'schools' => ['levelup-class']])->assertSessionHasNoErrors();
+        $this->put(route('admin.experts.update', $expert), ['name' => 'Tamu Satu, S.E., M.M.', 'schools' => [$levelup]])->assertSessionHasNoErrors();
         $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
         $this->assertSame('Tamu Satu, S.E., M.M.', $article->fresh()->author);
+        $this->assertSame([$levelup], $expert->schools()->pluck('course_categories.id')->all());
 
         $this->delete(route('admin.experts.destroy', $expert));
         $this->assertModelExists($expert);

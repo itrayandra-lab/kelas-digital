@@ -26,7 +26,9 @@ class CourseController extends Controller
 
         $query = Course::with('category')
             ->withCount(['lessons', 'freeSections', 'enrollments as students_count' => fn ($q) => $q->where('payment_status', 'completed')])
-            ->when($categorySlug, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $categorySlug)))
+            // A school (top category) shows the classes of all its programs too.
+            ->when($categorySlug, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $categorySlug)
+                ->orWhereHas('parent', fn ($p) => $p->where('slug', $categorySlug))))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('title', 'like', "%{$search}%")
                 ->orWhere('description', 'like', "%{$search}%")
                 ->orWhere('instructor', 'like', "%{$search}%")))
@@ -49,7 +51,7 @@ class CourseController extends Controller
             ->get();
 
         $activeCategory = $categorySlug
-            ? $courseCategories->firstWhere('slug', $categorySlug)
+            ? ($courseCategories->firstWhere('slug', $categorySlug) ?? CourseCategory::where('slug', $categorySlug)->first())
             : null;
 
         return view('course.index', compact('courses', 'courseCategories', 'activeCategory', 'categorySlug', 'search', 'type', 'level', 'sort', 'filters'));

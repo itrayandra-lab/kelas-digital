@@ -35,6 +35,8 @@
                     @enderror
                 </div>
 
+                @include('admin.course-categories._parent-select', ['selected' => null])
+
 
                 <div>
                     <label for="description" class="block text-sm font-medium text-gray-700 mb-2">Description</label>

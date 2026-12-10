@@ -34,7 +34,11 @@
                     @forelse($categories as $category)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                                {{ $category->name }}
+                                @if ($category->parent)
+                                    <span class="text-gray-400 font-normal">{{ $category->parent->name }} ›</span> {{ $category->name }}
+                                @else
+                                    {{ $category->name }} <span class="ml-1 px-2 py-0.5 text-xs font-semibold rounded-full bg-blue-50 text-blue-700">Sekolah</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $category->slug }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $category->courses_count }}</td>

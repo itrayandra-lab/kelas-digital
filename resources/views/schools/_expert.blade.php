@@ -1,4 +1,4 @@
-{{-- One expert card. Expects $expert (from SchoolController::experts) and $schools (all active families, keyed by slug). --}}
+{{-- One expert card. Expects $expert with its schools and courses loaded (SchoolController::expertList). --}}
 @once
 @push('styles')
 <style>
@@ -24,8 +24,8 @@
         <h3 class="ex-name">{{ $expert->name }}</h3>
     </div>
     <div class="ex-tags">
-        @foreach($expert->schools ?? [] as $slug)
-            @isset($schools[$slug])<a href="{{ route('school.show', $slug) }}">{{ $schools[$slug]['name'] }}</a>@endisset
+        @foreach($expert->schools as $school)
+            <a href="{{ route('school.show', $school->slug) }}">{{ $school->name }}</a>
         @endforeach
     </div>
     @if($expert->courses->isNotEmpty())

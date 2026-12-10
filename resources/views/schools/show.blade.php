@@ -8,7 +8,6 @@
 @include('schools._styles')
 
 @section('content')
-@php $schoolsBySlug = collect(config('homepage.families'))->keyBy('slug'); @endphp
 
 <x-page-hero pill="RayAcademy School" keep-case :image="asset('img/home/'.$school['image'].'.webp')">
     <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('home') }}#learning-families">Bidang Belajar</a> › {{ $school['name'] }}</x-slot:crumbs>
@@ -68,7 +67,7 @@
         </div>
         <div class="ex-grid">
             @foreach($experts as $expert)
-                @include('schools._expert', ['schools' => $schoolsBySlug])
+                @include('schools._expert')
             @endforeach
         </div>
     </div>

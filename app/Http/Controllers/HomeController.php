@@ -19,13 +19,13 @@ class HomeController extends Controller
         $otherFamilies = $families->reject(fn ($family) => $family === $flagship)->values();
 
         // "Discover your next class": featured classes first, topped up with the newest ones.
-        $nextClasses = Course::featured()->with('category')->limit(4)->get();
+        $nextClasses = Course::featured()->with('category.parent')->limit(4)->get();
         $nextClasses = $nextClasses->concat(
-            Course::with('category')->whereKeyNot($nextClasses->modelKeys())->latest()->limit(4 - $nextClasses->count())->get()
+            Course::with('category.parent')->whereKeyNot($nextClasses->modelKeys())->latest()->limit(4 - $nextClasses->count())->get()
         );
-        // Each class is labelled with its Learning Family, or its own category when no family claims it.
+        // Each class is labelled with its school (the top category), or its own category when it has no school.
         $nextClasses->each(function (Course $course) use ($families) {
-            $family = $families->first(fn ($f) => in_array($course->category?->slug, $f['categories'], true));
+            $family = $families->firstWhere('slug', $course->category?->parent?->slug ?? $course->category?->slug);
             $course->family_name = $family['name'] ?? $course->category?->name;
             $course->family_theme = $family['theme'] ?? 'navy';
         });

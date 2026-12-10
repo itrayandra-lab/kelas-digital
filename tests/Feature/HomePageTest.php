@@ -13,7 +13,8 @@ class HomePageTest extends TestCase
 
     public function test_classes_carry_their_learning_family_and_faqs_start_closed(): void
     {
-        $category = CourseCategory::create(['name' => 'Technology & AI']);
+        // A program under the amAIzing school, which the migration creates.
+        $category = CourseCategory::create(['name' => 'Technology & AI', 'parent_id' => CourseCategory::where('slug', 'amaizing-class')->value('id')]);
         $course = Course::create([
             'title' => 'AI untuk Produktivitas Kerja', 'instructor' => 'Jane Doe', 'description' => 'Belajar AI.',
             'course_type' => 'free', 'price' => 0, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => 'dQw4w9WgXcQ', 'course_category_id' => $category->id,

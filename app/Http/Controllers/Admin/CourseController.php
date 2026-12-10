@@ -38,10 +38,10 @@ class CourseController extends Controller
     public function create()
     {
         $this->authorize('create courses');
-        $categories = CourseCategory::orderBy('name')->get();
+        $schools = CourseCategory::roots()->with('children')->orderBy('name')->get();
         $experts = Expert::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.courses.create', compact('categories', 'experts'));
+        return view('admin.courses.create', compact('schools', 'experts'));
     }
 
     /**
@@ -187,10 +187,10 @@ class CourseController extends Controller
     {
         $this->authorize('edit courses');
         $course = Course::with('category')->findOrFail($id);
-        $categories = CourseCategory::orderBy('name')->get();
+        $schools = CourseCategory::roots()->with('children')->orderBy('name')->get();
         $experts = Expert::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.courses.edit', compact('course', 'categories', 'experts'));
+        return view('admin.courses.edit', compact('course', 'schools', 'experts'));
     }
 
     /**

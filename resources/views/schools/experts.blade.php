@@ -20,7 +20,6 @@
 @endpush
 
 @section('content')
-@php $schoolsBySlug = collect(config('homepage.families'))->keyBy('slug'); @endphp
 
 <x-page-hero pill="Meet our experts">
     <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › Expert</x-slot:crumbs>
@@ -54,7 +53,7 @@
                 </div>
                 <div class="ex-grid">
                     @foreach($group['experts'] as $expert)
-                        @include('schools._expert', ['schools' => $schoolsBySlug])
+                        @include('schools._expert')
                     @endforeach
                 </div>
             </div>

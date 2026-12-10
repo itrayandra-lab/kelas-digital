@@ -28,18 +28,19 @@
                     @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </div>
 
+                @php $checked = array_map('strval', old('schools', $expert->exists ? $expert->schools->pluck('id')->all() : [])); @endphp
                 <fieldset>
                     <legend class="block text-sm font-medium text-gray-700 mb-2">Sekolah (bidang belajar)</legend>
                     <div class="flex flex-wrap gap-x-6 gap-y-2">
-                        @foreach($schools as $slug => $name)
+                        @foreach($schools as $school)
                             <label class="inline-flex items-center gap-2 text-sm text-gray-700">
-                                <input type="checkbox" name="schools[]" value="{{ $slug }}" class="rounded border-gray-300 text-primary-600"
-                                    @checked(in_array($slug, old('schools', $expert->schools ?? []), true))>
-                                {{ $name }}
+                                <input type="checkbox" name="schools[]" value="{{ $school->id }}" class="rounded border-gray-300 text-primary-600"
+                                    @checked(in_array((string) $school->id, $checked, true))>
+                                {{ $school->name }}
                             </label>
                         @endforeach
                     </div>
-                    <p class="mt-1 text-xs text-gray-500">Pakar tampil di halaman sekolah yang dicentang dan di halaman Expert. Kosongkan untuk penulis tamu atau tim.</p>
+                    <p class="mt-1 text-xs text-gray-500">Pakar tampil di halaman sekolah yang dicentang dan di halaman Expert. Kosongkan untuk tim (misalnya Tim Ray Academy).</p>
                     @error('schools.*')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </fieldset>
 
