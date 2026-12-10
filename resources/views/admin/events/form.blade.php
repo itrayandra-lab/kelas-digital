@@ -5,7 +5,9 @@
 @php
     $input = 'w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent';
     $label = 'block text-sm font-medium text-gray-700 mb-1.5';
-    $initialSessions = old('sessions', $sessions);
+    // After a failed save the typed sessions come back without their sign-up counts; put them back so sessions with sign-ups keep their delete button hidden.
+    $registered = collect($sessions)->pluck('registered', 'id');
+    $initialSessions = collect(old('sessions', $sessions))->map(fn ($s) => $s + ['registered' => $registered[$s['id'] ?? ''] ?? 0])->values()->all();
 @endphp
 
 @section('content')

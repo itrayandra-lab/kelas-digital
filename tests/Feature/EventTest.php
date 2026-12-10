@@ -182,6 +182,8 @@ class EventTest extends TestCase
             ->assertSessionHasErrors('sessions');
         $this->put(route('admin.events.update', $event), ['sessions' => [['id' => $s2->id, 'label' => 'Sesi 2', 'starts_at' => '15:30', 'capacity' => 0]]] + $edit)
             ->assertSessionHasErrors('sessions.0.capacity');
+        // The form shown again still knows session 2 has a sign-up, so its delete button stays hidden.
+        $this->get(route('admin.events.edit', $event))->assertSee(str_replace('"', '\u0022', '"registered":1'), false);
 
         // Removing the empty session and adding a new one works; the old cover is kept when none is uploaded.
         $this->put(route('admin.events.update', $event), ['title' => 'Kelas Formulasi Bali', 'sessions' => [
