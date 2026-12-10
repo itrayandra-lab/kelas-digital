@@ -206,7 +206,7 @@ class CurriculumController extends Controller
                 $question = $section->questions()->create([
                     'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'],
                     'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'order' => $i + 1,
-                    'duration_seconds' => 30,
+                    'duration_seconds' => self::defaultSeconds($q['type']),
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
@@ -215,6 +215,39 @@ class CurriculumController extends Controller
         $essays = collect($questions)->where('type', 'essay')->count();
 
         return $this->back($section->course, count($questions).' soal diimpor'.($essays ? " ({$essays} essay)" : '').'. Cek lagi kunci jawabannya sebelum peserta mengerjakan.', 'tes');
+    }
+
+    /**
+     * Copies a module's pre-test into its empty post-test (or back), so the post-test can start from the same
+     * questions and be edited. Essays stay out of a pre-test.
+     */
+    public function copyQuestions(CourseSection $section, string $from)
+    {
+        $to = $from === 'pre' ? 'post' : 'pre';
+        $label = fn ($kind) => $kind === 'pre' ? 'pre-test' : 'post-test';
+        if ($section->testQuestions($to)->exists()) {
+            throw ValidationException::withMessages(['copy' => ucfirst($label($to)).' modul ini sudah punya soal. Hapus semua soalnya dulu kalau mau menyalin ulang.']);
+        }
+
+        $questions = $section->testQuestions($from)->with('options')->get()
+            ->when($to === 'pre', fn ($qs) => $qs->whereIn('type', CourseQuestion::PRE_TYPES));
+        DB::transaction(function () use ($questions, $section, $to) {
+            foreach ($questions->values() as $i => $q) {
+                $copy = $section->questions()->create($q->only(['course_id', 'type', 'question', 'answer_key', 'duration_seconds']) + ['kind' => $to, 'order' => $i + 1]);
+                $copy->options()->createMany($q->options->map->only(['text', 'is_correct'])->all());
+            }
+        });
+
+        return $this->back($section->course, $questions->count().' soal disalin dari '.$label($from).' ke '.$label($to).'. Ubah soal yang perlu dibedakan.', 'tes');
+    }
+
+    /** Empties a module's pre-test or post-test, e.g. before importing a new Word file. */
+    public function destroyAllQuestions(CourseSection $section, string $kind)
+    {
+        $count = $section->testQuestions($kind)->count();
+        $section->testQuestions($kind)->get()->each->delete();
+
+        return $this->back($section->course, "{$count} soal dihapus.", 'tes');
     }
 
     public function destroyQuestion(CourseQuestion $question)
@@ -506,8 +539,14 @@ class CurriculumController extends Controller
             'type' => $data['type'],
             'question' => $data['question'],
             'answer_key' => $data['answer_key'] ?? null,
-            'duration_seconds' => $data['duration_seconds'] ?? 30,
+            'duration_seconds' => $data['duration_seconds'] ?? self::defaultSeconds($data['type']),
         ];
+    }
+
+    /** Answer time when none is typed: longer for an essay. */
+    private static function defaultSeconds(string $type): int
+    {
+        return $type === 'essay' ? QuizAttempt::SECONDS_PER_ESSAY : QuizAttempt::SECONDS_PER_CHOICE;
     }
 
     /**

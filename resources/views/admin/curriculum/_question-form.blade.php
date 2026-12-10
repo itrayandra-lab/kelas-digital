@@ -1,6 +1,7 @@
-{{-- Expects: $action, $method, $question (nullable) --}}
+{{-- Expects: $action, $method, $question (nullable), $formId. After a failed save the typed input comes back. --}}
 @php
     $isTf = $question?->type === 'true_false';
+    $keep = old('_form') === $formId;
     $state = [
         'type' => $question?->type ?? 'single',
         'options' => ($question && ! $isTf && $question->options->isNotEmpty())
@@ -11,12 +12,24 @@
                 ? [$question->options->firstWhere('is_correct', true)?->text === 'Salah' ? 'false' : 'true']
                 : $question->options->values()->filter->is_correct->keys()->map(fn ($k) => (string) $k)->values())
             : [],
-        'durationSeconds' => $question?->duration_seconds ?? 30,
+        'durationSeconds' => $question?->duration_seconds ?? '',
     ];
+    if ($keep) {
+        $state = [
+            'type' => old('type', $state['type']),
+            'options' => old('options') ? array_values(array_map(fn ($o) => ['text' => $o['text'] ?? ''], old('options'))) : $state['options'],
+            'correct' => array_map('strval', (array) old('correct', [])),
+            'durationSeconds' => old('duration_seconds', ''),
+        ];
+    }
 @endphp
 <form action="{{ $action }}" method="POST" x-data="{{ json_encode($state) }}" class="space-y-4">
     @csrf
     @method($method)
+    <input type="hidden" name="_form" value="{{ $formId }}">
+    @if($keep && $errors->any())
+        <div class="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">@foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+    @endif
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Jenis soal</label>
@@ -31,7 +44,7 @@
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Pertanyaan</label>
-        <textarea name="question" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $question?->question }}</textarea>
+        <textarea name="question" rows="3" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $keep ? old('question') : $question?->question }}</textarea>
     </div>
 
     {{-- Choice questions: option text + mark which one(s) are correct --}}
@@ -71,7 +84,7 @@
         <label class="block text-sm font-medium text-gray-700 mb-1">Kunci jawaban</label>
         <textarea name="answer_key" rows="3" :required="type === 'essay'" :disabled="type !== 'essay'"
             placeholder="Tulis jawaban yang benar. AI menilai jawaban peserta benar kalau maknanya mendekati kunci ini."
-            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $question?->answer_key }}</textarea>
+            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $keep ? old('answer_key') : $question?->answer_key }}</textarea>
         <p class="mt-1 text-xs text-gray-500">Gaya bahasa peserta boleh berbeda; yang dinilai adalah kesamaan maknanya.</p>
     </div>
 
@@ -79,9 +92,9 @@
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Durasi menjawab (detik)</label>
         <input type="number" name="duration_seconds" x-model="durationSeconds" :value="durationSeconds"
-            min="5" max="600" placeholder="30"
+            min="5" max="600" :placeholder="type === 'essay' ? 'otomatis 180' : 'otomatis 30'"
             class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-        <p class="mt-1 text-xs text-gray-500">Default 30 detik. Essay biasanya lebih lama (mis. 180 detik = 3 menit).</p>
+        <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: 30 detik untuk pilihan ganda dan benar/salah, 180 detik (3 menit) untuk essay.</p>
     </div>
 
     <div class="flex gap-2">

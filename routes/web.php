@@ -184,6 +184,8 @@ Route::prefix('admin')
             Route::post('curriculum/lessons/{lesson}/move/{direction}', 'moveLesson')->whereIn('direction', ['up', 'down'])->name('curriculum.lessons.move');
             Route::post('sections/{section}/questions/{kind}/import', 'importQuestions')->whereIn('kind', ['pre', 'post'])->name('questions.import');
             Route::post('sections/{section}/questions/{kind}', 'storeQuestion')->whereIn('kind', ['pre', 'post'])->name('questions.store');
+            Route::post('sections/{section}/questions/{from}/copy', 'copyQuestions')->whereIn('from', ['pre', 'post'])->name('questions.copy');
+            Route::delete('sections/{section}/questions/{kind}', 'destroyAllQuestions')->whereIn('kind', ['pre', 'post'])->name('questions.destroy-all');
             Route::put('questions/{question}', 'updateQuestion')->name('questions.update');
             Route::delete('questions/{question}', 'destroyQuestion')->name('questions.destroy');
             Route::post('questions/{question}/move/{direction}', 'moveQuestion')->whereIn('direction', ['up', 'down'])->name('questions.move');

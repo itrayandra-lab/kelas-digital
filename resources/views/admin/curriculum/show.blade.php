@@ -65,7 +65,7 @@
     {{-- ===================== TAB: KURIKULUM ===================== --}}
     <div x-show="tab === 'kurikulum'" class="space-y-4">
         @forelse($course->sections as $section)
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200" x-data="{ renaming: false, adding: false }">
+            <div class="bg-white rounded-lg shadow-sm border border-gray-200" x-data="{ renaming: false, adding: {{ old('_form') === 'new_lesson_'.$section->id ? 'true' : 'false' }} }">
                 <div class="flex items-center gap-3 px-4 py-3 bg-gray-50 border-b border-gray-200 rounded-t-lg">
                     <div class="flex flex-col">
                         <form method="POST" action="{{ route('admin.sections.move', [$section, 'up']) }}">@csrf
@@ -107,7 +107,7 @@
                 <div class="divide-y divide-gray-100">
                     @foreach($section->lessons as $lesson)
                         @if($preCount && $loop->index === $section->pretest_after)@include('admin.curriculum._pretest-marker')@endif
-                        <div x-data="{ editing: false }" @close-form="editing = false">
+                        <div x-data="{ editing: {{ old('_form') === 'lesson_'.$lesson->id ? 'true' : 'false' }} }" @close-form="editing = false">
                             <div class="flex items-center gap-3 px-4 py-3">
                                 <div class="flex flex-col">
                                     <form method="POST" action="{{ route('admin.curriculum.lessons.move', [$lesson, 'up']) }}">@csrf

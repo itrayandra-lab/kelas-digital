@@ -1,5 +1,10 @@
 {{-- Expects: $section, $kind. The question list and "add question" form of one section's pre-test or post-test. --}}
-@php $questions = $section->questions->where('kind', $kind)->values(); @endphp
+@php
+    $questions = $section->questions->where('kind', $kind)->values();
+    $other = $kind === 'pre' ? 'post' : 'pre';
+    $otherCount = $section->questions->where('kind', $other)->when($kind === 'pre', fn ($qs) => $qs->whereIn('type', \App\Models\CourseQuestion::PRE_TYPES))->count();
+    $label = fn ($k) => $k === 'pre' ? 'pre-test' : 'post-test';
+@endphp
 <div class="border border-gray-200 rounded-lg" data-tour="{{ $kind }}-block">
     <div class="flex items-center justify-between px-3 py-2 bg-gray-50 border-b border-gray-200 rounded-t-lg">
         <div class="text-sm font-semibold text-gray-900">
@@ -12,7 +17,7 @@
 
     <div class="divide-y divide-gray-100">
         @forelse($questions as $question)
-            <div x-data="{ editing: false }" @close-form="editing = false">
+            <div x-data="{ editing: {{ old('_form') === 'question_'.$question->id ? 'true' : 'false' }} }" @close-form="editing = false">
                 <div class="flex items-start gap-2 p-3">
                     <div class="flex flex-col pt-0.5">
                         <form method="POST" action="{{ route('admin.questions.move', [$question, 'up']) }}">@csrf
@@ -42,6 +47,7 @@
                         'action' => route('admin.questions.update', $question),
                         'method' => 'PUT',
                         'question' => $question,
+                        'formId' => 'question_'.$question->id,
                     ])
                 </div>
             </div>
@@ -50,7 +56,7 @@
         @endforelse
     </div>
 
-    <div class="p-3 border-t border-gray-100" x-data="{ adding: false }" @close-form="adding = false">
+    <div class="p-3 border-t border-gray-100" x-data="{ adding: {{ old('_form') === 'new_question_'.$section->id.'_'.$kind ? 'true' : 'false' }} }" @close-form="adding = false">
         <button type="button" x-show="!adding" @click="adding = true" class="text-sm font-semibold text-primary-600 hover:text-primary-700" data-tour="add-question">
             <i class="fas fa-plus mr-1"></i> Tambah soal {{ $kind === 'pre' ? 'pre-test' : 'post-test' }}
         </button>
@@ -59,7 +65,24 @@
                 'action' => route('admin.questions.store', [$section, $kind]),
                 'method' => 'POST',
                 'question' => null,
+                'formId' => 'new_question_'.$section->id.'_'.$kind,
             ])
+        </div>
+
+        <div x-show="!adding" class="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            @if($questions->isEmpty() && $otherCount)
+                <form method="POST" action="{{ route('admin.questions.copy', [$section, $other]) }}">
+                    @csrf
+                    <button class="font-semibold text-primary-600 hover:text-primary-700"><i class="fas fa-copy mr-1"></i> Salin {{ $otherCount }} soal dari {{ $label($other) }}</button>
+                </form>
+            @endif
+            @if($questions->isNotEmpty())
+                <form method="POST" action="{{ route('admin.questions.destroy-all', [$section, $kind]) }}"
+                    onsubmit="return confirm('Hapus semua {{ $questions->count() }} soal {{ $label($kind) }} modul ini? Jawaban peserta yang sudah masuk tetap tersimpan.')">
+                    @csrf @method('DELETE')
+                    <button class="text-red-600 hover:text-red-700"><i class="fas fa-trash mr-1"></i> Hapus semua soal {{ $label($kind) }}</button>
+                </form>
+            @endif
         </div>
 
         @if($questions->isEmpty())

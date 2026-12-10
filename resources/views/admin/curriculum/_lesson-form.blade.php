@@ -1,11 +1,19 @@
-{{-- Expects: $action, $method, $lesson (nullable), $formId --}}
-<form action="{{ $action }}" method="POST" enctype="multipart/form-data" x-data="{ type: '{{ $lesson?->type ?? 'video' }}' }" class="space-y-4">
+{{-- Expects: $action, $method, $lesson (nullable), $formId. After a failed save the typed input comes back (files must be picked again). --}}
+@php $keep = old('_form') === $formId; @endphp
+<form action="{{ $action }}" method="POST" enctype="multipart/form-data" x-data="{ type: @js($keep ? old('type', 'video') : ($lesson?->type ?? 'video')) }" class="space-y-4">
     @csrf
     @method($method)
+    <input type="hidden" name="_form" value="{{ $formId }}">
+    @if($keep && $errors->any())
+        <div class="p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
+            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+            <div class="mt-1 text-xs">File yang tadi dipilih perlu dipilih ulang.</div>
+        </div>
+    @endif
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Judul materi</label>
-        <input type="text" name="title" value="{{ $lesson?->title }}" required placeholder="mis. Pengenalan Personal Branding"
+        <input type="text" name="title" value="{{ $keep ? old('title') : $lesson?->title }}" required placeholder="mis. Pengenalan Personal Branding"
             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
     </div>
 
@@ -36,7 +44,7 @@
 
     <div x-show="type === 'video'">
         <label class="block text-sm font-medium text-gray-700 mb-1">Link video YouTube</label>
-        <input type="text" name="youtube_video_id" value="{{ $lesson?->youtube_video_id ? 'https://youtu.be/'.$lesson->youtube_video_id : '' }}"
+        <input type="text" name="youtube_video_id" value="{{ $keep ? old('youtube_video_id') : ($lesson?->youtube_video_id ? 'https://youtu.be/'.$lesson->youtube_video_id : '') }}"
             :required="type === 'video'" placeholder="Tempel link YouTube, mis. https://youtu.be/xxxx"
             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
         <p class="mt-1 text-xs text-gray-500">Peserta wajib menonton minimal 90% video dan tidak bisa melompati bagian yang belum ditonton.</p>
@@ -59,7 +67,7 @@
         @else
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Atau tulis langsung di editor</label>
-                <x-trix-input :id="$formId.'_content'" name="content" :value="$lesson?->content ?? ''" class="min-h-[220px]" />
+                <x-trix-input :id="$formId.'_content'" name="content" :value="$keep ? old('content', '') : ($lesson?->content ?? '')" class="min-h-[220px]" />
                 <p class="mt-1 text-xs text-gray-500">Untuk tulisan pendek. Kalau file Word di atas diisi, isi editor ini diganti dengan isi file tersebut.</p>
             </div>
         @endif
@@ -69,7 +77,7 @@
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Durasi (menit, opsional)</label>
         <p class="text-xs text-gray-500 mb-1">Hanya keterangan untuk peserta. Panjang video asli diambil otomatis dari YouTube.</p>
-        <input type="number" name="duration" min="0" value="{{ $lesson?->duration }}"
+        <input type="number" name="duration" min="0" value="{{ $keep ? old('duration') : $lesson?->duration }}"
             class="w-32 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
     </div>
 

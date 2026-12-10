@@ -241,6 +241,42 @@ class CourseLearningFlowTest extends TestCase
         $this->get(route('admin.curriculum.show', $this->course).'?tab=tes')->assertOk()->assertSee('Kunci:');
     }
 
+    public function test_admin_can_copy_and_clear_a_test_and_keeps_typed_input_after_an_error(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin1'])->assignRole('admin'));
+
+        // No duration typed: an essay gets three minutes, a choice question thirty seconds.
+        $this->post(route('admin.questions.store', [$this->bab1, 'post']), ['type' => 'essay', 'question' => 'Uraikan.', 'answer_key' => 'Kunci']);
+        $this->assertSame(180, CourseQuestion::where('question', 'Uraikan.')->value('duration_seconds'));
+
+        // The post-test is not empty, so copying the pre-test into it is refused.
+        $this->post(route('admin.questions.copy', [$this->bab1, 'pre']))->assertSessionHasErrors('copy');
+
+        $this->delete(route('admin.questions.destroy-all', [$this->bab1, 'post']));
+        $this->assertSame(0, $this->bab1->testQuestions('post')->count());
+        $this->assertSame(1, $this->bab1->testQuestions('pre')->count());
+
+        $this->post(route('admin.questions.copy', [$this->bab1, 'pre']))->assertSessionHasNoErrors();
+        $copy = $this->bab1->testQuestions('post')->with('options')->sole();
+        $this->assertSame('1+1?', $copy->question);
+        $this->assertSame(['2' => true, '3' => false], $copy->options->pluck('is_correct', 'text')->map(fn ($c) => (bool) $c)->all());
+
+        // Bab 2's essay stays out of its pre-test.
+        $this->bab2->testQuestions('pre')->get()->each->delete();
+        $this->post(route('admin.questions.copy', [$this->bab2, 'post']))->assertSessionHasNoErrors();
+        $this->assertSame(0, $this->bab2->testQuestions('pre')->count());
+
+        // A failed save opens the same form again with what was typed.
+        $formId = 'new_question_'.$this->bab1->id.'_post';
+        $this->from(route('admin.curriculum.show', $this->course).'?tab=tes')
+            ->post(route('admin.questions.store', [$this->bab1, 'post']), ['_form' => $formId, 'type' => 'essay', 'question' => 'Pertanyaan panjang yang diketik'])
+            ->assertSessionHasErrors('answer_key');
+        $this->get(route('admin.curriculum.show', $this->course).'?tab=tes')
+            ->assertSee('Pertanyaan panjang yang diketik')
+            ->assertSee("adding: true", false);
+    }
+
     public function test_question_timer_is_enforced_by_the_server(): void
     {
         $slug = $this->course->slug;
