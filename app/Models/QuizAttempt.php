@@ -21,7 +21,8 @@ class QuizAttempt extends Model
     public const RETAKE_WAIT_SECONDS = 300;
 
     /** Allowance for network delay between the timer running out and the answer arriving. */
-    public const GRACE_SECONDS = 3;
+    // The browser sends the answer at 0 seconds; this covers the wait in a busy server's queue, not extra thinking time.
+    public const GRACE_SECONDS = 10;
 
     protected $fillable = [
         'user_id', 'course_id', 'section_id', 'kind', 'status', 'current_index', 'question_started_at',

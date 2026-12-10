@@ -306,7 +306,7 @@ class CourseLearningFlowTest extends TestCase
         $this->get(route('course.test', [$slug, $this->bab1, 'pre']))->assertOk()->assertSee('id="q-seconds" >10</span>', false)->assertSee('data-no-copy', false);
 
         // An answer that arrives after the time limit (plus grace) counts as empty.
-        $this->travel(15)->seconds();
+        $this->travel(21)->seconds(); // 41 s: past 30 s plus the 10 s grace
         $right = $this->answersFor($this->bab1, 'pre', true)[0];
         $this->post(route('course.test.answer', [$slug, $this->bab1, 'pre']), ['index' => 0, 'answer' => $right]);
 
@@ -314,6 +314,29 @@ class CourseLearningFlowTest extends TestCase
         $this->assertSame('graded', $attempt->status);
         $this->assertNull(array_values($attempt->answers)[0]);
         $this->assertSame(0, $attempt->score);
+    }
+
+    public function test_an_answer_held_up_by_a_busy_server_still_counts_and_questions_stay_put_mid_test(): void
+    {
+        $slug = $this->course->slug;
+        $student = $this->student();
+        $this->question($this->bab1, 'pre', 'single', '3+3?', ['6' => true, '7' => false]);
+        $this->actingAs($student);
+        $this->post(route('course.test.start', [$slug, $this->bab1, 'pre']));
+
+        // Sent at 0 seconds, handled 6 seconds later.
+        $this->travel(36)->seconds();
+        $right = $this->answersFor($this->bab1, 'pre', true)[0];
+        $this->post(route('course.test.answer', [$slug, $this->bab1, 'pre']), ['index' => 0, 'answer' => $right]);
+        $this->assertNotNull(array_values(QuizAttempt::firstOrFail()->answers)[0]);
+
+        // While the learner is on question 2, the admin can fix a question's text but not remove or move one.
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin1'])->assignRole('admin'));
+        $first = $this->bab1->testQuestions('pre')->first();
+        $this->delete(route('admin.questions.destroy', $first))->assertSessionHasErrors('question');
+        $this->post(route('admin.questions.move', [$first, 'down']))->assertSessionHasErrors('question');
+        $this->assertModelExists($first);
     }
 
     public function test_leaving_a_question_until_time_runs_out_moves_on_without_an_answer(): void

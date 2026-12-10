@@ -163,6 +163,7 @@ class CurriculumController extends Controller
 
     public function storeQuestion(Request $request, CourseSection $section, string $kind)
     {
+        $this->ensureNobodyIsTaking($section, $kind);
         DB::transaction(function () use ($request, $section, $kind) {
             $question = $section->questions()->create($this->questionData($request, $kind) + [
                 'course_id' => $section->course_id,
@@ -249,6 +250,7 @@ class CurriculumController extends Controller
     /** Empties a module's pre-test or post-test, e.g. before importing a new Word file. */
     public function destroyAllQuestions(CourseSection $section, string $kind)
     {
+        $this->ensureNobodyIsTaking($section, $kind);
         $count = $section->testQuestions($kind)->count();
         $section->testQuestions($kind)->get()->each->delete();
 
@@ -257,6 +259,7 @@ class CurriculumController extends Controller
 
     public function destroyQuestion(CourseQuestion $question)
     {
+        $this->ensureNobodyIsTaking($question->section, $question->kind);
         $course = $question->course;
         $question->delete();
 
@@ -265,6 +268,7 @@ class CurriculumController extends Controller
 
     public function moveQuestion(CourseQuestion $question, string $direction)
     {
+        $this->ensureNobodyIsTaking($question->section, $question->kind);
         $this->swap($question->section->testQuestions($question->kind)->get(), $question, $direction);
 
         return $this->back($question->course, null, 'tes');
@@ -546,6 +550,21 @@ class CurriculumController extends Controller
             'answer_key' => $data['answer_key'] ?? null,
             'duration_seconds' => $data['duration_seconds'] ?? self::defaultSeconds($data['type']),
         ];
+    }
+
+    /**
+     * The test's questions can't be added, removed or reordered while someone is taking it: an attempt remembers its
+     * place by position, so the learner would skip or repeat a question. Fixing a question's text stays possible.
+     * An attempt untouched for 3 hours counts as abandoned.
+     */
+    private function ensureNobodyIsTaking(CourseSection $section, string $kind): void
+    {
+        $taking = QuizAttempt::where('section_id', $section->id)->where('kind', $kind)->where('status', 'in_progress')
+            ->where('updated_at', '>', now()->subHours(3))->count();
+
+        if ($taking) {
+            throw ValidationException::withMessages(['question' => "Ada {$taking} peserta yang sedang mengerjakan tes ini. Tambah, hapus, atau pindahkan soal setelah mereka selesai. Memperbaiki isi soal tetap bisa."]);
+        }
     }
 
     /** Answer time when none is typed: longer for an essay. */
