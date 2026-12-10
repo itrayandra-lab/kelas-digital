@@ -134,10 +134,9 @@ class CourseProgress
     {
         $attempts = $this->attemptsFor($section, 'post');
 
-        // Internship / magang: sudah mengerjakan test dianggap selesai,
-        // meski belum lulus atau masih menunggu penilaian, sehingga boleh lanjut ke modul berikutnya.
-        // Tidak bisa mengulang test (diatur di TestController).
-        if ($this->user->internship_position !== null) {
+        // An assessment part counts as done once it is handed in, whatever the score or while essays wait for marking;
+        // it can't be taken again (TestController).
+        if ($this->course->is_assessment) {
             return $attempts->contains(fn ($a) => $a->status !== 'in_progress');
         }
 

@@ -2,11 +2,11 @@
 @php 
     $percent = $progress->percent(); 
     $done = $progress->isCourseFinished();
-    $isInternshipAssessment = auth()->user()->internship_position !== null;
-    
-    // For internship users, check if they have submitted the assessment
+    $isAssessment = $course->is_assessment;
+
+    // An assessment shows whether it was handed in instead of a percentage.
     $hasSubmittedAssessment = false;
-    if ($isInternshipAssessment) {
+    if ($isAssessment) {
         $hasSubmittedAssessment = \App\Models\QuizAttempt::where('user_id', auth()->id())
             ->where('course_id', $course->id)
             ->where('kind', 'post')
@@ -26,7 +26,7 @@
         @endif
         <h3 class="db-row-title"><a href="{{ route('course.show', $course->slug) }}">{{ $course->title }}</a></h3>
         
-        @if($isInternshipAssessment)
+        @if($isAssessment)
             {{-- For internship/magang users: show assessment status instead of percentage --}}
             <div class="db-row-next" title="">
                 @if($hasSubmittedAssessment)
@@ -49,8 +49,8 @@
         @endif
     </div>
     
-    <a href="{{ route('course.learn', $course->slug) }}" class="db-btn {{ ($done || $percent > 0 || ($isInternshipAssessment && $hasSubmittedAssessment)) ? 'ghost' : '' }}" aria-label="{{ ($done ? 'Lihat hasil ' : ($percent > 0 || ($isInternshipAssessment && $hasSubmittedAssessment) ? 'Lanjut ' : 'Mulai ')).$course->title }}">
-        @if($isInternshipAssessment)
+    <a href="{{ route('course.learn', $course->slug) }}" class="db-btn {{ ($done || $percent > 0 || ($isAssessment && $hasSubmittedAssessment)) ? 'ghost' : '' }}" aria-label="{{ ($done ? 'Lihat hasil ' : ($percent > 0 || ($isAssessment && $hasSubmittedAssessment) ? 'Lanjut ' : 'Mulai ')).$course->title }}">
+        @if($isAssessment)
             @if($hasSubmittedAssessment)
                 Lihat Status
             @else

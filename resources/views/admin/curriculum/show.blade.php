@@ -3,25 +3,39 @@
 @section('title', 'Kurikulum — ' . $course->title)
 
 @section('content')
+@php
+    // An assessment uses the same builder: parts ("Bagian") with optional instruction pages, then one test each.
+    $assess = $course->is_assessment;
+    $unit = $assess ? 'Bagian' : 'Modul';
+@endphp
 
 <div x-data="{ tab: '{{ in_array(request('tab'), ['tes', 'jawaban']) ? request('tab') : 'kurikulum' }}' }">
 
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 mb-6">
         <div>
-            <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
-                <i class="fas fa-arrow-left mr-2"></i> Kembali ke daftar kelas
+            <a href="{{ $assess ? route('admin.assessments.index') : route('admin.courses.index') }}" class="inline-flex items-center text-sm text-gray-500 hover:text-gray-700">
+                <i class="fas fa-arrow-left mr-2"></i> Kembali ke daftar {{ $assess ? 'assessment' : 'kelas' }}
             </a>
             <h1 class="text-2xl font-bold text-gray-900 mt-2">{{ $course->title }}</h1>
             <p class="text-sm text-gray-500">
-                {{ $course->sections->count() }} modul · {{ $course->sections->sum(fn ($s) => $s->lessons->count()) }} materi · {{ $course->questions->count() }} soal tes
+                @if($assess)
+                    {{ $course->sections->count() }} bagian · {{ $course->questions->count() }} soal
+                @else
+                    {{ $course->sections->count() }} modul · {{ $course->sections->sum(fn ($s) => $s->lessons->count()) }} materi · {{ $course->questions->count() }} soal tes
+                @endif
             </p>
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
             <a href="{{ route('admin.curriculum.monitoring', $course) }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white border border-primary-600 text-sm font-semibold rounded-lg hover:bg-primary-700">
                 <i class="fas fa-wave-square mr-2"></i> Monitor Realtime
             </a>
+            @if($assess)
+                <a href="{{ route('admin.assessments.results', $course) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50">
+                    <i class="fas fa-ranking-star mr-2"></i> Hasil &amp; Peringkat
+                </a>
+            @endif
             <a href="{{ route('course.show', $course->slug) }}" target="_blank" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50">
-                <i class="fas fa-external-link-alt mr-2"></i> Lihat halaman kelas
+                <i class="fas fa-external-link-alt mr-2"></i> Lihat halaman {{ $assess ? 'assessment' : 'kelas' }}
             </a>
         </div>
     </div>
@@ -38,9 +52,14 @@
     {{-- Alur yang dilihat peserta --}}
     <div data-tour="flow" class="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-900">
         <strong>Alur peserta:</strong>
+        @if($assess)
+            untuk setiap bagian: halaman instruksi (boleh tidak ada) → soal. Tiap bagian hanya bisa dikerjakan sekali, tanpa nilai lulus, dan skornya tidak ditampilkan ke peserta.
+            Assessment hanya bisa dimulai di antara jam buka dan tutupnya. Hasil per kompetensi dan peringkat ada di <a href="{{ route('admin.assessments.results', $course) }}" class="underline font-semibold">Hasil &amp; Peringkat</a>.
+        @else
         untuk setiap modul: pre-test → materi berurutan → post-test (lulus minimal {{ $course->post_test_pass_score }}) → modul berikutnya terbuka.
         Setelah semua modul selesai, muncul halaman Selamat.
-        @if($course->questions->isEmpty())
+        @endif
+        @if($course->questions->isEmpty() && ! $assess)
             <span class="text-blue-700">Tambahkan soal di tab "Soal Tes" untuk mengaktifkan pre-test dan post-test tiap modul.</span>
         @endif
     </div>
@@ -48,11 +67,11 @@
     <div class="flex gap-1 border-b border-gray-200 mb-6">
         <button type="button" data-tour="tab-kurikulum" @click="tab = 'kurikulum'" class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px"
             :class="tab === 'kurikulum' ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500'">
-            <i class="fas fa-list-ol mr-1"></i> Kurikulum
+            <i class="fas fa-list-ol mr-1"></i> {{ $assess ? 'Bagian & Instruksi' : 'Kurikulum' }}
         </button>
         <button type="button" data-tour="tab-tes" @click="tab = 'tes'" class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px"
             :class="tab === 'tes' ? 'border-primary-600 text-primary-700' : 'border-transparent text-gray-500'">
-            <i class="fas fa-clipboard-list mr-1"></i> Soal Tes ({{ $course->questions->count() }})
+            <i class="fas fa-clipboard-list mr-1"></i> {{ $assess ? 'Soal' : 'Soal Tes' }} ({{ $course->questions->count() }})
         </button>
         @php $pendingCount = $attempts->where('status', 'pending')->count(); @endphp
         <button type="button" data-tour="tab-jawaban" @click="tab = 'jawaban'" class="px-4 py-2 text-sm font-semibold border-b-2 -mb-px"
@@ -77,7 +96,7 @@
                     </div>
                     <div class="flex-1">
                         <div x-show="!renaming" class="font-semibold text-gray-900">
-                            @unless(Str::startsWith(Str::lower($section->title), "modul"))<span class="text-gray-500 font-normal">Modul {{ $loop->iteration }}:</span> @endunless{{ $section->title }}
+                            @unless(Str::startsWith(Str::lower($section->title), Str::lower($unit)))<span class="text-gray-500 font-normal">{{ $unit }} {{ $loop->iteration }}:</span> @endunless{{ $section->title }}
                         </div>
                         <form x-show="renaming" x-cloak method="POST" action="{{ route('admin.sections.update', $section) }}" class="flex gap-2">
                             @csrf @method('PUT')
@@ -96,7 +115,7 @@
                             </form>
                         @endif
                         <button type="button" @click="renaming = true" class="text-gray-500 hover:text-primary-600" title="Ganti nama"><i class="fas fa-pen"></i></button>
-                        <form method="POST" action="{{ route('admin.sections.destroy', $section) }}" onsubmit="return confirm('Hapus modul ini beserta semua materi dan soal tesnya? Tidak bisa dibatalkan.')">
+                        <form method="POST" action="{{ route('admin.sections.destroy', $section) }}" onsubmit="return confirm('Hapus {{ Str::lower($unit) }} ini beserta semua {{ $assess ? 'instruksi' : 'materi' }} dan soal tesnya? Tidak bisa dibatalkan.')">
                             @csrf @method('DELETE')
                             <button class="text-gray-500 hover:text-red-600" title="Hapus modul"><i class="fas fa-trash"></i></button>
                         </form>
@@ -161,7 +180,7 @@
 
                 <div class="px-4 py-3 border-t border-gray-100" @close-form="adding = false">
                     <button type="button" data-tour="add-lesson" x-show="!adding" @click="adding = true" class="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                        <i class="fas fa-plus mr-1"></i> Tambah materi di modul ini
+                        <i class="fas fa-plus mr-1"></i> {{ $assess ? 'Tambah halaman instruksi di bagian ini' : 'Tambah materi di modul ini' }}
                     </button>
                     <div x-show="adding" x-cloak>
                         @include('admin.curriculum._lesson-form', [
@@ -175,20 +194,27 @@
             </div>
         @empty
             <div class="p-8 text-center text-gray-500 bg-white rounded-lg border-2 border-dashed border-gray-200">
-                Belum ada modul. Mulai dengan membuat modul pertama di bawah.
+                Belum ada {{ Str::lower($unit) }}. Mulai dengan membuat {{ Str::lower($unit) }} pertama di bawah.
             </div>
         @endforelse
 
         <form data-tour="add-section" method="POST" action="{{ route('admin.sections.store', $course) }}" class="flex gap-2 bg-white p-4 rounded-lg shadow-sm border border-gray-200">
             @csrf
-            <input type="text" name="title" required placeholder="Nama modul baru, mis. Modul 1: Dasar-dasar"
+            <input type="text" name="title" required placeholder="{{ $assess ? 'Nama bagian baru, mis. Bagian 1: Logika' : 'Nama modul baru, mis. Modul 1: Dasar-dasar' }}"
                 class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-            <button class="px-4 py-2 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700"><i class="fas fa-plus mr-1"></i> Tambah Modul</button>
+            <button class="px-4 py-2 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700"><i class="fas fa-plus mr-1"></i> Tambah {{ $unit }}</button>
         </form>
     </div>
 
     {{-- ===================== TAB: SOAL TES ===================== --}}
     <div x-show="tab === 'tes'" x-cloak class="space-y-4">
+        @if($assess)
+            <p class="p-4 bg-white rounded-lg shadow-sm border border-gray-200 text-sm text-gray-600">
+                Jenis soal <strong>Skala sikap</strong> untuk soal tanpa jawaban salah: tiap pilihan diberi skor, misalnya pintu kantor masih terbuka saat pulang:
+                dibiarkan = 1, ditutup tapi tidak lapor = 2, ditutup lalu lapor = 3. Pilih <strong>kompetensi</strong> di setiap soal supaya hasilnya terhitung per kompetensi.
+                Daftar kompetensi dan bobotnya diatur di <a href="{{ route('admin.assessments.results', $course) }}" class="text-primary-600 font-semibold underline">Hasil &amp; Peringkat</a>.
+            </p>
+        @else
         <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col md:flex-row md:items-center gap-4 justify-between">
             <p class="text-sm text-gray-600">
                 Setiap modul punya <strong>pre-test</strong> (pilihan ganda &amp; benar/salah, cukup dikerjakan) dan <strong>post-test</strong>
@@ -202,17 +228,22 @@
                 <button class="px-3 py-1.5 bg-primary-600 text-white text-sm rounded-lg">Simpan</button>
             </form>
         </div>
+        @endif
 
         @forelse($course->sections as $section)
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
-                <h3 class="font-semibold text-gray-900 mb-3">@unless(Str::startsWith(Str::lower($section->title), "modul"))<span class="text-gray-500 font-normal">Modul {{ $loop->iteration }}:</span> @endunless{{ $section->title }}</h3>
+                <h3 class="font-semibold text-gray-900 mb-3">@unless(Str::startsWith(Str::lower($section->title), Str::lower($unit)))<span class="text-gray-500 font-normal">{{ $unit }} {{ $loop->iteration }}:</span> @endunless{{ $section->title }}</h3>
+                @if($assess)
+                    @include('admin.curriculum._test-block', ['kind' => 'post'])
+                @else
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     @include('admin.curriculum._test-block', ['kind' => 'pre'])
                     @include('admin.curriculum._test-block', ['kind' => 'post'])
                 </div>
+                @endif
             </div>
         @empty
-            <div class="p-8 text-center text-gray-500 bg-white rounded-lg border-2 border-dashed border-gray-200">Buat modul dulu di tab Kurikulum, lalu tambahkan soal pre-test dan post-test per modul di sini.</div>
+            <div class="p-8 text-center text-gray-500 bg-white rounded-lg border-2 border-dashed border-gray-200">{{ $assess ? 'Buat bagian dulu di tab Bagian & Instruksi, lalu tambahkan soalnya di sini.' : 'Buat modul dulu di tab Kurikulum, lalu tambahkan soal pre-test dan post-test per modul di sini.' }}</div>
         @endforelse
     </div>
 
@@ -232,12 +263,12 @@
                         <div class="text-sm font-semibold text-gray-900">{{ $attempt->user?->name ?? 'Pengguna dihapus' }}</div>
                         <div class="text-xs text-gray-500">{{ $attempt->user?->email }} · {{ $attempt->created_at->translatedFormat('d M Y H:i') }}</div>
                     </div>
-                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full {{ $attempt->kind === 'pre' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700' }}">{{ $attempt->kind === 'pre' ? 'Pre-test' : 'Post-test' }}{{ $attempt->section ? ' · '.$attempt->section->title : '' }}</span>
+                    <span class="px-2.5 py-1 text-xs font-semibold rounded-full {{ $attempt->kind === 'pre' ? 'bg-blue-50 text-blue-700' : 'bg-purple-50 text-purple-700' }}">{{ $attempt->kind === 'pre' ? 'Pre-test' : ($assess ? 'Soal' : 'Post-test') }}{{ $attempt->section ? ' · '.$attempt->section->title : '' }}</span>
                     @if($attempt->isPending())
                         <span class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-100 text-amber-800"><i class="fas fa-hourglass-half mr-1"></i> Perlu dinilai</span>
                     @else
                         <span class="px-2.5 py-1 text-xs font-semibold rounded-full {{ $attempt->kind === 'pre' ? 'bg-gray-100 text-gray-700' : ($attempt->passed ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-700') }}">
-                            Nilai {{ $attempt->score }}{{ $attempt->kind === 'post' ? ($attempt->passed ? ' · Lulus' : ' · Belum lulus') : '' }}
+                            Nilai {{ $attempt->score }}{{ $attempt->kind === 'post' && ! $assess ? ($attempt->passed ? ' · Lulus' : ' · Belum lulus') : '' }}
                         </span>
                     @endif
                     <i class="fas fa-chevron-down text-gray-400 text-xs transition-transform" :class="open && 'rotate-180'"></i>
@@ -268,6 +299,11 @@
                                                 <input type="radio" name="marks[{{ $q->id }}]" value="{{ $value }}" required @checked($level === (string) $value)> {{ $text }}
                                             </label>
                                         @endforeach
+                                    </div>
+                                @elseif($q->type === 'scale')
+                                    @php $picked = $q->options->firstWhere('id', (int) collect((array) $answer)->first()); @endphp
+                                    <div class="mt-1 text-gray-700"><i class="fas fa-sliders-h mr-1 text-primary-600"></i>
+                                        {{ $picked ? $picked->text.' · skor '.$picked->score.' dari '.$q->options->max('score') : '(tidak dijawab)' }}
                                     </div>
                                 @else
                                     @php
@@ -303,6 +339,7 @@
 
 @endsection
 
+@unless($course->is_assessment)
 @push('scripts')
 @include('partials.tour-assets')
 <script>
@@ -317,3 +354,4 @@ KATour.page('admin-curriculum-v3', [
 ]);
 </script>
 @endpush
+@endunless

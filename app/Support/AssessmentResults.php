@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Course;
+use App\Models\CourseQuestion;
+use App\Models\QuizAttempt;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * The ranking of an assessment. Per participant: the share of points earned in each competency, and a final score
+ * weighted by the competencies' weights (a plain average of every question when no weight is set).
+ *
+ * Computed from the stored answers against the questions as they are now, so scores and competencies an admin adds
+ * after the test still count for everyone who already took it.
+ */
+class AssessmentResults
+{
+    /** @return Collection<int, array{rank:int, user:User, parts:int, scores:Collection, final:?float, unmarked:int, duplicate:bool}> */
+    public static function for(Course $course): Collection
+    {
+        $dimensions = $course->dimensions;
+        $bySection = CourseQuestion::with('options')->where('course_id', $course->id)->where('kind', 'post')->get()->groupBy('section_id');
+
+        // shortcut: every handed-in attempt is loaded at once; fine for a few thousand participants, chunk per user past that.
+        $attempts = QuizAttempt::with('user:id,name,username,email,phone,company_code,internship_position')
+            ->where('course_id', $course->id)->where('kind', 'post')->whereIn('status', ['graded', 'pending'])
+            ->orderBy('id')->get(['id', 'user_id', 'section_id', 'answers', 'essay_marks']);
+
+        $rows = $attempts->groupBy('user_id')->map(function (Collection $userAttempts) use ($bySection, $dimensions) {
+            $earned = $count = [];
+            $unmarked = 0;
+            // The first hand-in of each part is the one that counts.
+            $handedIn = $userAttempts->unique('section_id');
+
+            foreach ($handedIn as $attempt) {
+                $marks = (array) $attempt->essay_marks;
+                foreach ($bySection->get($attempt->section_id, collect()) as $question) {
+                    $credit = $question->type === 'essay'
+                        ? (array_key_exists($question->id, $marks) ? (float) $marks[$question->id] : null)
+                        : $question->scoreFor(($attempt->answers ?? [])[$question->id] ?? null);
+
+                    if ($credit === null) {
+                        $unmarked++;
+
+                        continue;
+                    }
+                    foreach (['all', $question->dimension_id ?? 'none'] as $key) {
+                        $earned[$key] = ($earned[$key] ?? 0) + $credit;
+                        $count[$key] = ($count[$key] ?? 0) + 1;
+                    }
+                }
+            }
+
+            $percent = fn ($key) => isset($count[$key]) ? round($earned[$key] / $count[$key] * 100, 1) : null;
+            $scores = $dimensions->mapWithKeys(fn ($d) => [$d->id => $percent($d->id)]);
+            $weighted = $dimensions->filter(fn ($d) => $d->weight > 0 && $scores[$d->id] !== null);
+
+            return [
+                'user' => $userAttempts->first()->user,
+                'parts' => $handedIn->count(),
+                'scores' => $scores,
+                'final' => $weighted->isNotEmpty()
+                    ? round($weighted->sum(fn ($d) => $d->weight * $scores[$d->id]) / $weighted->sum('weight'), 1)
+                    : $percent('all'),
+                'unmarked' => $unmarked,
+            ];
+        })->filter(fn ($row) => $row['user'])->sortByDesc('final')->values();
+
+        // The same phone number or name on two accounts: probably one person who signed up twice to retake the test.
+        $phones = $rows->map(fn ($row) => self::phoneKey($row['user']->phone))->filter()->countBy();
+        $names = $rows->map(fn ($row) => mb_strtolower(trim($row['user']->name)))->countBy();
+
+        return $rows->map(fn ($row, $i) => $row + [
+            'rank' => $i + 1,
+            'duplicate' => ($phones[self::phoneKey($row['user']->phone)] ?? 0) > 1 || $names[mb_strtolower(trim($row['user']->name))] > 1,
+        ]);
+    }
+
+    /** 0812-3456 7890, +62 812 3456 7890 and 6281234567890 are one number. */
+    public static function phoneKey(?string $phone): ?string
+    {
+        $digits = preg_replace('/\D/', '', (string) $phone);
+
+        return strlen($digits) < 8 ? null : preg_replace('/^(62|0)/', '', $digits);
+    }
+}

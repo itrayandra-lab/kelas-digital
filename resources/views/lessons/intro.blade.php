@@ -28,16 +28,15 @@
 @php
     $learnPoints = collect(preg_split('/\r?\n/', (string) $course->benefits))
         ->map(fn ($l) => trim(preg_replace('/^[\s•\-\*✅✔️☑️]+/u', '', $l)))->filter()->values();
-    // User intern / magang: internship_position ada (tidak null)
-    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
+    $isAssessment = $course->is_assessment;
 @endphp
 
 <x-classroom :course="$course" :progress="$progress" current="intro">
     <div style="font-size:.75rem;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.05em;">Persiapan Belajar</div>
-    <h1 style="font-family:'Sora',sans-serif;font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;color:var(--ink);margin:.3rem 0 1.25rem;">{{ $isIntern ? 'Pengenalan Assessment' : 'Pengenalan Kelas' }}</h1>
+    <h1 style="font-family:'Sora',sans-serif;font-size:clamp(1.4rem,3vw,1.9rem);font-weight:800;color:var(--ink);margin:.3rem 0 1.25rem;">{{ $isAssessment ? 'Pengenalan Assessment' : 'Pengenalan Kelas' }}</h1>
 
     <div class="ci-card">
-        <h2 class="ci-h2">{{ $isIntern ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
+        <h2 class="ci-h2">{{ $isAssessment ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
         <div style="font-size:.93rem;color:var(--ink-2);line-height:1.8;">{!! nl2br(e($course->description)) !!}</div>
         <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem;font-size:.85rem;color:var(--muted);">
             <span><i class="fas fa-chalkboard-teacher" style="color:var(--blue);"></i> {{ $course->instructor }}</span>
@@ -67,13 +66,13 @@
                 <div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end;">
                     @if($section->pre_count)<span class="ci-chip">Pre-test</span>@endif
                     <span class="ci-chip">{{ $section->lessons->count() }} materi</span>
-                    @if($section->post_count)<span class="ci-chip">{{ $isIntern ? 'Assessment' : 'Post-test' }}</span>@endif
+                    @if($section->post_count)<span class="ci-chip">{{ $isAssessment ? 'Assessment' : 'Post-test' }}</span>@endif
                 </div>
             </div>
         @endforeach
     </div>
 
-    @if($isIntern)
+    @if($isAssessment)
     <div class="ci-card">
         <h2 class="ci-h2">Mekanisme Assessment</h2>
         <div class="ci-steps">
@@ -119,8 +118,8 @@
 
     <a href="{{ route('course.learn', $course->slug) }}" style="display:flex;align-items:center;justify-content:center;gap:.5rem;padding:.95rem;background:var(--blue);color:#fff;font-weight:700;border-radius:12px;text-decoration:none;">
         @php
-            $isInternshipAssessment = $course->slug === 'assessment-maganghub-kemnaker';
-            $startText = $isInternshipAssessment ? 'Mulai Sekarang' : 'Mulai Belajar';
+            $isAssessment = $course->is_assessment;
+            $startText = $isAssessment ? 'Mulai Sekarang' : 'Mulai Belajar';
         @endphp
         {{ $progress->percent() > 0 ? 'Lanjut Belajar' : $startText }} <i class="fas fa-arrow-right"></i>
     </a>

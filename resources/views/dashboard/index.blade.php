@@ -282,7 +282,7 @@
                         </div>
                         <div>
                             <a href="{{ route('course.learn', $resume['course']->slug) }}" class="db-btn">
-                                <i class="fas fa-play" aria-hidden="true"></i> {{ $p->percent() > 0 ? ($user->internship_position !== null ? 'Lanjut Assessment' : 'Lanjut Belajar') : 'Mulai Belajar' }}
+                                <i class="fas fa-play" aria-hidden="true"></i> {{ $p->percent() > 0 ? ($resume['course']->is_assessment ? 'Lanjut Assessment' : 'Lanjut Belajar') : 'Mulai Belajar' }}
                             </a>
                         </div>
                     </div>

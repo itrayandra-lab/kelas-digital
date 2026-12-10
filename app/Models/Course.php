@@ -29,7 +29,12 @@ class Course extends Model
                 $course->instructor = Expert::find($course->expert_id)?->name ?? $course->instructor;
             }
         });
-        static::saved(fn (Course $course) => \App\Services\IndexNow::ping([route('course.show', $course->slug), route('course.index')]));
+        // An assessment is only for the people it is sent to, so search engines are not told about it.
+        static::saved(function (Course $course) {
+            if (! $course->is_assessment) {
+                \App\Services\IndexNow::ping([route('course.show', $course->slug), route('course.index')]);
+            }
+        });
     }
 
     /** Learner counts below this look empty on a new platform, so pages hide them until a course reaches it. */
@@ -60,6 +65,7 @@ class Course extends Model
         'post_test_pass_score',
         'assessment_start_datetime',
         'assessment_end_datetime',
+        'is_assessment',
     ];
 
     /**
@@ -86,6 +92,7 @@ class Course extends Model
         'schedule_end' => 'datetime',
         'assessment_start_datetime' => 'datetime',
         'assessment_end_datetime' => 'datetime',
+        'is_assessment' => 'boolean',
     ];
 
     /**
@@ -133,6 +140,30 @@ class Course extends Model
                 'maxLengthKeepWords' => true,
             ],
         ];
+    }
+
+    /** Real classes only: assessments (exams such as the MagangHub test) stay out of the catalog, schools and search. */
+    public function scopeClasses($query)
+    {
+        return $query->where('is_assessment', false);
+    }
+
+    public function scopeAssessments($query)
+    {
+        return $query->where('is_assessment', true);
+    }
+
+    /** What an assessment measures, each with its share of the final score. */
+    public function dimensions()
+    {
+        return $this->hasMany(AssessmentDimension::class)->orderBy('order')->orderBy('id');
+    }
+
+    /** An assessment can only be started between its opening and closing time (either may be empty). */
+    public function assessmentIsOpen(): bool
+    {
+        return (! $this->assessment_start_datetime || now()->gte($this->assessment_start_datetime))
+            && (! $this->assessment_end_datetime || now()->lte($this->assessment_end_datetime));
     }
 
     /**
@@ -220,6 +251,9 @@ class Course extends Model
         if ($user->managesAllCourses()) {
             return $query;
         }
+
+        // Assessments are run by admins only.
+        $query->where('is_assessment', false);
 
         if ($user->isPakar()) {
             $categories = CourseCategory::withChildrenIds($user->schools()->pluck('course_categories.id'));

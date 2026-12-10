@@ -69,19 +69,14 @@ class TestController extends Controller
     {
         [$course, $progress] = $this->context($slug, $section, $kind);
 
-        // For internship assessment (user has internship_position), prevent retaking post-test after any attempt
-        $isInternshipAssessment = auth()->user()->internship_position !== null;
-        if ($isInternshipAssessment && $kind === 'post') {
-            $hasAttempted = QuizAttempt::where('user_id', auth()->id())
-                ->where('course_id', $course->id)
-                ->where('section_id', $section->id)
-                ->where('kind', 'post')
-                ->where('status', '!=', 'in_progress')
-                ->exists();
-            
-            if ($hasAttempted) {
+        // An assessment part is taken once, and only while the assessment is open.
+        if ($course->is_assessment && ! $progress->reviewer) {
+            if ($progress->postTestPassed($section)) {
                 return redirect()->route('course.learn', $course->slug)
-                    ->with('message', 'Assessment sudah diselesaikan. Silakan lanjut ke modul berikutnya.');
+                    ->with('message', 'Bagian ini sudah selesai dikerjakan. Silakan lanjut ke bagian berikutnya.');
+            }
+            if (! $course->assessmentIsOpen()) {
+                return redirect()->route('course.show', $course->slug)->with('error', 'Assessment ini belum dibuka atau sudah ditutup.');
             }
         }
 
@@ -165,9 +160,8 @@ class TestController extends Controller
     {
         $label = ($attempt->kind === 'pre' ? 'Pre-test ' : 'Post-test ').$section->title;
 
-        // Internship / magang: tidak bisa mengulang test, tetapi boleh lanjut ke modul berikutnya.
-        $isInternship = auth()->user()->internship_position !== null;
-        if ($isInternship && $attempt->kind === 'post') {
+        // An assessment part can't be retaken; the participant goes on to the next part.
+        if ($course->is_assessment) {
             return redirect()->route('course.learn', $course->slug)
                 ->with('message', "{$label} selesai. Silakan lanjut ke modul berikutnya.");
         }

@@ -21,7 +21,7 @@ class DashboardController extends Controller
 
         if ($user->hasAnyRole(['pakar', 'mentor'])) {
             // Only the classes this pakar or mentor manages.
-            $totalCourses = Course::manageableBy($user)->count();
+            $totalCourses = Course::classes()->manageableBy($user)->count();
             $totalUsers = null; // Hidden untuk instructor
             $totalEnrollments = null; // Hidden untuk instructor
             $pendingPayments = null; // Hidden untuk instructor
@@ -40,7 +40,7 @@ class DashboardController extends Controller
 
         } else {
             // Dashboard untuk admin (data lengkap)
-            $totalCourses = Course::count();
+            $totalCourses = Course::classes()->count();
             $totalUsers = User::count();
             $totalEnrollments = Enrollment::count();
             $pendingPayments = Enrollment::where('payment_status', 'pending')->count();

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ArticleCategoryController as AdminArticleCategoryController;
+use App\Http\Controllers\Admin\AssessmentController as AdminAssessmentController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
 use App\Http\Controllers\Admin\CourseCategoryController as AdminCourseCategoryController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
@@ -172,6 +173,16 @@ Route::prefix('admin')
                 ->middlewareFor('destroy', 'can:delete course categories');
         });
 
+
+        // Assessments (exams that are not classes, e.g. MagangHub): admins only. Parts and questions use the curriculum builder.
+        Route::middleware('can:manage assessments')->controller(AdminAssessmentController::class)->group(function () {
+            Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
+            Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
+            Route::get('assessments/{assessment}/hasil.csv', 'exportResults')->name('assessments.results.export');
+            Route::post('assessments/{assessment}/kompetensi', 'storeDimension')->name('assessments.dimensions.store');
+            Route::put('kompetensi/{dimension}', 'updateDimension')->name('assessments.dimensions.update');
+            Route::delete('kompetensi/{dimension}', 'destroyDimension')->name('assessments.dimensions.destroy');
+        });
 
         // Curriculum builder: sections, lessons and pre/post-test questions of one course
         Route::middleware(['can:edit courses', 'course.access'])->controller(CurriculumController::class)->group(function () {

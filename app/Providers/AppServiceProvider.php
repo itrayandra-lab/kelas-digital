@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
                 return true;
             }
         });
+        // Assessments (MagangHub) hold applicants' results for HR, so only admins run them.
+        Gate::define('manage assessments', fn ($user) => $user->managesAllCourses());
 
         RateLimiter::for('login', function (Request $request) {
             $login = strtolower((string) $request->input('login'));

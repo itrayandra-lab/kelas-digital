@@ -4,15 +4,16 @@
     $other = $kind === 'pre' ? 'post' : 'pre';
     $otherCount = $section->questions->where('kind', $other)->when($kind === 'pre', fn ($qs) => $qs->whereIn('type', \App\Models\CourseQuestion::PRE_TYPES))->count();
     $label = fn ($k) => $k === 'pre' ? 'pre-test' : 'post-test';
+    $assess = $course->is_assessment;
 @endphp
 <div class="border border-gray-200 rounded-lg" data-tour="{{ $kind }}-block">
     <div class="flex items-center justify-between px-3 py-2 bg-gray-50 border-b border-gray-200 rounded-t-lg">
         <div class="text-sm font-semibold text-gray-900">
             <i class="fas {{ $kind === 'pre' ? 'fa-clipboard-list text-blue-600' : 'fa-clipboard-check text-purple-600' }} mr-1"></i>
-            {{ $kind === 'pre' ? 'Pre-test' : 'Post-test' }}
+            {{ $kind === 'pre' ? 'Pre-test' : ($assess ? 'Soal' : 'Post-test') }}
             <span class="font-normal text-gray-500">· {{ $questions->count() }} soal</span>
         </div>
-        <span class="text-xs text-gray-500">{{ $kind === 'pre' ? 'Pilihan ganda & benar/salah' : 'Boleh essay (dinilai AI)' }}</span>
+        <span class="text-xs text-gray-500">{{ $kind === 'pre' ? 'Pilihan ganda & benar/salah' : ($assess ? 'Boleh skala sikap dan essay' : 'Boleh essay (dinilai AI)') }}</span>
     </div>
 
     <div class="divide-y divide-gray-100">
@@ -28,10 +29,14 @@
                         </form>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ $question->duration_seconds ?? 30 }} detik</div>
+                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ $question->duration_seconds ?? 30 }} detik
+                            @if($question->dimension)<span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ $question->dimension->name }}</span>@endif
+                        </div>
                         <div class="text-sm text-gray-900 whitespace-pre-line">{{ $question->question }}</div>
                         @if($question->type === 'essay')
                             <div class="mt-1 text-xs text-gray-600"><span class="font-semibold text-green-700">Kunci:</span> {{ Str::limit($question->answer_key, 140) }}</div>
+                        @elseif($question->type === 'scale')
+                            <div class="mt-1 text-xs text-gray-600">{{ $question->options->map(fn ($o) => $o->text.' = '.$o->score)->implode(' · ') }}</div>
                         @elseif($question->options->isNotEmpty())
                             <div class="mt-1 text-xs text-green-700"><i class="fas fa-check-circle"></i> {{ $question->options->where('is_correct', true)->pluck('text')->implode(', ') }}</div>
                         @endif
@@ -52,13 +57,13 @@
                 </div>
             </div>
         @empty
-            <p class="p-3 text-sm text-gray-500">Belum ada soal. Tanpa soal, {{ $kind === 'pre' ? 'pre-test' : 'post-test' }} modul ini dilewati.</p>
+            <p class="p-3 text-sm text-gray-500">Belum ada soal. Tanpa soal, {{ $assess ? 'bagian ini tidak tampil ke peserta' : $label($kind).' modul ini dilewati' }}.</p>
         @endforelse
     </div>
 
     <div class="p-3 border-t border-gray-100" x-data="{ adding: {{ old('_form') === 'new_question_'.$section->id.'_'.$kind ? 'true' : 'false' }} }" @close-form="adding = false">
         <button type="button" x-show="!adding" @click="adding = true" class="text-sm font-semibold text-primary-600 hover:text-primary-700" data-tour="add-question">
-            <i class="fas fa-plus mr-1"></i> Tambah soal {{ $kind === 'pre' ? 'pre-test' : 'post-test' }}
+            <i class="fas fa-plus mr-1"></i> Tambah soal{{ $assess ? '' : ' '.$label($kind) }}
         </button>
         <div x-show="adding" x-cloak>
             @include('admin.curriculum._question-form', [
@@ -78,9 +83,9 @@
             @endif
             @if($questions->isNotEmpty())
                 <form method="POST" action="{{ route('admin.questions.destroy-all', [$section, $kind]) }}"
-                    onsubmit="return confirm('Hapus semua {{ $questions->count() }} soal {{ $label($kind) }} modul ini? Jawaban peserta yang sudah masuk tetap tersimpan.')">
+                    onsubmit="return confirm('Hapus semua {{ $questions->count() }} soal {{ $assess ? 'di bagian ini' : $label($kind).' modul ini' }}? Jawaban peserta yang sudah masuk tetap tersimpan.')">
                     @csrf @method('DELETE')
-                    <button class="text-red-600 hover:text-red-700"><i class="fas fa-trash mr-1"></i> Hapus semua soal {{ $label($kind) }}</button>
+                    <button class="text-red-600 hover:text-red-700"><i class="fas fa-trash mr-1"></i> Hapus semua soal{{ $assess ? '' : ' '.$label($kind) }}</button>
                 </form>
             @endif
         </div>

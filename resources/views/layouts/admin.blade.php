@@ -88,7 +88,7 @@
                          class="space-y-1 mt-2">
                         @can('view courses')
                         <a href="{{ route('admin.courses.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.courses.*', 'admin.curriculum.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.courses.*') || (request()->routeIs('admin.curriculum.*') && ! request()->route('course')?->is_assessment) ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-book-open mr-3 text-base"></i>
                             Kelola Kelas
                         </a>
@@ -99,6 +99,14 @@
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-school mr-3 text-base"></i>
                             Kelola Sekolah
+                        </a>
+                        @endcan
+
+                        @can('manage assessments')
+                        <a href="{{ route('admin.assessments.index') }}"
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.assessments.*') || (request()->routeIs('admin.curriculum.*') && request()->route('course')?->is_assessment) ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            <i class="fas fa-clipboard-check mr-3 text-base"></i>
+                            Kelola Assessment
                         </a>
                         @endcan
                     </div>

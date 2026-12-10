@@ -26,7 +26,7 @@ class CurriculumController extends Controller
 {
     public function show(Course $course)
     {
-        $course->load(['sections.lessons', 'sections.questions.options', 'questions.options']);
+        $course->load(['sections.lessons', 'sections.questions.options', 'sections.questions.dimension', 'questions.options', 'dimensions']);
 
         // shortcut: newest 200 attempts only, add pagination once a course has more learners than that
         $attempts = QuizAttempt::with(['user', 'section'])
@@ -165,7 +165,7 @@ class CurriculumController extends Controller
     {
         $this->ensureNobodyIsTaking($section, $kind);
         DB::transaction(function () use ($request, $section, $kind) {
-            $question = $section->questions()->create($this->questionData($request, $kind) + [
+            $question = $section->questions()->create($this->questionData($request, $kind, $section->course) + [
                 'course_id' => $section->course_id,
                 'kind' => $kind,
                 'order' => (int) $section->testQuestions($kind)->max('order') + 1,
@@ -179,7 +179,7 @@ class CurriculumController extends Controller
     public function updateQuestion(Request $request, CourseQuestion $question)
     {
         DB::transaction(function () use ($request, $question) {
-            $question->update($this->questionData($request, $question->kind));
+            $question->update($this->questionData($request, $question->kind, $question->course));
             $this->syncOptions($question, $request);
         });
 
@@ -512,10 +512,13 @@ class CurriculumController extends Controller
         }
     }
 
-    private function questionData(Request $request, string $kind): array
+    private function questionData(Request $request, string $kind, Course $course): array
     {
-        // Pre-tests only measure the starting point, so essays belong to post-tests only.
+        // Pre-tests only measure the starting point, so essays belong to post-tests only. Skala sikap is for assessments.
         $types = $kind === 'pre' ? CourseQuestion::PRE_TYPES : array_keys(CourseQuestion::TYPES);
+        if (! $course->is_assessment) {
+            $types = array_diff($types, ['scale']);
+        }
 
         $data = $request->validate([
             'type' => ['required', Rule::in($types)],
@@ -524,8 +527,12 @@ class CurriculumController extends Controller
             'duration_seconds' => 'nullable|integer|min:5|max:600',
             'options' => 'exclude_if:type,essay|exclude_if:type,true_false|required|array|min:2',
             'options.*.text' => 'exclude_if:type,essay|exclude_if:type,true_false|required|string|max:500',
-            'correct' => 'exclude_if:type,essay|required|array|min:1',
+            'options.*.score' => 'exclude_unless:type,scale|required|integer|min:-100|max:100',
+            'correct' => 'exclude_if:type,essay|exclude_if:type,scale|required|array|min:1',
+            'dimension_id' => ['nullable', Rule::exists('assessment_dimensions', 'id')->where('course_id', $course->id)],
         ], [
+            'options.*.score.required' => 'Isi skor untuk setiap pilihan jawaban.',
+            'options.*.score.integer' => 'Skor pilihan harus berupa angka bulat.',
             'options.min' => 'Minimal 2 opsi jawaban.',
             'options.*.text.required' => 'Teks opsi jawaban tidak boleh kosong.',
             'correct.required' => 'Tandai minimal satu jawaban yang benar.',
@@ -544,6 +551,7 @@ class CurriculumController extends Controller
             'type' => $data['type'],
             'question' => $data['question'],
             'answer_key' => $data['answer_key'] ?? null,
+            'dimension_id' => $data['dimension_id'] ?? null,
             'duration_seconds' => $data['duration_seconds'] ?? self::defaultSeconds($data['type']),
         ];
     }
@@ -570,27 +578,28 @@ class CurriculumController extends Controller
     }
 
     /**
-     * Options are replaced wholesale on every save; answers in past attempts are kept as a snapshot.
+     * Options are updated in place by position, so answers already given (stored as option ids) still point at the same
+     * option and can be scored again, e.g. after an admin adds scores or competencies to an assessment that was taken.
      */
     private function syncOptions(CourseQuestion $question, Request $request): void
     {
-        $question->options()->delete();
-
-        if ($question->type === 'essay') {
-            return;
-        }
-
         $correct = array_map('strval', (array) $request->input('correct', []));
-        $options = $question->type === 'true_false'
-            ? [['key' => 'true', 'text' => 'Benar'], ['key' => 'false', 'text' => 'Salah']]
-            : collect($request->input('options', []))->map(fn ($o, $i) => ['key' => (string) $i, 'text' => $o['text']])->values()->all();
+        $options = match ($question->type) {
+            'essay' => [],
+            'true_false' => [['key' => 'true', 'text' => 'Benar'], ['key' => 'false', 'text' => 'Salah']],
+            default => collect($request->input('options', []))->values()->map(fn ($o, $i) => ['key' => (string) $i, 'text' => $o['text'], 'score' => $o['score'] ?? null])->all(),
+        };
 
-        foreach ($options as $option) {
-            $question->options()->create([
+        $existing = $question->options()->get()->values();
+        foreach ($options as $i => $option) {
+            $row = [
                 'text' => $option['text'],
-                'is_correct' => in_array($option['key'], $correct, true),
-            ]);
+                'is_correct' => $question->type !== 'scale' && in_array($option['key'], $correct, true),
+                'score' => $question->type === 'scale' ? (int) $option['score'] : null,
+            ];
+            $existing->has($i) ? $existing[$i]->update($row) : $question->options()->create($row);
         }
+        $question->options()->whereKey($existing->slice(count($options))->modelKeys())->delete();
     }
 
     private function swap($items, $item, string $direction): void

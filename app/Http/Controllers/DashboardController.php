@@ -51,7 +51,7 @@ class DashboardController extends Controller
 
         // Courses from the categories the learner already studies come first.
         $categoryIds = $items->pluck('course.course_category_id')->unique();
-        $recommended = Course::with('category')
+        $recommended = Course::classes()->with('category')
             ->withCount(['lessons', 'freeSections', 'enrollments as students_count' => fn ($q) => $q->where('payment_status', 'completed')])
             ->whereNotIn('id', $items->pluck('course.id')->merge($unpaid->pluck('id')))
             ->latest()

@@ -4,14 +4,12 @@
     $isPending = $userEnrollment && $userEnrollment->payment_status === 'pending' && $userEnrollment->status === 'pending' && ! $course->isFreeClass();
     $partlyFree = $course->isPartlyFree();
     
-    // Check if this is an internship assessment course (by user internship_position)
-    $isInternshipAssessment = auth()->user() && auth()->user()->internship_position !== null;
-    $startButtonText = $isInternshipAssessment ? 'Mulai Tes' : 'Mulai Belajar';
+    $isAssessment = $course->is_assessment;
+    $startButtonText = $isAssessment ? 'Mulai Tes' : 'Mulai Belajar';
     
-    // Check if assessment schedule has started (for internship assessment courses)
     $assessmentStarted = true;
     $assessmentMessage = '';
-    if ($isInternshipAssessment && $course->assessment_start_datetime) {
+    if ($isAssessment && $course->assessment_start_datetime) {
         $now = now();
         if ($now < $course->assessment_start_datetime) {
             $assessmentStarted = false;
@@ -28,7 +26,7 @@
 @else
     @if($progress?->reviewer)
         <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-eye"></i> Lihat Isi Kelas</a>
-    @elseif($isInternshipAssessment && !$assessmentStarted)
+    @elseif($isAssessment && !$assessmentStarted)
         {{-- Assessment belum mulai atau sudah berakhir --}}
         <button type="button" class="cta-btn" disabled style="opacity:.6;cursor:not-allowed;">Belum Mulai</button>
         <p style="font-size:.8rem;color:#d97706;text-align:center;margin-top:.5rem;"><i class="fas fa-info-circle"></i> {{ $assessmentMessage }}</p>
@@ -36,10 +34,10 @@
         @if($progress?->isCourseFinished())
             <a href="{{ route('course.completed', $course->slug) }}" class="cta-btn cta-success"><i class="fas fa-trophy"></i> Lihat Hasil</a>
         @else
-            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? ($isInternshipAssessment ? 'Lanjut Tes' : 'Lanjut Belajar') : $startButtonText }}</a>
+            <a href="{{ route('course.learn', $course->slug) }}" class="cta-btn"><i class="fas fa-play"></i> {{ ($progress?->percent() ?? 0) > 0 ? ($isAssessment ? 'Lanjut Tes' : 'Lanjut Belajar') : $startButtonText }}</a>
         @endif
     @elseif($course->isFreeClass())
-        @if($isInternshipAssessment && !$assessmentStarted)
+        @if($isAssessment && !$assessmentStarted)
             <button type="button" class="cta-btn" disabled style="opacity:.6;cursor:not-allowed;">Belum Mulai</button>
             <p style="font-size:.8rem;color:#d97706;text-align:center;margin-top:.5rem;"><i class="fas fa-info-circle"></i> {{ $assessmentMessage }}</p>
         @else

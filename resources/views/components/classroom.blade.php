@@ -9,30 +9,30 @@
 @php
     $sections = $progress?->sections ?? $course->sections()->with('lessons')->get();
 
-    // User intern / magang: internship_position ada (tidak null)
-    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
+    // An assessment (e.g. the MagangHub test): tests are called "Assessment", need no pass and show no score.
+    $isAssessment = $course->is_assessment;
 
     // Every module in study order, with where it links and whether the learner may open it.
     $items = collect([[
-        'key' => 'intro', 'group' => null, 'label' => $isIntern ? 'Pengenalan Assessment' : 'Pengenalan Kelas', 'icon' => 'fa-flag', 'sub' => 'Mulai di sini',
+        'key' => 'intro', 'group' => null, 'label' => $isAssessment ? 'Pengenalan Assessment' : 'Pengenalan Kelas', 'icon' => 'fa-flag', 'sub' => 'Mulai di sini',
         'url' => route('course.intro', $course->slug), 'open' => (bool) $progress, 'done' => $progress && $progress->percent() > 0,
     ]]);
 
     foreach ($sections as $sIndex => $section) {
         $no = $sIndex + 1;
-        $test = function (string $kind) use ($progress, $section, $course, $no, $isIntern) {
+        $test = function (string $kind) use ($progress, $section, $course, $no, $isAssessment) {
             $done = $kind === 'pre' ? $progress?->preTestDone($section) : $progress?->postTestPassed($section);
             $score = $done ? ($kind === 'pre' ? $progress->firstScore($section, 'pre') : $progress->postScore($section)) : null;
 
             // Internship / magang: tanpa pre-test; post-test disebut "Assessment", progres tidak butuh lulus.
             $label = $kind === 'pre'
                 ? 'Pre-test'
-                : ($isIntern ? 'Assessment' : 'Post-test');
+                : ($isAssessment ? 'Assessment' : 'Post-test');
             $sub = ($kind === 'pre'
                     ? 'Ukur pemahaman awal'
-                    : ($isIntern ? 'Selesai untuk lanjut' : 'Lulus untuk lanjut'));
+                    : ($isAssessment ? 'Selesai untuk lanjut' : 'Lulus untuk lanjut'));
             // Intern: skor tidak ditampilkan (hide scores) sesuai ketentuan asesmen
-            if (! $isIntern) {
+            if (! $isAssessment) {
                 $sub .= $score !== null ? " · Skor {$score}" : '';
             }
 

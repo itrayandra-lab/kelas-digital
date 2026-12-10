@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Course;
+use App\Models\CourseCategory;
+use App\Models\CourseQuestion;
+use App\Models\Enrollment;
+use App\Models\QuizAttempt;
+use App\Models\User;
+use App\Support\CourseProgress;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AssessmentTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        $this->seed(RolePermissionSeeder::class);
+
+        return User::factory()->create(['username' => 'adminray'])->assignRole('admin');
+    }
+
+    /** Enrolls the user and takes one part the way the browser does: start, then one answer per question. */
+    private function take(User $user, Course $course, $section, array $answers)
+    {
+        $this->actingAs($user);
+        $this->post(route('course.enroll', $course->slug));
+        $this->post(route('course.test.start', [$course->slug, $section, 'post']));
+        $response = null;
+        foreach ($answers as $i => $answer) {
+            $response = $this->post(route('course.test.answer', [$course->slug, $section, 'post']), ['index' => $i, 'answer' => $answer]);
+        }
+
+        return $response;
+    }
+
+    public function test_admin_builds_an_assessment_and_participants_are_ranked_by_competency(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Assessment Magang Batch 2', 'description' => 'Tes seleksi magang.'])
+            ->assertSessionHasNoErrors();
+        $course = Course::where('title', 'Assessment Magang Batch 2')->firstOrFail();
+        $this->assertTrue($course->is_assessment);
+
+        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Sosial', 'weight' => 40, 'low_label' => 'Introvert', 'high_label' => 'Ekstrovert']);
+        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Logika', 'weight' => 60]);
+        [$social, $logic] = $course->dimensions()->get()->all();
+
+        $this->post(route('admin.sections.store', $course), ['title' => 'Bagian 1']);
+        $section = $course->sections()->firstOrFail();
+        $this->post(route('admin.questions.store', [$section, 'post']), ['type' => 'scale', 'question' => 'Di acara kantor, kamu lebih suka...',
+            'dimension_id' => $social->id, 'options' => [['text' => 'Menyendiri', 'score' => 1], ['text' => 'Ngobrol sebentar', 'score' => 2], ['text' => 'Memulai obrolan', 'score' => 3]]])
+            ->assertSessionHasNoErrors();
+        $this->post(route('admin.questions.store', [$section, 'post']), ['type' => 'single', 'question' => '2, 4, 8, ?',
+            'dimension_id' => $logic->id, 'options' => [['text' => '16'], ['text' => '12']], 'correct' => ['0']])->assertSessionHasNoErrors();
+        [$scale, $choice] = $section->testQuestions('post')->with('options')->get()->all();
+        $this->get(route('admin.curriculum.show', $course))->assertOk()->assertSee('Bagian &amp; Instruksi', false)->assertDontSee('Nilai lulus post-test');
+
+        // A class can't have "skala sikap" questions.
+        $class = Course::create(['title' => 'Kelas Biasa', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'course_category_id' => CourseCategory::firstOrFail()->id, 'trailer_video_id' => '', 'level' => 'Beginner']);
+        $classSection = $class->sections()->create(['title' => 'Modul 1', 'order' => 1]);
+        $this->post(route('admin.questions.store', [$classSection, 'post']), ['type' => 'scale', 'question' => 'x',
+            'options' => [['text' => 'a', 'score' => 1], ['text' => 'b', 'score' => 2]]])->assertSessionHasErrors('type');
+
+        $outgoing = User::factory()->create(['name' => 'Rina Ekstrovert', 'username' => 'u2']);
+        $quiet = User::factory()->create(['name' => 'Budi Pendiam', 'phone' => '0812-1111-2222', 'internship_position' => 'marketing', 'company_code' => 'LCA', 'username' => 'u3']);
+        $twin = User::factory()->create(['name' => 'Budi P', 'phone' => '+62 812 1111 2222', 'username' => 'u4']);
+        $this->take($outgoing, $course, $section, [$scale->options[2]->id, $choice->options[0]->id]);
+        $this->take($quiet, $course, $section, [$scale->options[0]->id, $choice->options[1]->id]);
+        // The same person again under a second account, to retake the test.
+        $this->take($twin, $course, $section, [$scale->options[1]->id, $choice->options[0]->id]);
+
+        // A part is handed in once: starting it again adds no attempt.
+        $this->actingAs($outgoing)->post(route('course.test.start', [$course->slug, $section, 'post']))->assertSessionHas('message');
+        $this->assertSame(1, QuizAttempt::where('user_id', $outgoing->id)->count());
+
+        // Outside its hours nobody can start it.
+        $course->update(['assessment_end_datetime' => now()->subHour()]);
+        $late = User::factory()->create(['username' => 'late1']);
+        $this->take($late, $course, $section, [$scale->options[1]->id, $choice->options[0]->id]);
+        $this->assertSame(0, QuizAttempt::where('user_id', $late->id)->count());
+
+        $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()
+            ->assertSeeInOrder(['Rina Ekstrovert', '100%', 'Ekstrovert', '100%', '100',
+                'Budi P', 'Kemungkinan akun ganda', '50%', '100%', '80',
+                'Budi Pendiam', 'Kemungkinan akun ganda', '0%', 'Introvert', '0%', '0'], false);
+        $csv = $this->get(route('admin.assessments.results.export', $course))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Sosial (%)', $csv);
+        $this->assertStringContainsString('Kemungkinan akun ganda', $csv);
+
+        // Scores changed after the test still count for answers already given: options keep their ids.
+        $this->put(route('admin.questions.update', $scale), ['type' => 'scale', 'question' => $scale->question, 'dimension_id' => $social->id,
+            'options' => [['text' => 'Menyendiri', 'score' => 3], ['text' => 'Ngobrol sebentar', 'score' => 2], ['text' => 'Memulai obrolan', 'score' => 1]]]);
+        $this->assertSame($scale->options->pluck('id')->all(), $scale->fresh()->options->pluck('id')->all());
+        $rows = \App\Support\AssessmentResults::for($course->fresh());
+        // Rina now scores 0 on Sosial (final 60) and drops below the twin account (80); Budi Pendiam scores 100 (final 40).
+        $this->assertSame([['Budi P', 50.0, 80.0], ['Rina Ekstrovert', 0.0, 60.0], ['Budi Pendiam', 100.0, 40.0]],
+            $rows->map(fn ($row) => [$row['user']->name, $row['scores'][$social->id], $row['final']])->all());
+
+        // Assessments stay out of the catalog and Kelola Kelas; pakar and mentor can't open them.
+        $this->get(route('course.index'))->assertDontSee('Assessment Magang Batch 2');
+        $this->get(route('admin.courses.index'))->assertDontSee('Assessment Magang Batch 2');
+        $this->get(route('course.show', $course->slug))->assertOk()->assertSee('noindex', false);
+        $pakar = User::factory()->create(['username' => 'u5'])->assignRole('pakar');
+        $this->actingAs($pakar)->get(route('admin.assessments.index'))->assertForbidden();
+        $this->get(route('admin.curriculum.show', $course))->assertForbidden();
+
+        // An assessment that was taken can't be deleted.
+        $this->actingAs($admin)->delete(route('admin.assessments.destroy', $course))->assertSessionHas('error');
+        $this->assertModelExists($course);
+    }
+
+    public function test_an_intern_in_a_normal_class_must_pass_its_post_test(): void
+    {
+        $course = Course::create(['title' => 'Marketing', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'course_category_id' => CourseCategory::firstOrFail()->id, 'trailer_video_id' => '', 'level' => 'Beginner']);
+        $section = $course->sections()->create(['title' => 'Modul 1', 'order' => 1]);
+        $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'q', 'answer_key' => 'k']);
+        $intern = User::factory()->create(['internship_position' => 'marketing', 'username' => 'u6']);
+        QuizAttempt::create(['user_id' => $intern->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+            'status' => 'graded', 'score' => 20, 'passed' => false, 'current_index' => 1, 'question_started_at' => now(), 'answers' => []]);
+
+        $this->assertFalse((new CourseProgress($course, $intern))->postTestPassed($section));
+        $course->update(['is_assessment' => true]);
+        $this->assertTrue((new CourseProgress($course->fresh(), $intern))->postTestPassed($section));
+    }
+
+    public function test_the_maganghub_test_moves_into_assessments_with_its_results(): void
+    {
+        $tool = CourseCategory::create(['name' => 'Recruitment Tool', 'description' => 'Program Penilaian dan Asesmen']);
+        // As on the live site: a class in "Recruitment Tool", with participants who already took it.
+        $course = Course::create(['title' => 'Assessment Program Maganghub Kemnaker', 'slug' => 'assessment-maganghub-kemnaker', 'description' => 'd',
+            'instructor' => 'x', 'price' => 0, 'course_type' => 'free', 'course_category_id' => $tool->id, 'trailer_video_id' => '', 'level' => 'Beginner']);
+        $section = $course->sections()->create(['title' => 'Modul 1', 'order' => 1]);
+        $participant = User::factory()->create(['internship_position' => 'prodev', 'username' => 'u7']);
+        Enrollment::create(['user_id' => $participant->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed', 'enrolled_at' => now()]);
+        $attempt = QuizAttempt::create(['user_id' => $participant->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+            'status' => 'graded', 'score' => 80, 'passed' => true, 'current_index' => 1, 'question_started_at' => now(), 'answers' => []]);
+
+        (require database_path('migrations/2026_12_10_000008_add_assessments.php'))->moveMagangHub();
+
+        $course->refresh();
+        $this->assertTrue($course->is_assessment);
+        $this->assertNull($course->course_category_id);
+        $this->assertModelMissing($tool);
+        $this->assertModelExists($attempt);
+        $this->assertSame(1, $course->enrollments()->count());
+        $this->get(route('course.index'))->assertDontSee('Assessment Program Maganghub Kemnaker');
+    }
+}

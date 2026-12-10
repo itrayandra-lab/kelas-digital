@@ -2,6 +2,7 @@
 
 @section('seo')
     {!! seo($course) !!}
+    @if($course->is_assessment)<meta name="robots" content="noindex">@endif
 @endsection
 
 @push('schema')
@@ -154,9 +155,9 @@
     $fullPrice = 'Rp'.number_format($course->price, 0, ',', '.');
     $priceLabel = $course->isFreeClass() || ($partlyFree && ! $userHasAccess) ? 'Gratis' : $fullPrice;
     $freeSectionCount = $sections->where('is_free', true)->count();
-    // User intern / magang: internship_position ada (tidak null)
-    $isIntern = auth()->check() && auth()->user()->internship_position !== null;
-    $noun = $isIntern ? 'Assessment' : 'kelas';
+    // An assessment (e.g. the MagangHub test) is described as a test, not a class.
+    $isAssessment = $course->is_assessment;
+    $noun = $isAssessment ? 'Assessment' : 'kelas';
 @endphp
 
 @section('content')
@@ -185,7 +186,7 @@
                     @if($enrolledStudentsCount >= \App\Models\Course::MIN_STUDENTS_SHOWN)
                         <span><i class="fas fa-users"></i>{{ number_format($enrolledStudentsCount) }} peserta</span>
                     @else
-                        <span><i class="fas fa-bolt"></i>{{ $isIntern ? 'Assessment baru' : 'Kelas baru' }}</span>
+                        <span><i class="fas fa-bolt"></i>{{ $isAssessment ? 'Assessment baru' : 'Kelas baru' }}</span>
                     @endif
                     <span><i class="fas fa-layer-group"></i>{{ $sections->count() }} modul · {{ $lessons->count() }} materi</span>
                     @if($totalMinutes)<span><i class="fas fa-clock"></i>{{ $fmtMinutes($totalMinutes) }}</span>@endif
@@ -244,15 +245,15 @@
                     @endif
 
                     <div class="cd-includes">
-                        <h4>{{ $isIntern ? 'Assessment ini mencakup' : 'Kelas ini mencakup' }}</h4>
+                        <h4>{{ $isAssessment ? 'Assessment ini mencakup' : 'Kelas ini mencakup' }}</h4>
                         <ul>
                             @if($videoCount)<li><i class="fas fa-play-circle"></i>{{ $videoCount }} video pembelajaran</li>@endif
                             @if($textCount)<li><i class="fas fa-file-alt"></i>{{ $textCount }} materi bacaan</li>@endif
                             @if($totalMinutes)<li><i class="fas fa-clock"></i>Total {{ $fmtMinutes($totalMinutes) }}</li>@endif
-                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>{{ $isIntern ? 'Tes di setiap modul' : 'Pre-test & post-test di setiap modul' }} ({{ $questionCount }} soal)</li>@endif
+                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>{{ $isAssessment ? 'Tes di setiap modul' : 'Pre-test & post-test di setiap modul' }} ({{ $questionCount }} soal)</li>@endif
                             @if($course->schedule_start)<li><i class="fas fa-video"></i>Sesi live {{ $course->meeting_platform ? 'via '.$course->meeting_platform : '' }}</li>@endif
                             <li><i class="fas fa-mobile-alt"></i>Akses dari HP dan laptop</li>
-                            <li><i class="fas fa-infinity"></i>{{ $isIntern ? 'Kerjakan sesuai waktu yang ditetapkan' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
+                            <li><i class="fas fa-infinity"></i>{{ $isAssessment ? 'Kerjakan sesuai waktu yang ditetapkan' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
                         </ul>
                     </div>
                 </div>
@@ -307,7 +308,7 @@
             {{-- Learning path --}}
             @if($lessons->isNotEmpty())
                 @php
-                    if ($isIntern) {
+                    if ($isAssessment) {
                         $steps = collect([
                             ['fa-clipboard-list', 'Baca instruksi setiap bagian', 'Sebelum mengerjakan setiap bagian, baca petunjuk pengerjaannya terlebih dahulu.'],
                             ['fa-pen-to-square', 'Jawab 45 soal dalam satu sesi', 'Single Choice: 20 soal, pilih 1 dari 5 pilihan, 60 detik per soal. / Multiple Choice: 20 soal, pilih tepat 3 dari 6 pilihan, 60 detik per soal. / Essay: 5 soal, 120–240 detik per soal, dijawab dengan kata-kata Anda sendiri.'],
@@ -324,7 +325,7 @@
                     }
                 @endphp
                 <div style="margin-bottom:2rem;">
-                    <h2 class="cd-h2">{{ $isIntern ? 'Mekanisme Assessment' : 'Alur belajar' }}</h2>
+                    <h2 class="cd-h2">{{ $isAssessment ? 'Mekanisme Assessment' : 'Alur belajar' }}</h2>
                     <div class="cd-steps" style="--steps:{{ $steps->count() }};">
                         @foreach($steps as [$icon, $label, $hint])
                             <div class="cd-step">
@@ -339,9 +340,9 @@
 
             {{-- Curriculum --}}
             <div style="margin-bottom:2rem;" x-data="{ all: false, open: { 0: true } }">
-                <h2 class="cd-h2">{{ $isIntern ? 'Assessment' : 'Kurikulum' }}</h2>
+                <h2 class="cd-h2">{{ $isAssessment ? 'Assessment' : 'Kurikulum' }}</h2>
                 @if($sections->isEmpty())
-                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isIntern ? 'Materi Assessment akan segera ditambahkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
+                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isAssessment ? 'Materi Assessment akan segera ditambahkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
                 @else
                     <div class="cd-cur-head">
                         <span>{{ $sections->count() }} modul · {{ $lessons->count() }} materi{{ $totalMinutes ? ' · '.$fmtMinutes($totalMinutes) : '' }}</span>
@@ -377,7 +378,7 @@
                                 @if($section->post_count)
                                     <div class="cd-row">
                                         <i class="fas {{ $progress?->postTestPassed($section) ? 'fa-check-circle ok' : 'fa-clipboard-check' }} ic"></i>
-                                        <span class="t"><strong>{{ $isIntern ? 'Assessment' : 'Post-test' }}</strong> · {{ $section->post_count }} soal · {{ $isIntern ? 'selesai untuk lanjut' : 'lulus minimal '.$course->post_test_pass_score }}</span>
+                                        <span class="t"><strong>{{ $isAssessment ? 'Assessment' : 'Post-test' }}</strong> · {{ $section->post_count }} soal · {{ $isAssessment ? 'selesai untuk lanjut' : 'lulus minimal '.$course->post_test_pass_score }}</span>
                                         @if($progress?->reviewer)<a href="{{ route('course.test', [$course->slug, $section, 'post']) }}">Buka</a>@endif
                                     </div>
                                 @endif
@@ -390,7 +391,7 @@
             {{-- Description --}}
             @if($course->description)
                 <div style="margin-bottom:2rem;" x-data="{ more: false }">
-                    <h2 class="cd-h2">{{ $isIntern ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
+                    <h2 class="cd-h2">{{ $isAssessment ? 'Tentang Assessment ini' : 'Tentang kelas ini' }}</h2>
                     <div class="cd-desc" :class="more ? '' : 'clamp'">{!! nl2br(e($course->description)) !!}</div>
                     @if(Str::length($course->description) > 600)
                         <button type="button" class="cd-more" @click="more = !more" x-text="more ? 'Tampilkan lebih sedikit' : 'Tampilkan selengkapnya'"></button>

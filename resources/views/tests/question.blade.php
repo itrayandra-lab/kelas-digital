@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('seo')
-    <title>{{ 'Soal '.($attempt->current_index + 1).' — '.($kind === 'pre' ? 'Pre-test' : (auth()->check() && auth()->user()->internship_position !== null ? 'Assessment' : 'Post-test')).' '.$section->title }} - Ray Academy</title>
+    <title>{{ 'Soal '.($attempt->current_index + 1).' — '.($kind === 'pre' ? 'Pre-test' : ($course->is_assessment ? 'Assessment' : 'Post-test')).' '.$section->title }} - Ray Academy</title>
     <meta name="robots" content="noindex">
 @endsection
 

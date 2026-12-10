@@ -11,12 +11,13 @@ class CourseQuestion extends Model
         'multiple' => 'Pilihan ganda (lebih dari 1 jawaban)',
         'true_false' => 'Benar / Salah',
         'essay' => 'Essay',
+        'scale' => 'Skala sikap (tiap pilihan punya skor)',
     ];
 
     /** Pre-tests only measure the starting point, so they have no essays. */
     public const PRE_TYPES = ['single', 'multiple', 'true_false'];
 
-    protected $fillable = ['course_id', 'section_id', 'kind', 'type', 'question', 'answer_key', 'order', 'duration_seconds'];
+    protected $fillable = ['course_id', 'section_id', 'kind', 'dimension_id', 'type', 'question', 'answer_key', 'order', 'duration_seconds'];
 
     public function section()
     {
@@ -26,6 +27,11 @@ class CourseQuestion extends Model
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function dimension()
+    {
+        return $this->belongsTo(AssessmentDimension::class, 'dimension_id');
     }
 
     public function options()
@@ -42,6 +48,14 @@ class CourseQuestion extends Model
     {
         if ($this->type === 'essay') {
             return 0.0;
+        }
+
+        // Skala sikap: every answer is acceptable but worth different points; the lowest scores 0, the highest 1.
+        if ($this->type === 'scale') {
+            $picked = $this->options->firstWhere('id', (int) collect((array) $answer)->first());
+            [$min, $max] = [$this->options->min('score'), $this->options->max('score')];
+
+            return $picked && $max > $min ? ($picked->score - $min) / ($max - $min) : 0.0;
         }
 
         $given = collect((array) $answer)->map(fn ($id) => (int) $id)->unique();

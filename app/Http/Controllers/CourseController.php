@@ -26,7 +26,7 @@ class CourseController extends Controller
         $level = $filters['level'] ?? null;
         $sort = $filters['sort'] ?? null;
 
-        $query = Course::with('category')
+        $query = Course::classes()->with('category')
             ->withCount(['lessons', 'freeSections', 'enrollments as students_count' => fn ($q) => $q->where('payment_status', 'completed')])
             // A school (top category) shows the classes of all its programs too.
             ->when($categorySlug, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $categorySlug)
@@ -95,7 +95,7 @@ class CourseController extends Controller
         $enrolledStudentsCount = $course->enrollments()->where('payment_status', 'completed')->count();
 
         // Related courses from same category
-        $relatedCourses = Course::with('category')
+        $relatedCourses = Course::classes()->with('category')
             ->where('course_category_id', $course->course_category_id)
             ->where('id', '!=', $course->id)
             ->withCount('enrollments')

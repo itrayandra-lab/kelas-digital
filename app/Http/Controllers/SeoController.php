@@ -110,7 +110,7 @@ class SeoController extends Controller
                 'pages' => collect(config('seo.pages'))->map(fn ($meta, $path) => ['loc' => $base.$path, 'freq' => $meta[0], 'priority' => $meta[1]])->values()
                     ->concat(CourseCategory::whereHas('courses')->orderBy('name')->get()->map(fn ($c) => ['loc' => "{$base}/courses?category={$c->slug}", 'lastmod' => $c->updated_at, 'freq' => 'weekly', 'priority' => '0.7']))
                     ->concat(ArticleCategory::orderBy('name')->get()->map(fn ($c) => ['loc' => "{$base}/articles/category/{$c->slug}", 'lastmod' => $c->updated_at, 'freq' => 'weekly', 'priority' => '0.6'])),
-                'courses' => Course::latest('updated_at')->get()->map(fn ($c) => [
+                'courses' => Course::classes()->latest('updated_at')->get()->map(fn ($c) => [
                     'loc' => "{$base}/course/{$c->slug}", 'lastmod' => $c->updated_at, 'freq' => 'weekly', 'priority' => '0.9', 'image' => $c->thumbnail_url, 'title' => $c->title,
                 ]),
                 'events' => Event::published()->with('sessions')->latest('event_date')->get()->map(fn ($e) => [
@@ -173,7 +173,7 @@ class SeoController extends Controller
                 "- [Konten lengkap]({$base}/llms-full.txt): isi kelas, event, artikel, dan FAQ dalam teks biasa",
             );
 
-            $courses = Course::with('category')->latest()->get();
+            $courses = Course::classes()->with('category')->latest()->get();
             if ($courses->isNotEmpty()) {
                 $out[] = '';
                 $out[] = '## Kelas';
@@ -233,7 +233,7 @@ class SeoController extends Controller
                 array_push($out, '', '=====', "{$kind}: {$title}", "URL: {$url}", '=====');
             };
 
-            foreach (Course::with(['category', 'sections.lessons'])->latest()->get() as $c) {
+            foreach (Course::classes()->with(['category', 'sections.lessons'])->latest()->get() as $c) {
                 $block('KELAS', $c->title, "{$base}/course/{$c->slug}");
                 foreach (['Kategori' => $c->category?->name, 'Instruktur' => $c->instructor, 'Level' => $c->level, 'Harga' => $c->price > 0 ? 'Rp'.number_format($c->price, 0, ',', '.') : 'Gratis'] as $label => $value) {
                     if ($value) {
@@ -308,7 +308,7 @@ class SeoController extends Controller
             $items = Article::published()->with('categories')->latest('published_at')->take(30)->get()->map(fn ($a) => [
                 'title' => $a->title, 'link' => "{$base}/article/{$a->slug}", 'date' => $a->published_at, 'category' => $a->categories->first()?->name,
                 'description' => $a->excerpt ? self::plain($a->excerpt, 300) : self::plain($a->processed_content, 300),
-            ])->concat(Course::with('category')->latest()->take(20)->get()->map(fn ($c) => [
+            ])->concat(Course::classes()->with('category')->latest()->take(20)->get()->map(fn ($c) => [
                 'title' => "Kelas: {$c->title}", 'link' => "{$base}/course/{$c->slug}", 'date' => $c->created_at, 'category' => $c->category?->name, 'description' => self::plain($c->description, 300),
             ]))->concat(Event::published()->latest()->take(20)->get()->map(fn ($e) => [
                 'title' => "Event: {$e->title} ({$e->dateLabel()})", 'link' => "{$base}/events/{$e->slug}", 'date' => $e->created_at, 'category' => 'Event', 'description' => self::plain($e->plainDescription(), 300),

@@ -2,11 +2,12 @@
 @php
     $isTf = $question?->type === 'true_false';
     $keep = old('_form') === $formId;
+    $assess = $course->is_assessment;
     $state = [
         'type' => $question?->type ?? 'single',
         'options' => ($question && ! $isTf && $question->options->isNotEmpty())
-            ? $question->options->map(fn ($o) => ['text' => $o->text])->values()
-            : [['text' => ''], ['text' => ''], ['text' => ''], ['text' => '']],
+            ? $question->options->map(fn ($o) => ['text' => $o->text, 'score' => $o->score ?? ''])->values()
+            : [['text' => '', 'score' => ''], ['text' => '', 'score' => ''], ['text' => '', 'score' => ''], ['text' => '', 'score' => '']],
         'correct' => $question
             ? ($isTf
                 ? [$question->options->firstWhere('is_correct', true)?->text === 'Salah' ? 'false' : 'true']
@@ -17,7 +18,7 @@
     if ($keep) {
         $state = [
             'type' => old('type', $state['type']),
-            'options' => old('options') ? array_values(array_map(fn ($o) => ['text' => $o['text'] ?? ''], old('options'))) : $state['options'],
+            'options' => old('options') ? array_values(array_map(fn ($o) => ['text' => $o['text'] ?? '', 'score' => $o['score'] ?? ''], old('options'))) : $state['options'],
             'correct' => array_map('strval', (array) old('correct', [])),
             'durationSeconds' => old('duration_seconds', ''),
         ];
@@ -37,6 +38,7 @@
             class="w-full md:w-80 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
             @foreach(\App\Models\CourseQuestion::TYPES as $value => $label)
                 @continue($kind === 'pre' && ! in_array($value, \App\Models\CourseQuestion::PRE_TYPES))
+                @continue($value === 'scale' && ! $assess)
                 <option value="{{ $value }}">{{ $label }}</option>
             @endforeach
         </select>
@@ -65,8 +67,44 @@
                     class="text-red-500 hover:text-red-700 px-2" title="Hapus opsi"><i class="fas fa-times"></i></button>
             </div>
         </template>
-        <button type="button" @click="options.push({ text: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1"></i> Tambah opsi</button>
+        <button type="button" @click="options.push({ text: '', score: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1"></i> Tambah opsi</button>
     </div>
+
+    @if($assess)
+        {{-- Skala sikap: no wrong answer, each option earns its own score --}}
+        <div x-show="type === 'scale'">
+            <span class="block text-sm font-medium text-gray-700 mb-1">Pilihan jawaban dan skornya</span>
+            <p class="mb-2 text-xs text-gray-500">
+                Skor bebas, makin besar makin sesuai dengan yang dicari. Contoh, pintu kantor masih terbuka saat pulang:
+                <em>dibiarkan, bukan tugas saya</em> = 1 · <em>ditutup tapi tidak lapor</em> = 2 · <em>ditutup lalu lapor ke satpam</em> = 3.
+            </p>
+            <template x-for="(opt, i) in options" :key="i">
+                <div class="flex items-center gap-2 mb-2">
+                    <span class="w-6 text-sm text-gray-500" x-text="String.fromCharCode(65 + i) + '.'"></span>
+                    <input type="text" :name="'options[' + i + '][text]'" x-model="opt.text" :required="type === 'scale'" :disabled="type !== 'scale'"
+                        placeholder="Teks pilihan" aria-label="Teks pilihan"
+                        class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <input type="number" :name="'options[' + i + '][score]'" x-model="opt.score" :required="type === 'scale'" :disabled="type !== 'scale'"
+                        min="-100" max="100" step="1" placeholder="Skor" aria-label="Skor pilihan"
+                        class="w-24 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <button type="button" x-show="options.length > 2" @click="options.splice(i, 1)" class="text-red-500 hover:text-red-700 px-2" title="Hapus pilihan" aria-label="Hapus pilihan"><i class="fas fa-times"></i></button>
+                </div>
+            </template>
+            <button type="button" @click="options.push({ text: '', score: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1"></i> Tambah pilihan</button>
+        </div>
+
+        @if($course->dimensions->isNotEmpty())
+            <div>
+                <label for="dimension_{{ $formId }}" class="block text-sm font-medium text-gray-700 mb-1">Kompetensi yang diukur</label>
+                <select name="dimension_id" id="dimension_{{ $formId }}" class="w-full md:w-80 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <option value="">Tidak masuk kompetensi mana pun</option>
+                    @foreach($course->dimensions as $dimension)
+                        <option value="{{ $dimension->id }}" @selected((string) ($keep ? old('dimension_id') : $question?->dimension_id) === (string) $dimension->id)>{{ $dimension->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+        @endif
+    @endif
 
     <div x-show="type === 'true_false'">
         <span class="block text-sm font-medium text-gray-700 mb-1">Jawaban yang benar</span>
