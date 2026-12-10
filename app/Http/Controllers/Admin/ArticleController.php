@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleCategory;
-use App\Models\Author;
 use App\Models\Tag;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +83,7 @@ class ArticleController extends Controller
     {
         $categories = ArticleCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $authors = Author::orderBy('name')->get(['id', 'name']);
+        $authors = $this->authors();
 
         return view('admin.articles.create', compact('categories', 'tags', 'authors'));
     }
@@ -100,7 +100,7 @@ class ArticleController extends Controller
             'content' => 'nullable|required_if:content_format,wordpress',
             'body' => 'nullable|required_if:content_format,rich_text',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'author_id' => 'required|exists:authors,id',
+            'author_id' => ['required', Rule::in($this->authors(isset($article) ? $article->author_id : null)->modelKeys())],
             'excerpt' => 'nullable|string',
             'post_type' => 'nullable|string|max:255',
             'categories' => 'required|array|min:1',
@@ -169,7 +169,7 @@ class ArticleController extends Controller
             ->findOrFail($id);
         $categories = ArticleCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $authors = Author::orderBy('name')->get(['id', 'name']);
+        $authors = $this->authors($article->author_id);
 
         return view('admin.articles.edit', compact('article', 'categories', 'tags', 'authors'));
     }
@@ -219,7 +219,7 @@ class ArticleController extends Controller
             'content' => 'nullable|required_if:content_format,wordpress',
             'body' => 'nullable|required_if:content_format,rich_text',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'author_id' => 'required|exists:authors,id',
+            'author_id' => ['required', Rule::in($this->authors(isset($article) ? $article->author_id : null)->modelKeys())],
             'excerpt' => 'nullable|string',
             'post_type' => 'nullable|string|max:255',
             'categories' => 'required|array|min:1',
@@ -348,5 +348,11 @@ class ArticleController extends Controller
         $article->unschedule();
 
         return redirect()->back()->with('success', 'Article unscheduled successfully.');
+    }
+
+    /** Accounts an article can be credited to: writers, pakar and mentors, plus whoever it is credited to now. */
+    private function authors(?int $current = null)
+    {
+        return User::role(['penulis', 'pakar', 'mentor'])->when($current, fn ($q) => $q->orWhere('id', $current))->orderBy('name')->get(['id', 'name']);
     }
 }

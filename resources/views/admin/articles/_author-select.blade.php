@@ -1,4 +1,4 @@
-{{-- Article author, picked from Admin > Penulis. Expects $authors and $selected (an author id or null). --}}
+{{-- Article author: a penulis, pakar or mentor account from Admin > Users. Expects $authors and $selected (a user id or null). --}}
 <div>
     <label for="author_id" class="block text-sm font-medium text-gray-700 mb-2">Penulis</label>
     <select name="author_id" id="author_id" required
@@ -8,7 +8,10 @@
             <option value="{{ $author->id }}" @selected((string) old('author_id', $selected) === (string) $author->id)>{{ $author->name }}</option>
         @endforeach
     </select>
-    <p class="mt-1 text-xs text-gray-500">Tidak ada di daftar? <a href="{{ route('admin.authors.create') }}" target="_blank" class="text-primary-600 hover:underline">Tambah penulis</a> lalu muat ulang halaman ini.</p>
+    <p class="mt-1 text-xs text-gray-500">
+        Tidak ada di daftar?
+        @can('view users')<a href="{{ route('admin.users.create', ['role' => 'penulis']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah penulis di Manage Users</a> (tab baru), lalu muat ulang halaman ini.@else Minta admin menambahkannya di Manage Users dengan role Penulis.@endcan
+    </p>
     @error('author_id')
         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
     @enderror

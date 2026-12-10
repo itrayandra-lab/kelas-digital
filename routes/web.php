@@ -3,9 +3,7 @@
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ArticleCategoryController as AdminArticleCategoryController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
-use App\Http\Controllers\Admin\AuthorController as AdminAuthorController;
 use App\Http\Controllers\Admin\CourseCategoryController as AdminCourseCategoryController;
-use App\Http\Controllers\Admin\ExpertController as AdminExpertController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -168,7 +166,6 @@ Route::prefix('admin')
         // Course category management
         Route::middleware('can:view course categories')->group(function () {
             Route::resource('course-categories', AdminCourseCategoryController::class)->except(['show']);
-            Route::resource('experts', AdminExpertController::class)->except(['show']);
         });
 
 
@@ -226,7 +223,6 @@ Route::prefix('admin')
         // Article management
         Route::middleware('can:view articles')->group(function () {
             Route::resource('articles', AdminArticleController::class);
-            Route::resource('authors', AdminAuthorController::class)->except(['show']);
             Route::post('articles/{id}/publish', [AdminArticleController::class, 'publish'])->name('articles.publish');
             Route::post('articles/{id}/unschedule', [AdminArticleController::class, 'unschedule'])->name('articles.unschedule');
         });

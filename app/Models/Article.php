@@ -68,10 +68,10 @@ class Article extends Model
         ];
     }
 
-    /** The author record; the `author` column keeps their name for display. */
+    /** The author's account; the `author` column keeps their name for display. */
     public function writer()
     {
-        return $this->belongsTo(Author::class, 'author_id');
+        return $this->belongsTo(User::class, 'author_id');
     }
 
     public function categories()
@@ -516,7 +516,7 @@ class Article extends Model
         // The author text is the chosen author's name, so it can't be typed two ways.
         static::saving(function (Article $article) {
             if ($article->author_id && $article->isDirty('author_id')) {
-                $article->author = Author::find($article->author_id)?->name ?? $article->author;
+                $article->author = User::find($article->author_id)?->name ?? $article->author;
             }
         });
         static::updating(function ($article) {

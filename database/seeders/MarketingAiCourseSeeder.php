@@ -140,7 +140,7 @@ class MarketingAiCourseSeeder extends Seeder
 
     private function expertId(): int
     {
-        return Expert::firstOrCreate(['name' => self::INSTRUCTOR], ['schools' => ['dobetter-class']])->id;
+        return Expert::where('name', self::INSTRUCTOR)->value('id') ?? throw new \RuntimeException('Pakar '.self::INSTRUCTOR.' belum ada; buat akunnya di Admin > Users.');
     }
 
     private function createLesson(CourseSection $section, array $lesson, int $order): void

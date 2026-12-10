@@ -159,6 +159,9 @@ class RolePermissionSeeder extends Seeder
             'access admin panel',
         ]);
 
+        // Article author: credited on articles; no admin access until they're given one.
+        Role::updateOrCreate(['name' => 'penulis'])->syncPermissions([]);
+
         // Admin role
         $adminRole = Role::updateOrCreate(['name' => 'admin']);
         $adminRole->syncPermissions([

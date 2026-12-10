@@ -60,7 +60,7 @@
                 
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
-                    <input type="email" name="email" id="email" value="{{ old('email', $user->email) }}" required
+                    <input type="email" name="email" id="email" value="{{ old('email', $user->email) }}"
                         placeholder="e.g., john@example.com"
                         class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
                     @error('email')

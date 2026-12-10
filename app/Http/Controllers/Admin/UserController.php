@@ -13,7 +13,10 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /** Roles the user form may give. Super-Admin is set up on the server only, never through the form. */
-    private const ASSIGNABLE_ROLES = ['student', 'mentor', 'pakar', 'event-staff', 'content-manager', 'admin'];
+    private const ASSIGNABLE_ROLES = ['student', 'mentor', 'pakar', 'penulis', 'event-staff', 'content-manager', 'admin'];
+
+    /** People shown on the site who may not log in yet: their email and password can be filled in later. */
+    private const NO_LOGIN_YET_ROLES = ['pakar', 'mentor', 'penulis'];
 
     /**
      * Display a listing of users.
@@ -40,7 +43,7 @@ class UserController extends Controller
         $roles = array_intersect(explode(',', $role), self::ASSIGNABLE_ROLES);
         $query->when($roles, fn ($q) => $q->role($roles));
 
-        $users = $query->with('supervisor:id,name', 'schools:id,name')->latest()->paginate(20)->withQueryString();
+        $users = $query->with('supervisor:id,name', 'schools:id,name', 'expertProfile:id,user_id')->latest()->paginate(20)->withQueryString();
 
         return view('admin.users.index', compact('users', 'role'));
     }
@@ -63,8 +66,8 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:20|unique:users|regex:/^[a-zA-Z0-9_-]+$/',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+            'email' => [$this->loginRequired($request), 'nullable', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => [$this->loginRequired($request), 'nullable', 'string', 'min:8', 'confirmed'],
             'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
         ] + $this->staffRules());
 
@@ -72,14 +75,13 @@ class UserController extends Controller
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => $request->filled('password') ? Hash::make($request->password) : null,
         ]);
 
-        // Assign role using Spatie
         $user->assignRole($request->role);
-        $this->saveStaffScope($user, $request);
+        $warning = $this->saveStaffScope($user, $request);
 
-        return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
+        return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} ditambahkan.")->with('error', $warning);
     }
 
     /**
@@ -124,7 +126,7 @@ class UserController extends Controller
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:20|unique:users,username,'.$user->id.'|regex:/^[a-zA-Z0-9_-]+$/',
-            'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
+            'email' => [$this->loginRequired($request), 'nullable', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
             'password' => 'nullable|string|min:8|confirmed',
         ] + $this->staffRules($user));
@@ -147,9 +149,9 @@ class UserController extends Controller
 
         $user->update($data);
         $user->syncRoles([$request->role]);
-        $this->saveStaffScope($user, $request);
+        $warning = $this->saveStaffScope($user, $request);
 
-        return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
+        return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} disimpan.")->with('error', $warning);
     }
 
     /**
@@ -167,6 +169,10 @@ class UserController extends Controller
         // Prevent deleting the current admin user
         if ($user->id == auth()->id()) {
             return redirect()->back()->with('error', 'You cannot delete yourself.');
+        }
+
+        if ($user->expertProfile?->courses()->exists()) {
+            return back()->with('error', "{$user->name} masih tercatat sebagai pengajar kelas. Ganti pengajarnya di kelas itu dulu.");
         }
 
         // Remove all roles before deleting user
@@ -188,16 +194,45 @@ class UserController extends Controller
     private function staffRules(?User $user = null): array
     {
         return [
-            'schools' => ['exclude_unless:role,pakar', 'required', 'array'],
+            'schools' => ['exclude_unless:role,pakar', 'nullable', 'array'],
             'schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
             'supervisor_id' => ['exclude_unless:role,mentor', 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
+            'order' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ];
     }
 
-    /** A pakar keeps their schools, a mentor their pakar; any other role has neither. */
-    private function saveStaffScope(User $user, Request $request): void
+    /** Email and password are needed to log in; pakar, mentor and penulis accounts may get them later. */
+    private function loginRequired(Request $request)
+    {
+        return Rule::requiredIf(! in_array($request->role, self::NO_LOGIN_YET_ROLES, true));
+    }
+
+    /**
+     * A pakar keeps their schools, a mentor their pakar; any other role has neither. A pakar or mentor can also be
+     * shown on the site (their expert profile). Returns a warning when the profile has to stay.
+     */
+    private function saveStaffScope(User $user, Request $request): ?string
     {
         $user->schools()->sync($request->role === 'pakar' ? $request->input('schools', []) : []);
         $user->update(['supervisor_id' => $request->role === 'mentor' ? $request->integer('supervisor_id') : null]);
+
+        $warning = null;
+        $profile = $user->expertProfile;
+        if (in_array($request->role, ['pakar', 'mentor'], true) && $request->boolean('on_website')) {
+            $profile ??= $user->expertProfile()->create(['name' => $user->name]);
+            $profile->update(['featured' => $request->boolean('featured'), 'order' => $request->integer('order')]);
+        } elseif ($profile?->courses()->exists()) {
+            $warning = "Profil {$user->name} tetap tampil di website karena masih tercatat sebagai pengajar kelas.";
+        } else {
+            $profile?->delete();
+        }
+
+        // A profile is shown under the pakar's own schools, or under their pakar's for a mentor.
+        $people = User::whereKey($user->id)->orWhere('supervisor_id', $user->id)->with('expertProfile', 'schools', 'supervisor.schools')->get();
+        foreach ($people as $person) {
+            $person->expertProfile?->schools()->sync(($person->supervisor_id ? $person->supervisor?->schools : $person->schools)?->modelKeys() ?? []);
+        }
+
+        return $warning;
     }
 }

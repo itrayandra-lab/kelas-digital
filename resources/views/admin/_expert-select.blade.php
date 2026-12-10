@@ -15,7 +15,7 @@
             @endforeach
         </select>
         @if ($mustPick)
-            <p class="mt-1 text-xs text-gray-500">Tidak ada di daftar? <a href="{{ route('admin.experts.create') }}" target="_blank" class="text-primary-600 hover:underline">Tambah pakar</a> lalu muat ulang halaman ini.</p>
+            <p class="mt-1 text-xs text-gray-500">Tidak ada di daftar? <a href="{{ route('admin.users.create', ['role' => 'pakar']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah pakar di Manage Users</a> (centang Tampil di website), lalu muat ulang halaman ini.</p>
         @endif
     @endif
     @error('expert_id')

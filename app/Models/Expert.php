@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * The public profile of someone who teaches: shown as a class's instructor, on the school pages and on /experts.
- * It can be linked to the pakar's or mentor's login (user_id), so one person is one record. `featured` experts
- * are the names under the homepage group photo. Article authors are a separate list (Author).
+ * The public profile of a pakar or mentor account: shown as a class's instructor, on the school pages and on
+ * /experts. It is edited with the account (Admin > Users) and its name follows the account name. `featured` experts
+ * are the names under the homepage group photo.
  */
 class Expert extends Model
 {

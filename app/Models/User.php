@@ -175,6 +175,29 @@ class User extends Authenticatable
         return $this->hasOne(Expert::class);
     }
 
+    /** Articles this user is credited for as the author. */
+    public function articles()
+    {
+        return $this->hasMany(Article::class, 'author_id');
+    }
+
+    /** No password yet: the account exists (e.g. a pakar or author shown on the site) but can't log in until one is set. */
+    public function canLogIn(): bool
+    {
+        return filled($this->password) && (filled($this->email) || filled($this->username));
+    }
+
+    protected static function booted(): void
+    {
+        // The name shown on their public profile, classes and articles follows the account name.
+        static::updated(function (User $user) {
+            if ($user->wasChanged('name')) {
+                $user->expertProfile?->update(['name' => $user->name]);
+                Article::where('author_id', $user->id)->update(['author' => $user->name]);
+            }
+        });
+    }
+
     /**
      * Categories this user may file a class under: everything for admins, the pakar's schools and their programs,
      * or for a mentor their pakar's. Null means no limit.

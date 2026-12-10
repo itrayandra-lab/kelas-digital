@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
-use App\Models\Author;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Expert;
@@ -50,26 +49,41 @@ class SchoolPageTest extends TestCase
         $this->get(route('school.show', 'sekolah-kosmetik-indonesia'))->assertOk()->assertSee('sedang disiapkan');
     }
 
-    public function test_renaming_an_expert_renames_their_classes_and_articles_and_used_experts_stay(): void
+    public function test_pakar_and_authors_are_accounts_whose_name_follows_everywhere(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $this->actingAs(User::factory()->create(['username' => 'adminray'])->assignRole('admin'));
-        $expert = Expert::create(['name' => 'Tamu Satu, S.E.']);
-        $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
         $levelup = CourseCategory::where('slug', 'levelup-class')->value('id');
 
-        $this->put(route('admin.experts.update', $expert), ['name' => 'Tamu Satu, S.E., M.M.', 'schools' => [$levelup]])->assertSessionHasNoErrors();
-        $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
+        // A pakar shown on the site, added without email or password: no login yet.
+        $this->post(route('admin.users.store'), ['name' => 'Tamu Satu, S.E.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1'])
+            ->assertSessionHasNoErrors();
+        $pakar = User::where('username', 'tamu1')->firstOrFail();
+        $expert = $pakar->expertProfile;
+        $this->assertFalse($pakar->canLogIn());
         $this->assertSame([$levelup], $expert->schools()->pluck('course_categories.id')->all());
 
-        // Article authors are their own list, renamed the same way.
-        $author = Author::create(['name' => 'Penulis Tamu']);
+        $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
+        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
+
+        // A student account still needs an email and password.
+        $this->post(route('admin.users.store'), ['name' => 'Murid', 'username' => 'murid1', 'role' => 'student'])->assertSessionHasErrors(['email', 'password']);
+
+        // An article author is a penulis account, renamed the same way.
+        $this->post(route('admin.users.store'), ['name' => 'Penulis Tamu', 'username' => 'penulis1', 'role' => 'penulis'])->assertSessionHasNoErrors();
+        $author = User::where('username', 'penulis1')->firstOrFail();
         $article = Article::create(['title' => 'Tips', 'content' => '<p>Isi.</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'x', 'author_id' => $author->id]);
         $this->assertSame('Penulis Tamu', $article->author);
-        $this->put(route('admin.authors.update', $author), ['name' => 'Penulis Tamu, M.Si'])->assertSessionHasNoErrors();
+        $this->put(route('admin.users.update', $author), ['name' => 'Penulis Tamu, M.Si', 'username' => 'penulis1', 'role' => 'penulis'])->assertSessionHasNoErrors();
         $this->assertSame('Penulis Tamu, M.Si', $article->fresh()->author);
+        $this->get(route('admin.articles.create'))->assertOk()->assertSee('Penulis Tamu, M.Si')->assertSee('Tamu Satu, S.E., M.M.');
 
-        $this->delete(route('admin.experts.destroy', $expert));
+        // Someone who still teaches a class can't be deleted, nor taken off the site.
+        $this->delete(route('admin.users.destroy', $pakar));
+        $this->assertModelExists($pakar);
+        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup]]);
         $this->assertModelExists($expert);
 
         // The course form only takes an expert from the list, never typed text.

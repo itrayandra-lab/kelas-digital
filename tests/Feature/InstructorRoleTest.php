@@ -93,7 +93,7 @@ class InstructorRoleTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->actingAs(User::factory()->create(['username' => 'penulis'])->assignRole('content-manager'));
 
-        foreach (['admin.dashboard', 'admin.articles.index', 'admin.authors.index', 'admin.article-categories.index', 'admin.tags.index', 'admin.hero-slider.index'] as $name) {
+        foreach (['admin.dashboard', 'admin.articles.index', 'admin.article-categories.index', 'admin.tags.index', 'admin.hero-slider.index'] as $name) {
             $this->get(route($name))->assertOk();
         }
         foreach (['admin.site-settings.index', 'admin.courses.index', 'admin.users.index', 'admin.payments.index', 'admin.vouchers.index'] as $name) {
