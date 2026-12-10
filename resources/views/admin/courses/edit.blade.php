@@ -26,7 +26,7 @@
     @endif
 
     <form action="{{ route('admin.courses.update', $course->id) }}" method="POST" enctype="multipart/form-data" x-data="{ saving: false, dirty: false }" @input="dirty = true" @submit="saving = true"
-        x-init="window.addEventListener('beforeunload', e => { if (dirty && ! saving) e.preventDefault() })">
+        x-init="window.addEventListener('beforeunload', e => { if (dirty && ! saving) { e.preventDefault(); e.returnValue = '' } })">
         @csrf
         @method('PUT')
         @include('admin.courses._form')

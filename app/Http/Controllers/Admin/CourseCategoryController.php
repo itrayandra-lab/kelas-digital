@@ -61,6 +61,11 @@ class CourseCategoryController extends Controller
 
     public function destroy(CourseCategory $courseCategory)
     {
+        // Classes keep their category (the database refuses otherwise), and programs would turn into schools.
+        $courseCategory->loadCount(['courses', 'children']);
+        if ($courseCategory->courses_count || $courseCategory->children_count) {
+            return back()->with('error', "{$courseCategory->name} masih punya {$courseCategory->courses_count} kelas dan {$courseCategory->children_count} program. Pindahkan dulu ke kategori lain, baru hapus.");
+        }
         $courseCategory->delete();
 
         return redirect()->route('admin.course-categories.index')->with('success', 'Course category deleted successfully.');

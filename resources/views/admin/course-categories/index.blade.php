@@ -13,6 +13,9 @@
         </a>
     </div>
 
+    @if (session('error'))
+        <div class="bg-amber-50 border border-amber-200 text-sm text-amber-800 px-4 py-3 rounded-lg mb-6">{{ session('error') }}</div>
+    @endif
     @if (session('success'))
         <div class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">
             {{ session('success') }}

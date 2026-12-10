@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\Course;
+use App\Models\CourseCategory;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,6 +27,19 @@ class AdminHardeningTest extends TestCase
         $this->assertStringNotContainsString('alert(1)', $html);
         $this->assertStringNotContainsString('alert(2)', $html);
         $this->assertStringNotContainsString('onerror', $article->processed_content);
+    }
+
+    public function test_a_category_with_classes_or_programs_is_not_deleted(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin1'])->assignRole('admin'));
+        $school = CourseCategory::create(['name' => 'Sekolah Uji', 'slug' => 'sekolah-uji']);
+        $program = CourseCategory::create(['name' => 'Program Uji', 'slug' => 'program-uji', 'parent_id' => $school->id]);
+        Course::create(['title' => 'Kelas Uji', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'trailer_video_id' => '', 'course_category_id' => $program->id]);
+
+        $this->delete(route('admin.course-categories.destroy', $school))->assertSessionHas('error');
+        $this->delete(route('admin.course-categories.destroy', $program))->assertSessionHas('error');
+        $this->assertSame(2, CourseCategory::whereKey([$school->id, $program->id])->count());
     }
 
     public function test_a_faked_forwarded_ip_does_not_reset_the_login_limit(): void
