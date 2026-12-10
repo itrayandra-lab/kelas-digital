@@ -6,6 +6,7 @@ use App\Models\Article;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\User;
+use App\Models\Voucher;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -40,6 +41,19 @@ class AdminHardeningTest extends TestCase
         $this->delete(route('admin.course-categories.destroy', $school))->assertSessionHas('error');
         $this->delete(route('admin.course-categories.destroy', $program))->assertSessionHas('error');
         $this->assertSame(2, CourseCategory::whereKey([$school->id, $program->id])->count());
+    }
+
+    public function test_a_voucher_keeps_its_course_after_the_course_becomes_free(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin2'])->assignRole('admin'));
+        $category = CourseCategory::create(['name' => 'Kategori Uji', 'slug' => 'kategori-uji']);
+        $course = Course::create(['title' => 'Kelas Dulu Berbayar', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'trailer_video_id' => '', 'course_category_id' => $category->id]);
+        $voucher = Voucher::create(['code' => 'HEMAT', 'discount_type' => 'percent', 'discount_value' => 10, 'course_id' => $course->id, 'is_active' => true]);
+
+        // Without its course in the list, saving the form would quietly turn it into a voucher for every course.
+        $this->get(route('admin.vouchers.edit', $voucher))->assertOk()
+            ->assertSee('<option value="'.$course->id.'" selected>Kelas Dulu Berbayar (sekarang gratis)</option>', false);
     }
 
     public function test_a_faked_forwarded_ip_does_not_reset_the_login_limit(): void

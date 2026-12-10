@@ -8,7 +8,7 @@
     <!-- Page Header -->
     <div class="mb-8">
         <h1 class="text-3xl font-bold text-gray-900">Pengaturan Situs</h1>
-        <p class="mt-2 text-sm text-gray-600">Manage contact information and social media links displayed across the site.</p>
+        <p class="mt-2 text-sm text-gray-600">Info kontak dan link media sosial yang tampil di seluruh situs.</p>
     </div>
 
     <!-- Success Message -->
@@ -22,7 +22,7 @@
     @endif
 
     <!-- Form -->
-    <form action="{{ route('admin.site-settings.update') }}" method="POST" x-data="{ tab: 'contact' }">
+    <form action="{{ route('admin.site-settings.update') }}" method="POST" x-data="{ tab: @js(str_starts_with((string) array_key_first($errors->getMessages()), 'social_') ? 'social' : 'contact') }">
         @csrf
         @method('PUT')
 

@@ -32,7 +32,7 @@ class VoucherController extends Controller
 
     public function edit(Voucher $voucher)
     {
-        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses()]);
+        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses($voucher->course_id)]);
     }
 
     public function update(Request $request, Voucher $voucher)
@@ -49,9 +49,10 @@ class VoucherController extends Controller
         return redirect()->route('admin.vouchers.index')->with('success', 'Voucher dihapus.');
     }
 
-    private function paidCourses()
+    /** Paid courses, plus the voucher's own course if it has since become free, so saving the form doesn't widen the voucher to all courses. */
+    private function paidCourses(?int $keep = null)
     {
-        return Course::where('course_type', 'paid')->orderBy('title')->get(['id', 'title']);
+        return Course::where('course_type', 'paid')->orWhere('id', $keep)->orderBy('title')->get(['id', 'title', 'course_type']);
     }
 
     private function validated(Request $request, ?Voucher $voucher = null): array

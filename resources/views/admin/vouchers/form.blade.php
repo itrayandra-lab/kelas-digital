@@ -45,7 +45,7 @@
         <select name="course_id" id="course_id" class="{{ $field }}">
             <option value="">Semua kelas berbayar</option>
             @foreach($courses as $course)
-                <option value="{{ $course->id }}" @selected(old('course_id', $voucher->course_id) == $course->id)>{{ $course->title }}</option>
+                <option value="{{ $course->id }}" @selected(old('course_id', $voucher->course_id) == $course->id)>{{ $course->title }}{{ $course->course_type === 'free' ? ' (sekarang gratis)' : '' }}</option>
             @endforeach
         </select>
     </div>
