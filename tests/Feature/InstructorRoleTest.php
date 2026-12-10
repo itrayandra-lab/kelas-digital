@@ -121,6 +121,11 @@ class InstructorRoleTest extends TestCase
         // Saving a class as a mentor keeps its pakar and mentor.
         $this->put(route('admin.courses.update', $byAdmin->id), $form + ['title' => 'Kelas Admin', 'expert_id' => $expertKos->id, 'mentor_id' => ''])->assertSessionHasNoErrors();
         $this->assertSame([$expertAi->id, $mentorAi->id], [$byAdmin->fresh()->expert_id, $byAdmin->fresh()->mentor_id]);
+
+        // Another pakar of the same school can save the class without losing its mentor, who isn't theirs.
+        $pakarKos->schools()->attach($aiSchool);
+        $this->actingAs($pakarKos)->put(route('admin.courses.update', $byAdmin->id), $form + ['title' => 'Kelas Admin', 'mentor_id' => $mentorAi->id])->assertSessionHasNoErrors();
+        $this->assertSame($mentorAi->id, $byAdmin->fresh()->mentor_id);
     }
 
     public function test_event_staff_only_run_events(): void

@@ -36,7 +36,7 @@ class CourseController extends Controller
         $school = $schools->firstWhere('id', (int) $request->query('sekolah'));
         $search = trim((string) $request->query('q'));
 
-        // A mentor sees only their own classes, a pakar those of their schools; a mentor with none sees an empty list.
+        // A mentor sees the classes they made or help with, a pakar those of their schools (Course::manageableBy).
         $courses = Course::manageableBy($user)->with(['category.parent', 'mentor:id,name'])->withCount('enrollments')
             ->when($school, fn ($q) => $q->whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id])))
             ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
