@@ -127,5 +127,16 @@ class AdminHardeningTest extends TestCase
         $mentor = User::factory()->create(['name' => 'Mentor Satu', 'username' => 'mentor1'])->assignRole('mentor');
         $this->get(route('admin.users.index', ['role' => 'pakar,mentor']))->assertOk()->assertSee($mentor->name)->assertDontSee('murid')->assertSee('Pakar &amp; Mentor', false);
         $this->get(route('admin.users.create', ['role' => 'mentor']))->assertOk()->assertSee('<option value="mentor" selected', false);
+
+        // Pakar & Mentor is grouped by school with each mentor under their pakar; a pakar who writes shows under Penulis too.
+        $pakar = User::factory()->create(['name' => 'Pakar Satu', 'username' => 'pakar1'])->assignRole('pakar');
+        $pakar->schools()->attach(CourseCategory::where('slug', 'amaizing-class')->value('id'));
+        $mentor->update(['supervisor_id' => $pakar->id]);
+        Article::create(['title' => 'Tulisan Pakar', 'content' => '<p>Isi</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'Pakar Satu', 'author_id' => $pakar->id]);
+        $this->get(route('admin.users.index', ['role' => 'pakar,mentor']))->assertOk()
+            ->assertSeeInOrder(['amAIzing Class', 'Pakar Satu', 'Menulis 1 artikel', 'Mentor Satu', 'Tambah mentor untuk Pakar Satu'])
+            ->assertDontSee('Mentor tanpa pakar');
+        $this->get(route('admin.users.index', ['role' => 'penulis']))->assertOk()->assertSee('Pakar Satu')->assertDontSee('Mentor Satu');
+        $this->get(route('admin.users.create', ['role' => 'mentor', 'supervisor' => $pakar->id]))->assertOk()->assertSee('<option value="'.$pakar->id.'" selected', false);
     }
 }

@@ -34,7 +34,7 @@
             class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
             <option value="">Pilih pakar…</option>
             @foreach ($pakars as $pakar)
-                <option value="{{ $pakar->id }}" @selected((string) old('supervisor_id', $user->supervisor_id ?? '') === (string) $pakar->id)>{{ $pakar->name }}</option>
+                <option value="{{ $pakar->id }}" @selected((string) old('supervisor_id', $user->supervisor_id ?? request('supervisor', '')) === (string) $pakar->id)>{{ $pakar->name }}</option>
             @endforeach
         </select>
         <p class="mt-1 text-xs text-gray-500">

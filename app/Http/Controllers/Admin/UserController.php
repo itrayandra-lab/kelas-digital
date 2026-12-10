@@ -40,10 +40,14 @@ class UserController extends Controller
 
         // ?role=mentor or ?role=pakar,mentor lists only those accounts.
         $role = is_string($request->role) ? $request->role : '';
+        if ($role === 'pakar,mentor' && ! $request->filled('search')) {
+            return view('admin.users.index', ['role' => $role] + $this->teams());
+        }
         $roles = array_intersect(explode(',', $role), self::ASSIGNABLE_ROLES);
-        $query->when($roles, fn ($q) => $q->role($roles));
+        // Whoever writes articles is listed under Penulis too, whatever their role.
+        $query->when($roles, fn ($q) => $q->where(fn ($q) => $q->role($roles)->when(in_array('penulis', $roles, true), fn ($q) => $q->orHas('articles'))));
 
-        $users = $query->with('supervisor:id,name', 'schools:id,name', 'expertProfile:id,user_id')->latest()->paginate(20)->withQueryString();
+        $users = $query->with('supervisor:id,name', 'schools:id,name', 'expertProfile:id,user_id')->withCount('articles')->latest()->paginate(20)->withQueryString();
 
         return view('admin.users.index', compact('users', 'role'));
     }
@@ -187,6 +191,22 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
+    }
+
+    /** The Pakar & Mentor tab: each school with its pakars, every mentor under their pakar. */
+    private function teams(): array
+    {
+        // shortcut: every pakar and mentor on one page; fine for a few hundred, paginate per school past that.
+        $pakars = User::role('pakar')->withCount('articles')->orderBy('name')
+            ->with(['schools:id', 'expertProfile:id,user_id', 'mentors' => fn ($q) => $q->withCount('articles')->orderBy('name')])->get();
+
+        return [
+            'groups' => CourseCategory::roots()->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($school) => ['name' => $school->name, 'pakars' => $pakars->filter(fn ($p) => $p->schools->contains('id', $school->id))])
+                ->push(['name' => 'Pakar umum', 'pakars' => $pakars->filter(fn ($p) => $p->schools->isEmpty())]),
+            // Mentors no class can use yet: without a pakar, or under someone who is no longer one.
+            'loneMentors' => User::role('mentor')->withCount('articles')->whereDoesntHave('supervisor', fn ($q) => $q->role('pakar'))->orderBy('name')->get(),
+        ];
     }
 
     /** Schools to give a pakar, and pakars to put a mentor under. */

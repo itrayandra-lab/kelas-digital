@@ -50,6 +50,9 @@
     </div>
 @endif
 
+@isset($groups)
+    @include('admin.users._teams')
+@else
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
         <table class="min-w-full">
@@ -96,6 +99,9 @@
                                 @if($user->expertProfile)
                                     <span class="px-2 py-0.5 inline-flex text-xs rounded-full bg-blue-50 text-blue-700">Tampil di website</span>
                                 @endif
+                                @if($user->articles_count)
+                                    <span class="px-2 py-0.5 inline-flex text-xs rounded-full bg-amber-50 text-amber-800">Menulis {{ $user->articles_count }} artikel</span>
+                                @endif
                                 @if($user->supervisor)
                                     <div class="mt-1 text-xs text-gray-500">Atasan: {{ $user->supervisor->name }}</div>
                                 @elseif($user->schools->isNotEmpty())
@@ -139,5 +145,6 @@
 <div class="mt-6">
     {{ $users->links() }}
 </div>
+@endisset
 
 @endsection
