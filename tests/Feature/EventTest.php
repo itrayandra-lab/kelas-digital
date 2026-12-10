@@ -220,8 +220,11 @@ baris dua
         // Staff at the door: scan, check in, or type the code when the camera can't read it.
         $admin = User::factory()->create(['username' => 'adm'])->assignRole('admin');
         $this->actingAs($admin)->get($url)->assertSee('Mode panitia')->assertSee('Tandai hadir');
-        $this->post(route('tickets.checkin', $reg))->assertRedirect();
-        $this->assertNotNull($reg->fresh()->checked_in_at);
+        $this->post(route('tickets.checkin', $reg), ['hadir' => 1])->assertRedirect();
+        $this->assertNotNull($checkedIn = $reg->fresh()->checked_in_at);
+        // A double tap sends the same "hadir" again: the check-in and its time stay.
+        $this->post(route('tickets.checkin', $reg), ['hadir' => 1]);
+        $this->assertEquals($checkedIn, $reg->fresh()->checked_in_at);
         $this->get(route('admin.events.registrations', $event))->assertSee($reg->code)->assertSee('1 sudah hadir');
         $this->get(route('tickets.lookup', ['kode' => strtolower(substr($reg->code, 3))]))->assertRedirect($url);
         $this->from(route('admin.events.registrations', $event))->get(route('tickets.lookup', ['kode' => 'RA-XXXXXX']))->assertSessionHas('lookup_error');

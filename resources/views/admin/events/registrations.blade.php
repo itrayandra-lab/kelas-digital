@@ -90,6 +90,7 @@
                         <a href="{{ $r->whatsappLink() }}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 h-11 rounded-lg bg-green-600 text-white text-sm font-semibold"><i class="fab fa-whatsapp"></i> Kirim pesan</a>
                         <form method="POST" action="{{ route('tickets.checkin', $r) }}">
                             @csrf
+                            <input type="hidden" name="hadir" value="{{ $r->checked_in_at ? 0 : 1 }}">
                             <button class="w-full h-11 rounded-lg text-sm font-semibold {{ $r->checked_in_at ? 'border border-gray-200 text-gray-500' : 'border border-primary-200 bg-primary-50 text-primary-700' }}">
                                 {{ $r->checked_in_at ? 'Batalkan hadir' : 'Tandai hadir' }}
                             </button>
@@ -131,6 +132,7 @@
                             <td class="px-5 py-3 whitespace-nowrap">
                                 <form method="POST" action="{{ route('tickets.checkin', $r) }}">
                                     @csrf
+                                    <input type="hidden" name="hadir" value="{{ $r->checked_in_at ? 0 : 1 }}">
                                     @if($r->checked_in_at)
                                         <button class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-semibold bg-green-100 text-green-700 hover:bg-green-200" title="Klik untuk membatalkan">
                                             <i class="fas fa-check"></i> Hadir {{ $r->checked_in_at->timezone(config('app.timezone'))->format('H.i') }}

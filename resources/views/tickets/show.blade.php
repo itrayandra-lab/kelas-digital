@@ -91,6 +91,7 @@
             </p>
             <form method="POST" action="{{ route('tickets.checkin', $registration) }}">
                 @csrf
+                <input type="hidden" name="hadir" value="{{ $registration->checked_in_at ? 0 : 1 }}">
                 @if($registration->checked_in_at)
                     <button class="evf-btn undo">Batalkan tanda hadir</button>
                 @else

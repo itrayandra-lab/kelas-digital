@@ -33,7 +33,9 @@ class TicketController extends Controller
 
     public function checkIn(Request $request, EventRegistration $registration)
     {
-        $registration->update(['checked_in_at' => $registration->checked_in_at ? null : now()]);
+        // The button says which state it wants, so a double tap can't undo the check-in it just made.
+        $present = $request->boolean('hadir', ! $registration->checked_in_at);
+        $registration->update(['checked_in_at' => $present ? ($registration->checked_in_at ?? now()) : null]);
 
         return back()->with('checkin', $registration->checked_in_at ? 'hadir' : 'batal');
     }
