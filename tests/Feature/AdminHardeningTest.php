@@ -48,5 +48,10 @@ class AdminHardeningTest extends TestCase
         // A pakar needs at least one school, a mentor a pakar to work under.
         $this->put(route('admin.users.update', $student), $form($student, 'pakar'))->assertSessionHasErrors('schools');
         $this->put(route('admin.users.update', $student), $form($student, 'mentor'))->assertSessionHasErrors('supervisor_id');
+
+        // The Mentor tab lists only mentors and its add button opens the form with the mentor role chosen.
+        $mentor = User::factory()->create(['name' => 'Mentor Satu', 'username' => 'mentor1'])->assignRole('mentor');
+        $this->get(route('admin.users.index', ['role' => 'pakar,mentor']))->assertOk()->assertSee($mentor->name)->assertDontSee('murid')->assertSee('Pakar &amp; Mentor', false);
+        $this->get(route('admin.users.create', ['role' => 'mentor']))->assertOk()->assertSee('<option value="mentor" selected', false);
     }
 }

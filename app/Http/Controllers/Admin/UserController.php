@@ -35,7 +35,11 @@ class UserController extends Controller
             });
         }
 
-        $users = $query->latest()->paginate(20);
+        // ?role=mentor or ?role=pakar,mentor lists only those accounts.
+        $roles = array_intersect(explode(',', (string) $request->role), self::ASSIGNABLE_ROLES);
+        $query->when($roles, fn ($q) => $q->role($roles));
+
+        $users = $query->with('supervisor:id,name', 'schools:id,name')->latest()->paginate(20)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }

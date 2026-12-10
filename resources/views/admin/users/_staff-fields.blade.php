@@ -1,7 +1,7 @@
 {{-- Extra fields under the role select: the schools a pakar looks after, or the pakar a mentor works under.
      Expects $schools (top course categories), $pakars and optionally $user. --}}
 @php
-    $currentRole = old('role', isset($user) ? $user->roles->first()?->name : null);
+    $currentRole = old('role', isset($user) ? $user->roles->first()?->name : request('role'));
     $checkedSchools = array_map('strval', old('schools', isset($user) ? $user->schools->pluck('id')->all() : []));
 @endphp
 <div class="md:col-span-2" x-data="{ role: @js($currentRole) }"

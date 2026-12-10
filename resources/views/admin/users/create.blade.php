@@ -84,9 +84,9 @@
                         <label for="role" class="block text-sm font-medium text-gray-700 mb-2">Role</label>
                         <select name="role" id="role" required
                             class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
-                            <option value="" disabled {{ old('role') ? '' : 'selected' }}>-- Select Role --</option>
+                            <option value="" disabled {{ old('role', request('role')) ? '' : 'selected' }}>-- Select Role --</option>
                             @foreach ($roles as $role)
-                                <option value="{{ $role->name }}" {{ old('role') == $role->name ? 'selected' : '' }}>
+                                <option value="{{ $role->name }}" {{ old('role', request('role')) == $role->name ? 'selected' : '' }}>
                                     {{ ucfirst(str_replace('-', ' ', $role->name)) }}
                                 </option>
                             @endforeach

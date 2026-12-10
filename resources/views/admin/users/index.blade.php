@@ -16,19 +16,28 @@
                 <i class="fas fa-search mr-2"></i>
                 Search
             </button>
+            @if(request('role'))<input type="hidden" name="role" value="{{ request('role') }}">@endif
             @if(request('search'))
-                <a href="{{ route('admin.users.index') }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
+                <a href="{{ route('admin.users.index', ['role' => request('role')]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                     <i class="fas fa-times mr-2"></i>
                     Clear
                 </a>
             @endif
         </form>
     </div>
-    <a href="{{ route('admin.users.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
+    <a href="{{ route('admin.users.create', ['role' => request('role')]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
-        Add New User
+        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'event-staff' => 'Tambah Petugas Event'][request('role')] ?? 'Add New User' }}
     </a>
 </div>
+
+{{-- Role tabs: a mentor is added from the Mentor tab, so the role and its pakar fields are already open. --}}
+<nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter role">
+    @foreach (['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'event-staff' => 'Petugas Event', 'content-manager' => 'Content Manager', 'admin' => 'Admin', 'student' => 'Siswa'] as $value => $label)
+        <a href="{{ route('admin.users.index', array_filter(['role' => $value])) }}"
+            class="px-3 py-1.5 rounded-full border {{ (string) request('role') === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
+    @endforeach
+</nav>
 
 @if(session('success'))
     <div class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">
@@ -81,6 +90,11 @@
                                         {{ ucfirst(str_replace('-', ' ', $role->name)) }}
                                     </span>
                                 @endforeach
+                                @if($user->supervisor)
+                                    <div class="mt-1 text-xs text-gray-500">Atasan: {{ $user->supervisor->name }}</div>
+                                @elseif($user->schools->isNotEmpty())
+                                    <div class="mt-1 text-xs text-gray-500">{{ $user->schools->pluck('name')->implode(', ') }}</div>
+                                @endif
                             @else
                                 <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
                                     No Role
