@@ -1,4 +1,4 @@
-{{-- One Learning Family card. Expects $family from config('homepage.families'). --}}
+{{-- One school card. Expects $family, a school from CourseCategory::families(). --}}
 @once
 @push('styles')
 <style>
@@ -19,7 +19,7 @@
 @endpush
 @endonce
 <article class="lf-card {{ $family['theme'] }} rv">
-    <img src="{{ asset('img/home/'.$family['image'].'.webp') }}" width="430" height="222" alt="" loading="lazy" decoding="async">
+    @if($family['image_url'])<img src="{{ $family['image_url'] }}" width="430" height="222" alt="" loading="lazy" decoding="async">@endif
     <div class="lf-card-body">
         <h3>{{ $family['name'] }}</h3>
         <p>{{ $family['description'] }}</p>

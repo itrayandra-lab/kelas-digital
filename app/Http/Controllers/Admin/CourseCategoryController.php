@@ -5,58 +5,87 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\CourseCategory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/** Schools (top categories) and their programs (sub categories). */
+/**
+ * Kelola Sekolah: schools (top categories) with their programs (sub categories). A school has its own page and may
+ * show on the homepage; a program groups the classes of a school.
+ */
 class CourseCategoryController extends Controller
 {
     public function index()
     {
-        $categories = CourseCategory::with('parent')->withCount('courses')
-            ->orderByRaw('COALESCE(parent_id, id), parent_id IS NOT NULL, name')->paginate(30);
+        // shortcut: every school and program on one page; fine for a few dozen schools, paginate schools past that.
+        $schools = CourseCategory::roots()->withCount('courses')
+            ->with(['children' => fn ($q) => $q->withCount('courses')])
+            ->orderBy('sort_order')->orderBy('name')->get();
 
-        return view('admin.course-categories.index', compact('categories'));
+        return view('admin.course-categories.index', compact('schools'));
     }
 
-    public function create()
+    /** ?school=ID adds a program to that school; without it a new school. */
+    public function create(Request $request)
     {
-        return view('admin.course-categories.create', ['schools' => CourseCategory::roots()->orderBy('name')->get()]);
+        $school = CourseCategory::roots()->find($request->query('school'));
+
+        return $school
+            ? view('admin.course-categories.program', ['program' => null, 'school' => $school, 'schools' => $this->schools()])
+            : view('admin.course-categories.school', ['school' => null]);
     }
 
     public function store(Request $request)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:course_categories,name',
-            'parent_id' => ['nullable', Rule::exists('course_categories', 'id')->whereNull('parent_id')],
-            'description' => 'nullable|string',
-        ]);
+        if ($request->filled('parent_id')) {
+            $program = CourseCategory::create($request->validate($this->programRules()));
 
-        CourseCategory::create($data);
+            return redirect()->route('admin.course-categories.index')->with('success', "Program {$program->name} ditambahkan ke {$program->parent->name}.");
+        }
 
-        return redirect()->route('admin.course-categories.index')->with('success', 'Course category created successfully.');
+        $data = $request->validate($this->schoolRules() + ['programs' => ['nullable', 'string', 'max:2000', function ($attribute, $value, $fail) {
+            $taken = CourseCategory::whereIn('name', $this->lines($value))->pluck('name');
+            if ($taken->isNotEmpty()) {
+                $fail('Nama program ini sudah dipakai: '.$taken->implode(', ').'. Pakai nama lain.');
+            }
+        }]]);
+        $school = DB::transaction(function () use ($request, $data) {
+            $school = CourseCategory::create($this->schoolData($request, $data));
+            $this->onlyOneFeatured($school);
+            foreach ($this->lines($data['programs'] ?? '') as $name) {
+                CourseCategory::create(['name' => $name, 'parent_id' => $school->id]);
+            }
+
+            return $school;
+        });
+
+        return redirect()->route('admin.course-categories.index')->with('success', "Sekolah {$school->name} ditambahkan.");
     }
 
     public function edit(CourseCategory $courseCategory)
     {
-        return view('admin.course-categories.edit', [
-            'category' => $courseCategory,
-            // A school that already has programs stays a school.
-            'schools' => $courseCategory->children()->exists() ? collect() : CourseCategory::roots()->whereKeyNot($courseCategory->id)->orderBy('name')->get(),
-        ]);
+        return $courseCategory->parent_id
+            ? view('admin.course-categories.program', ['program' => $courseCategory, 'school' => $courseCategory->parent, 'schools' => $this->schools()])
+            : view('admin.course-categories.school', ['school' => $courseCategory]);
     }
 
     public function update(Request $request, CourseCategory $courseCategory)
     {
-        $data = $request->validate([
-            'name' => 'required|string|max:255|unique:course_categories,name,'.$courseCategory->id,
-            'parent_id' => ['nullable', Rule::notIn([$courseCategory->id]), Rule::exists('course_categories', 'id')->whereNull('parent_id'),
-                Rule::prohibitedIf(fn () => $courseCategory->children()->exists())],
-            'description' => 'nullable|string',
-        ]);
+        if ($courseCategory->parent_id) {
+            $courseCategory->update($request->validate($this->programRules($courseCategory)));
 
-        $courseCategory->update($data);
+            return redirect()->route('admin.course-categories.index')->with('success', "Program {$courseCategory->name} disimpan.");
+        }
 
-        return redirect()->route('admin.course-categories.index')->with('success', 'Course category updated successfully.');
+        $data = $request->validate($this->schoolRules($courseCategory));
+        $old = $courseCategory->image;
+        $courseCategory->update($this->schoolData($request, $data));
+        if ($old !== $courseCategory->image) {
+            $this->deleteImage($old);
+        }
+        $this->onlyOneFeatured($courseCategory);
+
+        return redirect()->route('admin.course-categories.index')->with('success', "Sekolah {$courseCategory->name} disimpan.");
     }
 
     public function destroy(CourseCategory $courseCategory)
@@ -64,10 +93,70 @@ class CourseCategoryController extends Controller
         // Classes keep their category (the database refuses otherwise), and programs would turn into schools.
         $courseCategory->loadCount(['courses', 'children']);
         if ($courseCategory->courses_count || $courseCategory->children_count) {
-            return back()->with('error', "{$courseCategory->name} masih punya {$courseCategory->courses_count} kelas dan {$courseCategory->children_count} program. Pindahkan dulu ke kategori lain, baru hapus.");
+            return back()->with('error', "{$courseCategory->name} masih punya {$courseCategory->courses_count} kelas dan {$courseCategory->children_count} program. Pindahkan atau hapus dulu, baru hapus {$courseCategory->name}.");
         }
         $courseCategory->delete();
+        $this->deleteImage($courseCategory->image);
 
-        return redirect()->route('admin.course-categories.index')->with('success', 'Course category deleted successfully.');
+        return redirect()->route('admin.course-categories.index')->with('success', "{$courseCategory->name} dihapus.");
+    }
+
+    /** "Program awal" on the new-school form: one program name per line. */
+    private function lines(?string $text): array
+    {
+        return array_values(array_unique(array_filter(array_map('trim', preg_split('/\R/', (string) $text)))));
+    }
+
+    private function schools()
+    {
+        return CourseCategory::roots()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
+    }
+
+    private function programRules(?CourseCategory $program = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255', Rule::unique('course_categories', 'name')->ignore($program)],
+            'parent_id' => ['required', Rule::exists('course_categories', 'id')->whereNull('parent_id')],
+            'description' => 'nullable|string|max:1000',
+        ];
+    }
+
+    private function schoolRules(?CourseCategory $school = null): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255', Rule::unique('course_categories', 'name')->ignore($school)],
+            'description' => 'required|string|max:1000',
+            'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'theme' => ['required', Rule::in(array_keys(CourseCategory::THEMES))],
+            'sort_order' => 'nullable|integer|min:0|max:999',
+        ];
+    }
+
+    private function schoolData(Request $request, array $data): array
+    {
+        return [
+            'name' => $data['name'],
+            'description' => $data['description'],
+            'theme' => $data['theme'],
+            'sort_order' => $data['sort_order'] ?? 0,
+            'on_homepage' => $request->boolean('on_homepage'),
+            'featured' => $request->boolean('on_homepage') && $request->boolean('featured'),
+        ] + ($request->hasFile('image') ? ['image' => $request->file('image')->store('schools', 'public')] : []);
+    }
+
+    /** The homepage has room for one wide "flagship" card. */
+    private function onlyOneFeatured(CourseCategory $school): void
+    {
+        if ($school->featured) {
+            CourseCategory::roots()->whereKeyNot($school->id)->where('featured', true)->get()->each->update(['featured' => false]);
+        }
+    }
+
+    /** Only uploaded pictures are removed; the ones shipped in public/img stay. */
+    private function deleteImage(?string $path): void
+    {
+        if ($path && ! str_starts_with($path, 'img/')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 }

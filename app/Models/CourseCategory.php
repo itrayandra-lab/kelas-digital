@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class CourseCategory extends Model
@@ -16,7 +18,39 @@ class CourseCategory extends Model
         'name',
         'slug',
         'description',
+        'image',
+        'theme',
+        'on_homepage',
+        'featured',
+        'sort_order',
     ];
+
+    protected $casts = ['on_homepage' => 'boolean', 'featured' => 'boolean'];
+
+    /** Colours a school card can have on the homepage (home/_family-card.blade.php). */
+    public const THEMES = ['navy' => 'Biru tua', 'blue' => 'Biru', 'teal' => 'Hijau toska', 'peach' => 'Peach'];
+
+    /** Every school in its homepage order. Cached: the homepage, school pages and RAYA read it on every visit. */
+    public static function families(): Collection
+    {
+        return Cache::rememberForever('school-families', fn () => static::roots()->orderBy('sort_order')->orderBy('name')->get());
+    }
+
+    /** The school's own page; read as $family['href'] by the homepage cards. */
+    public function getHrefAttribute(): string
+    {
+        return '/schools/'.$this->slug;
+    }
+
+    /** Uploaded pictures live on the public disk; the first four schools use pictures shipped in public/img/home. */
+    public function getImageUrlAttribute(): ?string
+    {
+        return match (true) {
+            ! $this->image => null,
+            str_starts_with($this->image, 'img/') => asset($this->image),
+            default => asset('storage/'.$this->image),
+        };
+    }
 
     public function parent()
     {
@@ -47,6 +81,8 @@ class CourseCategory extends Model
         static::creating(function ($category) {
             $category->slug = Str::slug($category->name);
         });
+        static::saved(fn () => Cache::forget('school-families'));
+        static::deleted(fn () => Cache::forget('school-families'));
     }
 
     public function courses()

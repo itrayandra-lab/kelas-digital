@@ -112,8 +112,8 @@ class KnowledgeBase
     private function programChunks(): array
     {
         $out = [];
-        foreach (collect(config('homepage.families'))->where('active', true) as $f) {
-            $out[] = ['title' => $f['name'], 'url' => $f['href'], 'text' => "[Learning Family: {$f['name']}]\n{$f['description']}\nHalaman kelasnya: {$f['href']}"];
+        foreach (\App\Models\CourseCategory::families() as $f) {
+            $out[] = ['title' => $f['name'], 'url' => $f['href'], 'text' => "[Sekolah: {$f['name']}]\n{$f['description']}\nHalaman kelasnya: {$f['href']}"];
         }
         $out[] = [
             'title' => 'Para pakar RayAcademy', 'url' => '/#instruktur',

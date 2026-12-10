@@ -1,0 +1,69 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\CourseCategory;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class ManageSchoolsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_adds_a_school_with_programs_and_it_shows_on_the_site(): void
+    {
+        Storage::fake('public');
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin1'])->assignRole('admin'));
+
+        // The four schools keep what the homepage showed before they moved into the database.
+        $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['Flagship Learning Family', 'Sekolah Kosmetik Indonesia', 'amAIzing Class', 'doBetter Class', 'LevelUp Class'])
+            ->assertSee(asset('img/home/family-ski.webp'));
+        $this->get(route('admin.course-categories.index'))->assertOk()->assertSee('Kelola Sekolah')->assertSee('Skin Science');
+
+        // An initial program whose name another school already uses is refused with a message.
+        $form = ['name' => 'Sekolah Kuliner', 'description' => 'Belajar memasak dan bisnis kuliner.', 'theme' => 'teal', 'sort_order' => 5,
+            'on_homepage' => '1', 'featured' => '1', 'image' => UploadedFile::fake()->image('sampul.jpg', 1290, 450)];
+        $this->post(route('admin.course-categories.store'), $form + ['programs' => "Pastry\nSkin Science"])->assertSessionHasErrors('programs');
+
+        $this->post(route('admin.course-categories.store'), $form + ['programs' => "Pastry\n\nBisnis Kuliner\nPastry"])->assertSessionHasNoErrors();
+        $school = CourseCategory::where('name', 'Sekolah Kuliner')->firstOrFail();
+        $this->assertSame(['Bisnis Kuliner', 'Pastry'], $school->children->pluck('name')->all());
+        Storage::disk('public')->assertExists($school->image);
+
+        // One flagship only: the new one takes over from Sekolah Kosmetik Indonesia.
+        $this->assertFalse(CourseCategory::where('slug', 'sekolah-kosmetik-indonesia')->value('featured'));
+        $this->get(route('home'))->assertSeeInOrder(['Flagship Learning Family', 'Sekolah Kuliner'])->assertSee(asset('storage/'.$school->image));
+        $this->get(route('school.show', $school->slug))->assertOk()->assertSee('Belajar memasak dan bisnis kuliner.')->assertSee('Pastry');
+
+        // A program added from the school's box, then given a description.
+        $this->post(route('admin.course-categories.store'), ['name' => 'Kopi', 'parent_id' => $school->id])->assertSessionHasNoErrors();
+        $kopi = CourseCategory::where('name', 'Kopi')->firstOrFail();
+        $this->assertSame($school->id, $kopi->parent_id);
+        $this->put(route('admin.course-categories.update', $kopi), ['name' => 'Kopi', 'parent_id' => $school->id, 'description' => 'Seduh kopi.'])->assertSessionHasNoErrors();
+        $this->get(route('school.show', $school->slug))->assertSee('Seduh kopi.');
+
+        // Off the homepage, a new picture replaces the old file, and the school page still opens.
+        $old = $school->image;
+        $this->put(route('admin.course-categories.update', $school), ['name' => 'Sekolah Kuliner', 'description' => 'Baru.', 'theme' => 'navy',
+            'image' => UploadedFile::fake()->image('baru.png')])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing($old);
+        $this->assertFalse($school->fresh()->featured);
+        $this->get(route('home'))->assertDontSee('Sekolah Kuliner');
+        $this->get(route('school.show', $school->slug))->assertOk()->assertSee('Baru.');
+
+        // A school is deleted only when it has no programs left.
+        $this->delete(route('admin.course-categories.destroy', $school))->assertSessionHas('error');
+        $school->children()->get()->each->delete();
+        $latest = $school->fresh()->image;
+        Storage::disk('public')->assertExists($latest);
+        $this->delete(route('admin.course-categories.destroy', $school))->assertSessionHas('success');
+        Storage::disk('public')->assertMissing($latest);
+        $this->get(route('school.show', 'sekolah-kuliner'))->assertNotFound();
+    }
+}

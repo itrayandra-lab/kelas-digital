@@ -1,5 +1,5 @@
-{{-- Explore Our Learning Families. Families come from config/homepage.php: the featured one gets the wide card,
-     every other active family gets a card in the grid below, however many there are. --}}
+{{-- Explore Our Learning Families: the schools ticked "Tampilkan di homepage" in Kelola Sekolah. The school marked
+     "sekolah utama" gets the wide card, the others a card in the grid below. --}}
 @php $shownFamilies = $otherFamilies->take(6); @endphp
 @push('styles')
 <style>
@@ -41,7 +41,7 @@
                     <p>{{ $flagship['description'] }}</p>
                     <a href="{{ url($flagship['href']) }}" class="hb hb-outline">Jelajahi {{ $flagship['name'] }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
                 </div>
-                <div class="lf-flag-photo"><img src="{{ asset('img/home/'.$flagship['image'].'.webp') }}" width="830" height="290" alt="" loading="lazy" decoding="async"></div>
+                @if($flagship['image_url'])<div class="lf-flag-photo"><img src="{{ $flagship['image_url'] }}" width="830" height="290" alt="" loading="lazy" decoding="async"></div>@endif
             </article>
         @endif
 

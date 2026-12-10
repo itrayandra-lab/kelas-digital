@@ -44,9 +44,23 @@ class SchoolPageTest extends TestCase
         $this->get('/schools/tidak-ada')->assertNotFound();
     }
 
-    public function test_school_without_classes_shows_coming_soon(): void
+    public function test_school_page_shows_its_programs_and_each_opens_its_classes(): void
     {
-        $this->get(route('school.show', 'sekolah-kosmetik-indonesia'))->assertOk()->assertSee('sedang disiapkan');
+        // Sekolah Kosmetik Indonesia gets its six domains as programs from the migration, none with classes yet.
+        $this->get(route('school.show', 'sekolah-kosmetik-indonesia'))->assertOk()
+            ->assertSeeInOrder(['Cosmetic Science &amp; Formulation', 'Kelas segera hadir', 'Skin Science'], false)
+            ->assertDontSee('Lihat semua');
+
+        $skin = CourseCategory::where('name', 'Skin Science')->firstOrFail();
+        $this->course($skin, Expert::firstOrFail());
+        $this->get(route('school.show', 'sekolah-kosmetik-indonesia'))
+            ->assertSee('href="'.route('course.index', ['category' => $skin->slug]).'"', false)
+            ->assertSee('1 kelas')->assertSee('Lihat semua 1 kelas');
+        $this->get(route('course.index', ['category' => $skin->slug]))->assertOk()->assertSee('Marketing Strategy in the AI Era');
+
+        // A school with neither programs nor classes still says so.
+        $empty = CourseCategory::create(['name' => 'Sekolah Kosong', 'description' => 'Belum ada isinya.']);
+        $this->get(route('school.show', $empty->slug))->assertOk()->assertSee('sedang disiapkan');
     }
 
     public function test_pakar_and_authors_are_accounts_whose_name_follows_everywhere(): void

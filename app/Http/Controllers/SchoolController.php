@@ -2,44 +2,32 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Expert;
 use Illuminate\Support\Collection;
 
-/** Learning Family ("school") pages and the experts page. Schools live in config/homepage.php, experts in the database. */
+/** School pages and the experts page. Schools are the top course categories, managed in Admin > Kelola Sekolah. */
 class SchoolController extends Controller
 {
-    private const CLASSES_PER_PROGRAM = 6;
-
     public function show(string $slug)
     {
-        $schools = $this->schools();
+        $schools = CourseCategory::families();
         $school = $schools->firstWhere('slug', $slug) ?? abort(404);
 
-        // One block per program (sub category) of the school with its newest classes; classes filed under the school
-        // itself come first. The rest of a program is one click away in the catalog.
-        $root = CourseCategory::roots()->where('slug', $slug)->first();
-        $programs = $root
-            ? CourseCategory::whereKey($root->id)->orWhere('parent_id', $root->id)
-                ->withCount('courses')
-                ->with(['courses' => fn ($q) => $q->with('category')->withCount('lessons')->latest()->limit(self::CLASSES_PER_PROGRAM)])
-                ->get()
-                ->sortBy(fn ($cat) => $cat->id === $root->id ? '' : $cat->name)
-                ->filter(fn ($cat) => $cat->courses_count > 0)
-                ->values()
-            : collect();
-
+        // The school's programs as cards; each opens the catalog with every class of that program.
         return view('schools.show', [
             'school' => $school,
-            'programs' => $programs,
+            'programs' => $school->children()->withCount('courses')->get(),
+            'classCount' => Course::whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id]))->count(),
             'experts' => $this->expertList()->filter(fn (Expert $e) => $e->schools->contains('slug', $slug))->values(),
-            'otherSchools' => $schools->where('slug', '!=', $slug)->values(),
+            'otherSchools' => $schools->where('on_homepage', true)->where('slug', '!=', $slug)->values(),
         ]);
     }
 
     public function experts()
     {
-        $schools = $this->schools();
+        $schools = CourseCategory::families();
         $experts = $this->expertList();
 
         return view('schools.experts', [
@@ -49,11 +37,6 @@ class SchoolController extends Controller
             ])->filter(fn ($g) => $g['experts']->isNotEmpty())->values(),
             'total' => $experts->filter(fn (Expert $e) => $e->schools->isNotEmpty())->count(),
         ]);
-    }
-
-    private function schools(): Collection
-    {
-        return collect(config('homepage.families'))->where('active', true)->sortBy('order')->values();
     }
 
     private function expertList(): Collection

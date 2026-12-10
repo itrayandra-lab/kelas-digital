@@ -12,12 +12,18 @@
 .sc-title.keep-case{text-transform:none;}
 .sc-link{font-size:.9rem;font-weight:700;color:#0b2a63;text-decoration:none;white-space:nowrap;}
 .sc-link:hover{color:#1f6fd1;}
-.sc-program + .sc-program{margin-top:2.25rem;}
-.sc-program h3{display:flex;align-items:center;gap:.6rem;font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:700;color:#0b1f4d;margin:0 0 .9rem;}
-.sc-program h3 i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#e6effb;color:#1f6fd1;font-size:.85rem;}
-.sc-more{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;margin-top:.75rem;font-weight:700;font-size:.9rem;color:#1f6fd1;text-decoration:none;}
-.sc-more:hover{text-decoration:underline;}
-.sc-program h3 small{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;color:#5b6b8a;}
+.sc-progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.25rem;}
+.sc-prog{display:flex;flex-direction:column;gap:.6rem;padding:1.4rem;background:#fff;border:1px solid #dbe6f5;border-radius:20px;color:inherit;text-decoration:none;
+    transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;}
+a.sc-prog:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(31,77,140,.12);border-color:#b9d0ef;}
+a.sc-prog:focus-visible{outline:3px solid #1f6fd1;outline-offset:3px;}
+.sc-prog > i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#e6effb;color:#1f6fd1;}
+.sc-prog h3{font-family:'Sora',sans-serif;font-size:1.08rem;font-weight:700;line-height:1.3;color:#0b1f4d;margin:0;}
+.sc-prog p{font-size:.92rem;line-height:1.5;color:#33415c;margin:0;flex:1;}
+.sc-prog-meta{display:flex;align-items:center;gap:.4rem;margin-top:auto;font-size:.88rem;font-weight:700;color:#1f6fd1;}
+.sc-prog.is-soon{background:#f8fafd;border-style:dashed;}
+.sc-prog.is-soon .sc-prog-meta{color:#5b6b8a;}
+@media (prefers-reduced-motion:reduce){ .sc-prog{transition:none;} a.sc-prog:hover{transform:none;} }
 .sc-empty{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;padding:1.5rem;background:#fff;border:1px dashed #c9d9f0;border-radius:20px;}
 .sc-empty i{font-size:1.6rem;color:#1f6fd1;}
 .sc-empty div{flex:1;min-width:220px;}

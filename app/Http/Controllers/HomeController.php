@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Article;
 use App\Models\ArticleCategory;
 use App\Models\Course;
+use App\Models\CourseCategory;
 use App\Models\Event;
 use App\Models\Expert;
 use App\Models\Setting;
@@ -14,7 +15,8 @@ class HomeController extends Controller
 {
     public function index()
     {
-        $families = collect(config('homepage.families'))->where('active', true)->sortBy('order')->values();
+        $schools = CourseCategory::families();
+        $families = $schools->where('on_homepage', true)->values();
         $flagship = $families->firstWhere('featured', true);
         $otherFamilies = $families->reject(fn ($family) => $family === $flagship)->values();
 
@@ -24,8 +26,8 @@ class HomeController extends Controller
             Course::with('category.parent')->whereKeyNot($nextClasses->modelKeys())->latest()->limit(4 - $nextClasses->count())->get()
         );
         // Each class is labelled with its school (the top category), or its own category when it has no school.
-        $nextClasses->each(function (Course $course) use ($families) {
-            $family = $families->firstWhere('slug', $course->category?->parent?->slug ?? $course->category?->slug);
+        $nextClasses->each(function (Course $course) use ($schools) {
+            $family = $schools->firstWhere('slug', $course->category?->parent?->slug ?? $course->category?->slug);
             $course->family_name = $family['name'] ?? $course->category?->name;
             $course->family_theme = $family['theme'] ?? 'navy';
         });

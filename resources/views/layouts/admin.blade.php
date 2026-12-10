@@ -97,8 +97,8 @@
                         @can('view course categories')
                         <a href="{{ route('admin.course-categories.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-sitemap mr-3 text-base"></i>
-                            Kategori Kelas
+                            <i class="fas fa-school mr-3 text-base"></i>
+                            Kelola Sekolah
                         </a>
                         @endcan
                     </div>

@@ -114,7 +114,7 @@ class GenerateDocsPdf extends Command
                 'items' => [[
                     'name' => 'CRUD Kategori Kursus',
                     'desc' => 'Mengelola kategori untuk mengelompokkan kursus. Menampilkan daftar kategori dengan jumlah kursus di masing-masing kategori.',
-                    'howto' => 'Buka menu Kelas > Kategori Kelas. Klik Tambah untuk membuat kategori baru, atau klik Edit untuk mengubah kategori yang ada.',
+                    'howto' => 'Buka menu Kelas > Kelola Sekolah. Klik Tambah Sekolah untuk membuat sekolah baru, atau isi kolom Tambah program di kotak sekolahnya untuk menambah program.',
                     'fields' => [
                         ['label' => 'Nama Kategori', 'type' => 'text', 'required' => true, 'max' => 255, 'desc' => 'Nama kategori (harus unik)'],
                         ['label' => 'Deskripsi', 'type' => 'textarea', 'required' => false, 'desc' => 'Penjelasan singkat tentang kategori'],

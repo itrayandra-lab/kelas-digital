@@ -9,13 +9,13 @@
 
 @section('content')
 
-<x-page-hero pill="RayAcademy School" keep-case :image="asset('img/home/'.$school['image'].'.webp')">
+<x-page-hero pill="RayAcademy School" keep-case :image="$school['image_url']">
     <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('home') }}#learning-families">Bidang Belajar</a> › {{ $school['name'] }}</x-slot:crumbs>
     <x-slot:title>{{ $school['name'] }}</x-slot:title>
     {{ $school['description'] }}
     <x-slot:after>
         <div class="sc-actions">
-            <a href="#kelas" class="hb hb-navy">Lihat Kelas <i class="fas fa-arrow-down" aria-hidden="true"></i></a>
+            <a href="#kelas" class="hb hb-navy">Lihat Program <i class="fas fa-arrow-down" aria-hidden="true"></i></a>
             <a href="#tanya-raya" class="hb hb-outline">Tanya RAYA <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </x-slot:after>
@@ -25,24 +25,36 @@
     <div class="sc-wrap">
         <div class="sc-head">
             <div>
-                <p class="sc-eyebrow">Programs &amp; classes</p>
-                <h2 class="sc-title keep-case">Kelas di <span>{{ $school['name'] }}</span></h2>
+                <p class="sc-eyebrow">Programs</p>
+                <h2 class="sc-title keep-case">Program di <span>{{ $school['name'] }}</span></h2>
             </div>
+            @if($classCount)
+                <a href="{{ route('course.index', ['category' => $school['slug']]) }}" class="sc-link">Lihat semua {{ $classCount }} kelas <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            @endif
         </div>
 
-        @forelse($programs as $program)
-            <div class="sc-program">
-                <h3><i class="fas {{ $program->icon ?: 'fa-book-open' }}" aria-hidden="true"></i> {{ $program->name }} <small>{{ $program->courses_count }} kelas</small></h3>
-                <div class="cc-grid">
-                    @foreach($program->courses as $course)
-                        @include('course._card')
-                    @endforeach
-                </div>
-                @if($program->courses_count > $program->courses->count())
-                    <a href="{{ route('course.index', ['category' => $program->slug]) }}" class="sc-more">Lihat semua {{ $program->courses_count }} kelas {{ $program->name }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-                @endif
+        @if($programs->isNotEmpty())
+            <div class="sc-progs">
+                @foreach($programs as $program)
+                    @if($program->courses_count)
+                        <a href="{{ route('course.index', ['category' => $program->slug]) }}" class="sc-prog">
+                    @else
+                        <div class="sc-prog is-soon">
+                    @endif
+                        <i class="fas {{ $program->icon }}" aria-hidden="true"></i>
+                        <h3>{{ $program->name }}</h3>
+                        @if($program->description)<p>{{ $program->description }}</p>@endif
+                        <span class="sc-prog-meta">
+                            @if($program->courses_count)
+                                {{ $program->courses_count }} kelas <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            @else
+                                Kelas segera hadir
+                            @endif
+                        </span>
+                    @if($program->courses_count)</a>@else</div>@endif
+                @endforeach
             </div>
-        @empty
+        @elseif(! $classCount)
             <div class="sc-empty">
                 <i class="fas fa-flask" aria-hidden="true"></i>
                 <div>
@@ -54,7 +66,7 @@
                     <a href="#tanya-raya" class="hb hb-outline">Tanya RAYA</a>
                 </div>
             </div>
-        @endforelse
+        @endif
     </div>
 </section>
 
