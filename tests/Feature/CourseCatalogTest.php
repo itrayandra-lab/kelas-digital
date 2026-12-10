@@ -25,16 +25,30 @@ class CourseCatalogTest extends TestCase
 
     public function test_catalog_filters_by_category_search_type_and_level(): void
     {
-        $marketing = CourseCategory::create(['name' => 'Digital Marketing', 'description' => '-']);
-        $tech = CourseCategory::create(['name' => 'Technology', 'description' => '-']);
+        $dobetter = CourseCategory::create(['name' => 'Sekolah Pemasaran', 'description' => '-']);
+        $levelup = CourseCategory::create(['name' => 'Sekolah Teknologi', 'description' => '-']);
+        $marketing = CourseCategory::create(['name' => 'Digital Marketing', 'description' => '-', 'parent_id' => $dobetter->id]);
+        $branding = CourseCategory::create(['name' => 'Personal Branding', 'description' => '-', 'parent_id' => $dobetter->id]);
+        $tech = CourseCategory::create(['name' => 'Technology', 'description' => '-', 'parent_id' => $levelup->id]);
         $this->course($marketing, 'Iklan Instagram', 'paid');
         $this->course($marketing, 'SEO Dasar', 'free', 'Intermediate');
+        $this->course($branding, 'Personal Brand 101', 'paid');
         $this->course($tech, 'Belajar Laravel', 'paid');
+        $programLink = fn (string $slug) => 'href="'.route('course.index', ['category' => $slug]).'"';
 
-        // The catalog opens on its categories; classes show once one is picked.
-        $this->get(route('course.index'))->assertOk()->assertSee('Pilih bidang belajar')
-            ->assertSee(route('course.index', ['category' => 'digital-marketing']), false)->assertSeeText('2 kelas · 1 bisa dicoba gratis')
-            ->assertDontSee('Iklan Instagram');
+        // The catalog opens on its schools, each counting the classes of all its programs; classes show once one is picked.
+        $this->get(route('course.index'))->assertOk()->assertSee('Pilih sekolah')
+            ->assertSee($programLink('sekolah-pemasaran'), false)->assertSeeText('3 kelas · 1 bisa dicoba gratis')
+            ->assertSeeText('2 program: Digital Marketing, Personal Branding')
+            ->assertDontSee($programLink('digital-marketing'), false)->assertDontSee('Iklan Instagram');
+        // A school shows its own programs to pick from, not those of other schools.
+        $this->get(route('course.index', ['category' => 'sekolah-pemasaran']))->assertOk()
+            ->assertSee('Iklan Instagram')->assertSee('Personal Brand 101')->assertDontSee('Belajar Laravel')
+            ->assertSee($programLink('digital-marketing'), false)->assertSee($programLink('personal-branding'), false)
+            ->assertDontSee($programLink('technology'), false);
+        $this->get(route('course.index', ['category' => 'digital-marketing']))
+            ->assertOk()->assertSeeText('Belajar Digital Marketing')->assertSee('Iklan Instagram')->assertDontSee('Personal Brand 101')
+            ->assertSeeInOrder(['Kelas', 'Sekolah Pemasaran', 'Digital Marketing']);
         $this->get(route('course.index', ['all' => 1]))->assertSee('Iklan Instagram')->assertSee('Belajar Laravel');
         $this->get(route('course.index', ['category' => 'digital-marketing']))
             ->assertOk()->assertSeeText('Belajar Digital Marketing')->assertSee('Iklan Instagram')->assertDontSee('Belajar Laravel');
@@ -43,7 +57,7 @@ class CourseCatalogTest extends TestCase
         $this->get(route('course.index', ['level' => 'Intermediate']))->assertSee('SEO Dasar')->assertDontSee('Belajar Laravel');
         $this->get(route('course.index', ['q' => 'tidak-ada']))->assertSee('Kelas yang kamu cari belum ada');
         // Array values are ignored instead of crashing the page (the header search box reads q on every page).
-        $this->get('/courses?category[]=x&type[]=free&q[]=y')->assertOk()->assertSee('Pilih bidang belajar');
+        $this->get('/courses?category[]=x&type[]=free&q[]=y')->assertOk()->assertSee('Pilih sekolah');
         $this->get('/?q[]=y')->assertOk();
     }
 

@@ -47,21 +47,27 @@ class CourseController extends Controller
 
         $courses = $query->paginate(12)->withQueryString();
 
-        $courseCategories = CourseCategory::whereHas('courses')
-            ->withCount(['courses', 'courses as free_courses_count' => fn ($q) => $q->where(fn ($w) => $w->where('course_type', 'free')->orWhereHas('freeSections'))])
+        // Schools first, their programs only once a school is picked, so the list stays short as programs grow.
+        // The category table is small (a few dozen rows), so it is read whole and grouped here.
+        $categories = CourseCategory::withCount(['courses', 'courses as free_courses_count' => fn ($q) => $q->where(fn ($w) => $w->where('course_type', 'free')->orWhereHas('freeSections'))])
             ->orderBy('name')
             ->get();
+        $schools = $categories->whereNull('parent_id')->each(function (CourseCategory $school) use ($categories) {
+            $programs = $categories->where('parent_id', $school->id);
+            $school->setRelation('programs', $programs->where('courses_count', '>', 0)->values());
+            $school->total_count = $school->courses_count + $programs->sum('courses_count');
+            $school->total_free = $school->free_courses_count + $programs->sum('free_courses_count');
+        })->where('total_count', '>', 0)->values();
 
-        $activeCategory = $categorySlug
-            ? ($courseCategories->firstWhere('slug', $categorySlug) ?? CourseCategory::where('slug', $categorySlug)->first())
-            : null;
+        $activeCategory = $categorySlug ? $categories->firstWhere('slug', $categorySlug) : null;
+        $activeSchool = $activeCategory?->parent_id ? $schools->firstWhere('id', $activeCategory->parent_id) : $activeCategory;
 
-        return view('course.index', compact('courses', 'courseCategories', 'activeCategory', 'categorySlug', 'search', 'type', 'level', 'sort', 'filters'));
+        return view('course.index', compact('courses', 'schools', 'activeCategory', 'activeSchool', 'categorySlug', 'search', 'type', 'level', 'sort', 'filters'));
     }
 
     public function show($slug)
     {
-        $course = Course::with('sections.lessons')->where('slug', $slug)->firstOrFail();
+        $course = Course::with(['sections.lessons', 'category.parent'])->where('slug', $slug)->firstOrFail();
 
         $user = Auth::user();
 

@@ -16,6 +16,13 @@
 .ct-chip.on { background:#EEF4FF; color:#1f6fd1; font-weight:600; }
 .ct-chip.on i { color:#1f6fd1; }
 .ct-chip em { margin-left:auto; font-style:normal; font-size:.8rem; color:#6B7280; }
+.ct-programs { display:flex; flex-wrap:wrap; gap:.5rem; margin-bottom:1.25rem; }
+.ct-pill { display:inline-flex; align-items:center; gap:.4rem; min-height:40px; padding:.4rem .9rem; border:1px solid #d6e2f3; border-radius:999px; background:#fff; font-size:.85rem; font-weight:600; color:#374151; text-decoration:none; transition:background .15s, border-color .15s; }
+.ct-pill em { font-style:normal; font-weight:500; color:#6B7280; }
+.ct-pill:hover { border-color:#1f6fd1; color:#1f6fd1; }
+.ct-pill.on { background:#1f6fd1; border-color:#1f6fd1; color:#fff; }
+.ct-pill.on em { color:#dbe8fb; }
+.ct-pill:focus-visible { outline:3px solid rgba(31,111,209,.35); outline-offset:2px; }
 
 .ct-head { display:flex; align-items:center; justify-content:space-between; gap:.75rem; flex-wrap:wrap; margin-bottom:1rem; padding-bottom:.75rem; border-bottom:1px solid #F1F5F9; }
 .ct-head h2 { font-family:'Sora',sans-serif; font-size:.95rem; font-weight:700; color:#0b1f4d; }

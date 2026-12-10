@@ -66,6 +66,22 @@ class AdminHardeningTest extends TestCase
             ->assertSessionHasErrors('slug');
     }
 
+    public function test_admin_class_list_filters_by_school_and_shows_school_and_program(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin4'])->assignRole('admin'));
+        $schoolA = CourseCategory::create(['name' => 'Sekolah A']);
+        $schoolB = CourseCategory::create(['name' => 'Sekolah B']);
+        $program = CourseCategory::create(['name' => 'Program A1', 'parent_id' => $schoolA->id]);
+        $make = fn ($title, $cat) => Course::create(['title' => $title, 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'trailer_video_id' => '', 'course_category_id' => $cat->id]);
+        $make('Kelas Program A1', $program);
+        $make('Kelas Umum B', $schoolB);
+
+        $this->get(route('admin.courses.index', ['sekolah' => $schoolA->id]))->assertOk()
+            ->assertSeeInOrder(['Sekolah A', 'Program A1'])->assertSee('Kelas Program A1')->assertDontSee('Kelas Umum B');
+        $this->get(route('admin.courses.index', ['q' => 'Umum B']))->assertSee('Kelas Umum B')->assertDontSee('Kelas Program A1');
+    }
+
     public function test_a_faked_forwarded_ip_does_not_reset_the_login_limit(): void
     {
         // The test client is not a Cloudflare address, so X-Forwarded-For must be ignored.

@@ -27,6 +27,26 @@
         </div>
     @endif
 
+    @if($schools->count() > 1 || $search !== '' || $courses->total() > 10)
+        <form method="GET" action="{{ route('admin.courses.index') }}" class="flex flex-col sm:flex-row gap-2 mb-4" role="search">
+            @if($schools->count() > 1)
+                <label for="filter-school" class="sr-only">Sekolah</label>
+                <select id="filter-school" name="sekolah" onchange="this.form.submit()" class="min-h-[44px] px-3 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Semua sekolah</option>
+                    @foreach($schools as $s)
+                        <option value="{{ $s->id }}" @selected($school?->is($s))>{{ $s->name }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <label for="filter-q" class="sr-only">Cari judul kelas</label>
+            <input id="filter-q" type="search" name="q" value="{{ $search }}" placeholder="Cari judul kelas…" class="flex-1 min-h-[44px] px-3 border border-gray-300 rounded-lg text-sm">
+            <button type="submit" class="min-h-[44px] px-4 rounded-lg bg-gray-800 text-white text-sm font-semibold">Cari</button>
+            @if($school || $search !== '')
+                <a href="{{ route('admin.courses.index') }}" class="min-h-[44px] inline-flex items-center justify-center px-4 rounded-lg border border-gray-300 text-sm text-gray-700">Reset</a>
+            @endif
+        </form>
+    @endif
+
     <div class="bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
             <table class="min-w-full">
@@ -39,7 +59,7 @@
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Harga</th>
                         <th scope="col"
-                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Kategori</th>
+                            class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Sekolah / Program</th>
                         <th scope="col"
                             class="px-4 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Level</th>
                         <th scope="col"
@@ -59,7 +79,9 @@
                                 <div class="text-sm text-gray-700">{{ $course->price > 0 ? 'Rp '.number_format($course->price, 0, ',', '.') : 'Gratis' }}</div>
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
-                                <div class="text-sm text-gray-700">{{ $course->category?->name ?? '-' }}</div>
+                                @php $cat = $course->category; @endphp
+                                <div class="text-xs text-gray-500">{{ $cat?->parent?->name ?? $cat?->name ?? '-' }}</div>
+                                <div class="text-sm text-gray-700">{{ $cat ? ($cat->parent ? $cat->name : 'Umum') : '' }}</div>
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <span
@@ -116,7 +138,7 @@ KATour.page('admin-courses', [
   { element: '[data-tour="curriculum-btn"]', popover: { title: '2. Kurikulum & Tes', description: 'Setelah kelas dibuat, klik ini untuk menyusun modul, materi video/tulisan, dan soal pre-test & post-test.', side: 'left' } },
   { element: '[data-tour="learners-btn"]', popover: { title: 'Peserta kelas', description: 'Lihat siapa saja yang mendaftar, progres belajar masing-masing, nilai tes per modul, dan ekspor datanya ke CSV.', side: 'left' } },
   { element: '[data-tour="edit-course"]', popover: { title: 'Ubah detail kelas', description: 'Klik Edit kalau mau mengganti judul, harga, thumbnail, atau deskripsi.', side: 'left' } },
-  { popover: { title: 'Kategori kelas', description: 'Menu "Kategori Kelas" di samping dipakai untuk mengelompokkan kelas (mis. Personal Branding, Digital Marketing). Kategori muncul sebagai filter di halaman Kursus.' } }
+  { popover: { title: 'Kategori kelas', description: 'Menu "Kategori Kelas" di samping berisi sekolah dan program di bawahnya (mis. sekolah doBetter Class, program Digital Marketing). Di halaman Kelas, pengunjung memilih sekolah dulu, lalu programnya.' } }
 ]);
 </script>
 @endpush

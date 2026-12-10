@@ -27,12 +27,22 @@ class CourseController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // A mentor sees only their own classes, a pakar those of their schools; a mentor with none sees an empty list.
-        $courses = Course::manageableBy(auth()->user())->with('category.parent')->withCount('enrollments')->latest()->paginate(10);
+        $user = auth()->user();
+        $allowed = $user->courseCategoryIds();
+        $schools = CourseCategory::roots()->orderBy('name')->get(['id', 'name'])
+            ->when($allowed !== null, fn ($s) => $s->whereIn('id', $allowed)->values());
+        $school = $schools->firstWhere('id', (int) $request->query('sekolah'));
+        $search = trim((string) $request->query('q'));
 
-        return view('admin.courses.index', compact('courses'));
+        // A mentor sees only their own classes, a pakar those of their schools; a mentor with none sees an empty list.
+        $courses = Course::manageableBy($user)->with('category.parent')->withCount('enrollments')
+            ->when($school, fn ($q) => $q->whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id])))
+            ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
+            ->latest()->paginate(10)->withQueryString();
+
+        return view('admin.courses.index', compact('courses', 'schools', 'school', 'search'));
     }
 
     /**

@@ -32,12 +32,15 @@
 
         @forelse($programs as $program)
             <div class="sc-program">
-                <h3><i class="fas {{ $program->icon ?: 'fa-book-open' }}" aria-hidden="true"></i> {{ $program->name }} <small>{{ $program->courses->count() }} kelas</small></h3>
+                <h3><i class="fas {{ $program->icon ?: 'fa-book-open' }}" aria-hidden="true"></i> {{ $program->name }} <small>{{ $program->courses_count }} kelas</small></h3>
                 <div class="cc-grid">
                     @foreach($program->courses as $course)
                         @include('course._card')
                     @endforeach
                 </div>
+                @if($program->courses_count > $program->courses->count())
+                    <a href="{{ route('course.index', ['category' => $program->slug]) }}" class="sc-more">Lihat semua {{ $program->courses_count }} kelas {{ $program->name }} <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+                @endif
             </div>
         @empty
             <div class="sc-empty">

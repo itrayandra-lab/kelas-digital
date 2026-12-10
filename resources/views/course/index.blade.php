@@ -15,16 +15,16 @@
 @endphp
 
 <x-page-hero pill="{{ $activeCategory ? 'Katalog Kelas' : 'Curated Learning Experiences' }}">
-    <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('course.index') }}">Kelas</a>@if($activeCategory) › {{ $activeCategory->name }}@endif</x-slot:crumbs>
+    <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('course.index') }}">Kelas</a>@if($activeSchool) › @if($activeSchool->isNot($activeCategory))<a href="{{ route('course.index', ['category' => $activeSchool->slug]) }}">{{ $activeSchool->name }}</a> › {{ $activeCategory->name }}@else{{ $activeSchool->name }}@endif @endif</x-slot:crumbs>
     @if($activeCategory)
         <x-slot:title>Belajar <span>{{ $activeCategory->name }}</span></x-slot:title>
-        {{ $activeCategory->description && $activeCategory->description !== $activeCategory->name ? $activeCategory->description : $activeCategory->courses_count.' kelas di bidang '.$activeCategory->name.', dari dasar sampai siap praktik.' }}
+        {{ $activeCategory->description && $activeCategory->description !== $activeCategory->name ? $activeCategory->description : $courses->total().' kelas di '.$activeCategory->name.', dari dasar sampai siap praktik.' }}
     @elseif($search !== '')
         <x-slot:title>Kelas untuk <span>"{{ $search }}"</span></x-slot:title>
         Ditemukan {{ $courses->total() }} kelas.
     @else
         <x-slot:title>Discover your <span>next class.</span></x-slot:title>
-        Pilih bidang yang ingin kamu kuasai. Setiap kelas berisi video, bacaan, serta pre-test dan post-test di tiap modul.
+        Pilih sekolah, lalu programnya. Setiap kelas berisi video, bacaan, serta pre-test dan post-test di tiap modul.
     @endif
     <x-slot:after>
         <form action="{{ route('course.index') }}" method="GET" class="ph-search" role="search">
@@ -43,18 +43,21 @@
 <section class="ct-body">
     <div class="ct-wrap">
         <div class="ct-head">
-            <h2>Pilih bidang belajar</h2>
+            <h2>Pilih sekolah</h2>
             <a href="{{ route('course.index', ['all' => 1]) }}" class="cg-all">Lihat semua kelas <i class="fas fa-arrow-right"></i></a>
         </div>
         <div class="cg-grid">
-            @foreach($courseCategories as $cat)
-                <a href="{{ route('course.index', ['category' => $cat->slug]) }}" class="cg-card">
-                    <span class="cg-icon"><i class="fas {{ $cat->icon }}"></i></span>
-                    <span class="cg-name">{{ $cat->name }}</span>
-                    @if($cat->description && $cat->description !== $cat->name)<span class="cg-desc">{{ $cat->description }}</span>@endif
+            @foreach($schools as $school)
+                <a href="{{ route('course.index', ['category' => $school->slug]) }}" class="cg-card">
+                    <span class="cg-icon"><i class="fas {{ $school->icon }}" aria-hidden="true"></i></span>
+                    <span class="cg-name">{{ $school->name }}</span>
+                    @if($school->description && $school->description !== $school->name)<span class="cg-desc">{{ $school->description }}</span>@endif
+                    @if($school->programs->isNotEmpty())
+                        <span class="cg-desc">{{ $school->programs->count() }} program: {{ $school->programs->take(3)->pluck('name')->implode(', ') }}{{ $school->programs->count() > 3 ? ', dan lainnya' : '' }}</span>
+                    @endif
                     <span class="cg-meta">
-                        {{ $cat->courses_count }} kelas{{ $cat->free_courses_count ? ' · '.$cat->free_courses_count.' bisa dicoba gratis' : '' }}
-                        <i class="fas fa-arrow-right"></i>
+                        {{ $school->total_count }} kelas{{ $school->total_free ? ' · '.$school->total_free.' bisa dicoba gratis' : '' }}
+                        <i class="fas fa-arrow-right" aria-hidden="true"></i>
                     </span>
                 </a>
             @endforeach
@@ -66,11 +69,11 @@
     <div class="ct-wrap ct-layout">
         <aside class="ct-side" :class="showFilters && 'open'">
             <div class="ct-box">
-                <div class="ct-box-head">Kategori @if($filters)<a href="{{ route('course.index') }}">Reset</a>@endif</div>
+                <div class="ct-box-head">Sekolah @if($filters)<a href="{{ route('course.index') }}">Reset</a>@endif</div>
                 <div class="ct-box-body">
-                    <a href="{{ route('course.index') }}" class="ct-chip {{ $categorySlug ? '' : 'on' }}"><i class="fas fa-th-large"></i> Semua kategori <em>{{ $courseCategories->sum('courses_count') }}</em></a>
-                    @foreach($courseCategories as $cat)
-                        <a href="{{ $link('category', $cat->slug) }}" class="ct-chip {{ $categorySlug === $cat->slug ? 'on' : '' }}"><i class="fas {{ $cat->icon }}"></i> {{ $cat->name }} <em>{{ $cat->courses_count }}</em></a>
+                    <a href="{{ $link('category', null) }}" class="ct-chip {{ $activeSchool ? '' : 'on' }}"><i class="fas fa-th-large" aria-hidden="true"></i> Semua sekolah <em>{{ $schools->sum('total_count') }}</em></a>
+                    @foreach($schools as $school)
+                        <a href="{{ $link('category', $school->slug) }}" class="ct-chip {{ $activeSchool?->is($school) ? 'on' : '' }}"><i class="fas {{ $school->icon }}" aria-hidden="true"></i> {{ $school->name }} <em>{{ $school->total_count }}</em></a>
                     @endforeach
                 </div>
             </div>
@@ -111,6 +114,15 @@
                     </form>
                 </div>
             </div>
+
+            @if($activeSchool && $activeSchool->programs->isNotEmpty())
+                <nav class="ct-programs" aria-label="Program di {{ $activeSchool->name }}">
+                    <a href="{{ $link('category', $activeSchool->slug) }}" class="ct-pill {{ $activeSchool->is($activeCategory) ? 'on' : '' }}" @if($activeSchool->is($activeCategory)) aria-current="page" @endif>Semua program <em>{{ $activeSchool->total_count }}</em></a>
+                    @foreach($activeSchool->programs as $program)
+                        <a href="{{ $link('category', $program->slug) }}" class="ct-pill {{ $program->is($activeCategory) ? 'on' : '' }}" @if($program->is($activeCategory)) aria-current="page" @endif>{{ $program->name }} <em>{{ $program->courses_count }}</em></a>
+                    @endforeach
+                </nav>
+            @endif
 
             @if($search !== '' || isset($types[$type]) || isset($levels[$level]))
             <div class="ct-tags">

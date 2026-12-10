@@ -9,20 +9,23 @@ use Illuminate\Support\Collection;
 /** Learning Family ("school") pages and the experts page. Schools live in config/homepage.php, experts in the database. */
 class SchoolController extends Controller
 {
+    private const CLASSES_PER_PROGRAM = 6;
+
     public function show(string $slug)
     {
         $schools = $this->schools();
         $school = $schools->firstWhere('slug', $slug) ?? abort(404);
 
-        // One block per program (sub category) of the school, each with its classes; classes filed under the school
-        // itself come first.
+        // One block per program (sub category) of the school with its newest classes; classes filed under the school
+        // itself come first. The rest of a program is one click away in the catalog.
         $root = CourseCategory::roots()->where('slug', $slug)->first();
         $programs = $root
             ? CourseCategory::whereKey($root->id)->orWhere('parent_id', $root->id)
-                ->with(['courses' => fn ($q) => $q->with('category')->withCount('lessons')->latest()])
+                ->withCount('courses')
+                ->with(['courses' => fn ($q) => $q->with('category')->withCount('lessons')->latest()->limit(self::CLASSES_PER_PROGRAM)])
                 ->get()
                 ->sortBy(fn ($cat) => $cat->id === $root->id ? '' : $cat->name)
-                ->filter(fn ($cat) => $cat->courses->isNotEmpty())
+                ->filter(fn ($cat) => $cat->courses_count > 0)
                 ->values()
             : collect();
 

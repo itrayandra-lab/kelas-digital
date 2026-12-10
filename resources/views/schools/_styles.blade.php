@@ -15,6 +15,8 @@
 .sc-program + .sc-program{margin-top:2.25rem;}
 .sc-program h3{display:flex;align-items:center;gap:.6rem;font-family:'Sora',sans-serif;font-size:1.1rem;font-weight:700;color:#0b1f4d;margin:0 0 .9rem;}
 .sc-program h3 i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#e6effb;color:#1f6fd1;font-size:.85rem;}
+.sc-more{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;margin-top:.75rem;font-weight:700;font-size:.9rem;color:#1f6fd1;text-decoration:none;}
+.sc-more:hover{text-decoration:underline;}
 .sc-program h3 small{font-family:'DM Sans',sans-serif;font-size:.82rem;font-weight:600;color:#5b6b8a;}
 .sc-empty{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;padding:1.5rem;background:#fff;border:1px dashed #c9d9f0;border-radius:20px;}
 .sc-empty i{font-size:1.6rem;color:#1f6fd1;}

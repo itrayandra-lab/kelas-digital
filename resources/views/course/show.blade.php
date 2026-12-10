@@ -21,7 +21,10 @@
     'hasCourseInstance' => ['@type' => 'CourseInstance', 'courseMode' => 'Online', 'courseWorkload' => $totalMinutes ? 'PT'.$totalMinutes.'M' : null],
 ]), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
 </script>
-@include('partials.breadcrumb-schema', ['crumbs' => array_filter(['Beranda' => url('/'), 'Kursus' => route('course.index'), $course->category?->name => $course->category ? route('course.index', ['category' => $course->category->slug]) : null, $course->title => route('course.show', $course->slug)])])
+@php $crumbCats = $course->category ? array_filter([$course->category->parent, $course->category]) : []; @endphp
+@include('partials.breadcrumb-schema', ['crumbs' => ['Beranda' => url('/'), 'Kelas' => route('course.index')]
+    + collect($crumbCats)->mapWithKeys(fn ($c) => [$c->name => route('course.index', ['category' => $c->slug])])->all()
+    + [$course->title => route('course.show', $course->slug)]])
 @endpush
 
 @push('styles')
@@ -164,10 +167,10 @@
         <div class="cd-grid">
             <div class="cd-hero-inner">
                 <nav class="cd-crumb">
-                    <a href="{{ route('course.index') }}">Kursus</a>
-                    @if($course->category)
-                        <span>›</span><a href="{{ route('course.index', ['category' => $course->category->slug]) }}">{{ $course->category->name }}</a>
-                    @endif
+                    <a href="{{ route('course.index') }}">Kelas</a>
+                    @foreach($crumbCats as $cat)
+                        <span>›</span><a href="{{ route('course.index', ['category' => $cat->slug]) }}">{{ $cat->name }}</a>
+                    @endforeach
                 </nav>
                 <h1 class="cd-title">{{ $course->title }}</h1>
                 <p class="cd-sub">{{ Str::limit(strip_tags($course->description), 180) }}</p>
