@@ -16,18 +16,18 @@
                 <i class="fas fa-search mr-2"></i>
                 Search
             </button>
-            @if(request('role'))<input type="hidden" name="role" value="{{ request('role') }}">@endif
+            @if($role)<input type="hidden" name="role" value="{{ $role }}">@endif
             @if(request('search'))
-                <a href="{{ route('admin.users.index', ['role' => request('role')]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
+                <a href="{{ route('admin.users.index', ['role' => $role]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                     <i class="fas fa-times mr-2"></i>
                     Clear
                 </a>
             @endif
         </form>
     </div>
-    <a href="{{ route('admin.users.create', ['role' => request('role')]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
+    <a href="{{ route('admin.users.create', ['role' => $role]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
-        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'event-staff' => 'Tambah Petugas Event'][request('role')] ?? 'Add New User' }}
+        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'event-staff' => 'Tambah Petugas Event'][$role] ?? 'Add New User' }}
     </a>
 </div>
 
@@ -35,7 +35,7 @@
 <nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter role">
     @foreach (['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'event-staff' => 'Petugas Event', 'content-manager' => 'Content Manager', 'admin' => 'Admin', 'student' => 'Siswa'] as $value => $label)
         <a href="{{ route('admin.users.index', array_filter(['role' => $value])) }}"
-            class="px-3 py-1.5 rounded-full border {{ (string) request('role') === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
+            class="px-3 py-1.5 rounded-full border {{ $role === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
     @endforeach
 </nav>
 

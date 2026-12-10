@@ -103,7 +103,14 @@
                         <a href="{{ route('admin.experts.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.experts.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-user-tie mr-3 text-base"></i>
-                            Pakar
+                            Profil Pakar (website)
+                        </a>
+                        @endcan
+                        @can('view users')
+                        <a href="{{ route('admin.users.index', ['role' => 'pakar,mentor']) }}"
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.index') && request('role') === 'pakar,mentor' ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            <i class="fas fa-chalkboard-user mr-3 text-base"></i>
+                            Akun Pakar &amp; Mentor
                         </a>
                         @endcan
                     </div>
@@ -202,13 +209,8 @@
                          x-collapse
                          class="space-y-1 mt-2">
                         @can('view users')
-                        <a href="{{ route('admin.users.index', ['role' => 'pakar,mentor']) }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.index') && request('role') === 'pakar,mentor' ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-chalkboard-user mr-3 text-base"></i>
-                            Pakar &amp; Mentor
-                        </a>
                         <a href="{{ route('admin.users.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') && request('role') !== 'pakar,mentor' ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-users mr-3 text-base"></i>
                             Manage Users
                         </a>
