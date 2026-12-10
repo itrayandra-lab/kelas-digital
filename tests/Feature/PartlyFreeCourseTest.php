@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Models\Voucher;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class PartlyFreeCourseTest extends TestCase
@@ -174,6 +175,12 @@ class PartlyFreeCourseTest extends TestCase
         $paid = $order->fresh();
         $this->assertSame(['completed', 50000, $voucher->id], [$paid->payment_status, (int) $paid->paid_amount, $paid->voucher_id]);
         $this->assertSame(1, $voucher->fresh()->used_count);
+
+        // A refund keeps the class open but is written to the log for the admin.
+        Log::spy();
+        $this->assertFalse($apply($order->fresh(), $oldOrder, (object) ['transaction_status' => 'refund']));
+        $this->assertSame('completed', $order->fresh()->payment_status);
+        Log::shouldHaveReceived('warning')->once();
     }
 
     public function test_admins_open_any_lesson_in_any_order(): void

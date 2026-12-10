@@ -232,6 +232,11 @@ class PaymentController extends Controller
             $enrollment->update($extra + ['payment_status' => 'rejected', 'status' => 'inactive']);
         }
 
+        // Whether a refunded learner keeps the class is the admin's call, so the access stays and the log says so.
+        if (in_array($state, ['refund', 'partial_refund', 'chargeback', 'partial_chargeback'], true) && $enrollment->order_id === $orderId) {
+            Log::warning('Midtrans: pembayaran kelas ini dikembalikan, akses kelasnya masih terbuka. Tutup manual di Pembayaran kalau perlu.', ['order_id' => $orderId, 'status' => $state, 'enrollment' => $enrollment->id]);
+        }
+
         return false;
     }
 
