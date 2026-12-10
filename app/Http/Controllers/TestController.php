@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GradeEssayAnswers;
 use App\Models\Course;
 use App\Models\CourseSection;
 use App\Models\QuizAttempt;
 use App\Support\CourseProgress;
-use App\Support\EssayGrader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 
@@ -146,22 +146,19 @@ class TestController extends Controller
     {
         $questions = $attempt->questions();
 
-        if ($attempt->isFinished($questions)) {
-            // Grade pilihan ganda dan multiple choice otomatis
-            $marks = (array) $attempt->essay_marks;
-            foreach ($questions->where('type', '!=', 'essay') as $q) {
-                $marks[$q->id] = $q->scoreFor($attempt->answers[$q->id] ?? null);
-            }
-            $attempt->essay_marks = $marks;
+        $finished = $attempt->isFinished($questions);
 
-            // Set status pending saat user selesai (essay belum dinilai)
-            $attempt->status = 'pending';
-
-            // Dispatch background job untuk grade essay
-            \App\Jobs\GradeEssayAnswers::dispatch($attempt->id);
+        // Choice questions are marked right away; a test with essays stays pending until they are marked.
+        if ($finished) {
+            $attempt->grade($questions, $course->post_test_pass_score);
         }
 
         $attempt->save();
+
+        // Only after the answers are saved: with a sync queue the job runs at once and must see them.
+        if ($finished && $attempt->isPending()) {
+            GradeEssayAnswers::dispatch($attempt->id);
+        }
     }
 
     private function afterFinish(QuizAttempt $attempt, Course $course, CourseSection $section)
