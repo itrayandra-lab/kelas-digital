@@ -25,11 +25,21 @@ return new class extends Migration
             $table->foreignId('parent_id')->nullable()->after('id')->constrained('course_categories')->nullOnDelete();
         });
 
+        // A school may already exist under another slug (the live site has "Level Up Class" as level-up-class, and
+        // "amAizing Class" as digital-marketing), so it is found by its name too and given the slug the site uses.
+        $key = fn (string $name) => preg_replace('/[^a-z]/', '', strtolower($name));
         $roots = [];
-        foreach (self::SCHOOLS as $slug => [$name, $children]) {
-            $roots[$slug] = DB::table('course_categories')->where('slug', $slug)->value('id')
+        foreach (self::SCHOOLS as $slug => [$name]) {
+            $existing = DB::table('course_categories')->where('slug', $slug)->first()
+                ?? DB::table('course_categories')->get(['id', 'name'])->first(fn ($c) => $key($c->name) === $key($name));
+            if ($existing) {
+                DB::table('course_categories')->where('id', $existing->id)->update(['slug' => $slug]);
+            }
+            $roots[$slug] = $existing->id
                 ?? DB::table('course_categories')->insertGetId(['name' => $name, 'slug' => $slug, 'description' => null, 'created_at' => now(), 'updated_at' => now()]);
-            DB::table('course_categories')->whereIn('slug', $children)->update(['parent_id' => $roots[$slug]]);
+        }
+        foreach (self::SCHOOLS as $slug => [, $children]) {
+            DB::table('course_categories')->whereIn('slug', $children)->whereNotIn('id', $roots)->update(['parent_id' => $roots[$slug]]);
         }
 
         // The schools an expert profile is shown under on the public pages.

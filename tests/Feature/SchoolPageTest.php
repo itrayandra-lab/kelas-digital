@@ -56,7 +56,7 @@ class SchoolPageTest extends TestCase
         $levelup = CourseCategory::where('slug', 'levelup-class')->value('id');
 
         // A pakar shown on the site, added without email or password: no login yet.
-        $this->post(route('admin.users.store'), ['name' => 'Tamu Satu, S.E.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1'])
+        $this->post(route('admin.users.store'), ['name' => 'Tamu Satu, S.E.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
             ->assertSessionHasNoErrors();
         $pakar = User::where('username', 'tamu1')->firstOrFail();
         $expert = $pakar->expertProfile;
@@ -64,7 +64,7 @@ class SchoolPageTest extends TestCase
         $this->assertSame([$levelup], $expert->schools()->pluck('course_categories.id')->all());
 
         $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
-        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1'])
+        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
             ->assertSessionHasNoErrors();
         $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
 

@@ -35,7 +35,16 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->unique()->after('id')->constrained()->nullOnDelete();
         });
 
-        DB::table('roles')->where('name', 'instructor')->where('guard_name', 'web')->update(['name' => 'mentor']);
+        // If the seeder already made "mentor", its instructors move over to it instead of a rename clashing with it.
+        $instructor = DB::table('roles')->where('name', 'instructor')->where('guard_name', 'web')->value('id');
+        $mentor = DB::table('roles')->where('name', 'mentor')->where('guard_name', 'web')->value('id');
+        if ($instructor && $mentor) {
+            DB::table('model_has_roles')->where('role_id', $instructor)->update(['role_id' => $mentor]);
+            DB::table('role_has_permissions')->where('role_id', $instructor)->delete();
+            DB::table('roles')->where('id', $instructor)->delete();
+        } elseif ($instructor) {
+            DB::table('roles')->where('id', $instructor)->update(['name' => 'mentor']);
+        }
         foreach (['mentor', 'pakar', 'event-staff'] as $role) {
             DB::table('roles')->insertOrIgnore(['name' => $role, 'guard_name' => 'web', 'created_at' => now(), 'updated_at' => now()]);
         }

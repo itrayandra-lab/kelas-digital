@@ -198,6 +198,8 @@ class UserController extends Controller
             'schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
             'supervisor_id' => ['exclude_unless:role,mentor', 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
             'order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'website_schools' => ['nullable', 'array'],
+            'website_schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
         ];
     }
 
@@ -208,8 +210,8 @@ class UserController extends Controller
     }
 
     /**
-     * A pakar keeps their schools, a mentor their pakar; any other role has neither. A pakar or mentor can also be
-     * shown on the site (their expert profile). Returns a warning when the profile has to stay.
+     * A pakar keeps their schools, a mentor their pakar; any other role has neither. Staff can also be shown on the
+     * site as a teacher (their expert profile). Returns a warning when the profile has to stay.
      */
     private function saveStaffScope(User $user, Request $request): ?string
     {
@@ -218,19 +220,14 @@ class UserController extends Controller
 
         $warning = null;
         $profile = $user->expertProfile;
-        if (in_array($request->role, ['pakar', 'mentor'], true) && $request->boolean('on_website')) {
+        if (! in_array($request->role, ['student', 'penulis'], true) && $request->boolean('on_website')) {
             $profile ??= $user->expertProfile()->create(['name' => $user->name]);
             $profile->update(['featured' => $request->boolean('featured'), 'order' => $request->integer('order')]);
+            $profile->schools()->sync($request->input('website_schools', []));
         } elseif ($profile?->courses()->exists()) {
             $warning = "Profil {$user->name} tetap tampil di website karena masih tercatat sebagai pengajar kelas.";
         } else {
             $profile?->delete();
-        }
-
-        // A profile is shown under the pakar's own schools, or under their pakar's for a mentor.
-        $people = User::whereKey($user->id)->orWhere('supervisor_id', $user->id)->with('expertProfile', 'schools', 'supervisor.schools')->get();
-        foreach ($people as $person) {
-            $person->expertProfile?->schools()->sync(($person->supervisor_id ? $person->supervisor?->schools : $person->schools)?->modelKeys() ?? []);
         }
 
         return $warning;

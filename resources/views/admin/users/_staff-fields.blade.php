@@ -4,7 +4,8 @@
     $currentRole = old('role', isset($user) ? $user->roles->first()?->name : request('role'));
     $checkedSchools = array_map('strval', old('schools', isset($user) ? $user->schools->pluck('id')->all() : []));
     $profile = isset($user) ? $user->expertProfile : null;
-    $onWebsite = old('_token') ? (bool) old('on_website') : ($profile !== null || ! isset($user));
+    $onWebsite = old('_token') ? (bool) old('on_website') : ($profile !== null || (! isset($user) && in_array($currentRole, ['pakar', 'mentor'], true)));
+    $websiteSchools = array_map('strval', old('website_schools', $profile ? $profile->schools->pluck('id')->all() : []));
 @endphp
 <div class="md:col-span-2 space-y-4" x-data="{ role: @js($currentRole), onWebsite: @js($onWebsite) }"
      x-init="document.getElementById('role').addEventListener('change', e => role = e.target.value)">
@@ -23,7 +24,7 @@
                 </label>
             @endforeach
         </div>
-        <p class="mt-2 text-xs text-gray-500">Pakar melihat dan mengelola semua kelas di sekolah ini, termasuk buatan mentornya. Profilnya juga tampil di halaman sekolah ini.</p>
+        <p class="mt-2 text-xs text-gray-500">Pakar melihat dan mengelola semua kelas di sekolah ini, termasuk buatan mentornya.</p>
         @error('schools')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
     </fieldset>
 
@@ -43,12 +44,25 @@
         @error('supervisor_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
     </div>
 
-    <fieldset x-show="['pakar', 'mentor'].includes(role)" x-cloak class="p-4 rounded-lg bg-gray-50 border border-gray-200">
+    <fieldset x-show="role && ! ['student', 'penulis'].includes(role)" x-cloak class="p-4 rounded-lg bg-gray-50 border border-gray-200">
         <legend class="text-sm font-medium text-gray-700 px-1">Tampil di website</legend>
         <label class="inline-flex items-center gap-2 text-sm text-gray-700">
             <input type="checkbox" name="on_website" value="1" x-model="onWebsite" class="rounded border-gray-300 text-primary-600">
-            Tampilkan sebagai pengajar di halaman sekolah dan halaman Expert
+            Tampilkan sebagai pengajar di website
         </label>
+        <div x-show="onWebsite" class="mt-3">
+            <p class="text-sm text-gray-700 mb-1">Tampil di halaman sekolah</p>
+            <div class="flex flex-wrap gap-x-6 gap-y-2">
+                @foreach ($schools as $school)
+                    <label class="inline-flex items-center gap-2 text-sm text-gray-700">
+                        <input type="checkbox" name="website_schools[]" value="{{ $school->id }}" class="rounded border-gray-300 text-primary-600"
+                            @checked(in_array((string) $school->id, $websiteSchools, true))>
+                        {{ $school->name }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-1 text-xs text-gray-500">Kosongkan kalau cukup tampil sebagai pengajar di kelasnya saja.</p>
+        </div>
         <div x-show="onWebsite" class="mt-3 grid sm:grid-cols-2 gap-4">
             <label class="inline-flex items-center gap-2 text-sm text-gray-700">
                 <input type="checkbox" name="featured" value="1" class="rounded border-gray-300 text-primary-600" @checked(old('featured', $profile?->featured))>
