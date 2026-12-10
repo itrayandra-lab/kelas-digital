@@ -133,7 +133,7 @@ function monitor() {
         users: [], counts: { total:0, registered:0, started:0, in_progress:0, finished:0 },
         q: '', statusFilter: '', lastUpdate: '-', timer: null,
         dataUrl: {{ \Illuminate\Support\Js::from(route('admin.curriculum.monitoring.data', $course)) }},
-        init() { this.refresh(); this.timer = setInterval(() => this.refresh(), 30000); },
+        init() { this.refresh(); this.timer = setInterval(() => document.hidden || this.refresh(), 30000); },
         async refresh() {
             try {
                 const res = await fetch(this.dataUrl, { headers: { 'Accept': 'application/json' } });

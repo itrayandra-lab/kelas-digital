@@ -539,6 +539,25 @@ class CourseLearningFlowTest extends TestCase
         $this->assertSame('pending', $enrollment->fresh()->payment_status);
     }
 
+    public function test_monitoring_shows_who_is_mid_test_and_on_which_question(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $slug = $this->course->slug;
+        [$ani, $budi, $citra] = [$this->student(), $this->student(), $this->student()];
+        foreach ([$ani, $budi] as $user) {
+            $this->actingAs($user)->post(route('course.test.start', [$slug, $this->bab1, 'pre']));
+        }
+        $this->actingAs($budi)->post(route('course.test.answer', [$slug, $this->bab1, 'pre']), ['index' => 0, 'answer' => $this->answersFor($this->bab1, 'pre', true)[0]]);
+
+        $admin = User::factory()->create(['username' => 'pemantau'])->assignRole('admin');
+        $data = $this->actingAs($admin)->getJson(route('admin.curriculum.monitoring.data', $this->course))->assertOk()->json();
+
+        $this->assertSame(['total' => 3, 'registered' => 3, 'started' => 1, 'in_progress' => 0, 'finished' => 1], $data['counts']);
+        $rows = collect($data['users'])->keyBy('id');
+        $this->assertSame(['started', 'Bab 1', '1+1?'], [$rows[$ani->id]['status'], $rows[$ani->id]['current_section'], $rows[$ani->id]['current_question']]);
+        $this->assertSame('registered', $rows[$citra->id]['status']);
+    }
+
     /**
      * The whole job an admin does by hand, through the same requests the admin forms send,
      * followed by a student taking the new course from enrolment to the completion page.

@@ -285,11 +285,19 @@ class CurriculumController extends Controller
     /** JSON list for realtime polling (server-safe, lightweight). */
     public function monitoringData(Course $course)
     {
+        $rows = $this->monitoringRows($course);
+
         return response()->json([
             'course' => ['id' => $course->id, 'title' => $course->title, 'slug' => $course->slug],
             'generated_at' => now()->toIso8601String(),
-            'counts' => $this->monitoringCounts($course),
-            'users' => $this->monitoringRows($course),
+            'counts' => [
+                'total' => $rows->count(),
+                'registered' => $rows->where('registered', true)->count(),
+                'started' => $rows->where('status', 'started')->count(),
+                'in_progress' => $rows->where('status', 'in_progress')->count(),
+                'finished' => $rows->where('status', 'finished')->count(),
+            ],
+            'users' => $rows,
         ]);
     }
 
@@ -314,11 +322,13 @@ class CurriculumController extends Controller
         $userIds = $attempts->pluck('user_id')->merge($enrolled)->unique()->values();
         $users = User::whereIn('id', $userIds)->get()->keyBy('id');
 
-        $sections = $course->sections()->with('questions')->get();
+        $byUser = $attempts->groupBy('user_id');
+        // Learners on the same test share one question list, loaded once per poll.
+        $questionSets = [];
 
-        return $userIds->map(function ($uid) use ($attempts, $users, $enrolled, $sections, $course) {
+        return $userIds->map(function ($uid) use ($byUser, $users, $enrolled, $course, &$questionSets) {
             $user = $users->get($uid);
-            $userAttempts = $attempts->where('user_id', $uid)->values();
+            $userAttempts = $byUser->get($uid, collect())->values();
             $inProgress = $userAttempts->where('status', 'in_progress')->sortByDesc('updated_at')->values();
             $finished = $userAttempts->where('status', '!=', 'in_progress')->values();
             $current = $inProgress->first();
@@ -328,9 +338,8 @@ class CurriculumController extends Controller
             $currentQuestionTotal = null;
             $currentQuestion = null;
             if ($current) {
-                $section = $current->section ?? $sections->firstWhere('id', $current->section_id);
-                $currentSection = $section?->title;
-                $questions = $current->questions();
+                $currentSection = $current->section?->title;
+                $questions = $questionSets[$current->section_id.'-'.$current->kind] ??= $current->questions();
                 $currentQuestionTotal = $questions->count();
                 $currentQuestionIndex = min($current->current_index + 1, max(1, $currentQuestionTotal));
                 $q = $questions->get($current->current_index);
@@ -448,19 +457,6 @@ class CurriculumController extends Controller
             'current' => $currentDetail,
             'attempts' => $attemptList,
             'sections' => $sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'order' => $s->order])->values(),
-        ];
-    }
-
-    /** @return array<string,int> */
-    private function monitoringCounts(Course $course): array
-    {
-        $rows = $this->monitoringRows($course);
-        return [
-            'total' => $rows->count(),
-            'registered' => $rows->where('registered', true)->count(),
-            'started' => $rows->where('status', 'started')->count(),
-            'in_progress' => $rows->where('status', 'in_progress')->count(),
-            'finished' => $rows->where('status', 'finished')->count(),
         ];
     }
 
