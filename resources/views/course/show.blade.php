@@ -7,7 +7,7 @@
 @push('schema')
 <script type="application/ld+json">
 {!! json_encode(array_filter([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'Course',
     'name' => $course->title,
     'description' => Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) $course->description))), 500),

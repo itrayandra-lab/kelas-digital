@@ -57,7 +57,9 @@ class SeoFilesTest extends TestCase
     {
         $this->content();
 
-        $this->get('/')->assertOk()->assertSee('"@type":"FAQPage"', false)->assertSee('"@type":"SearchAction"', false);
+        // "@context" must stay text: Blade would otherwise read it as its own @context directive.
+        $this->get('/')->assertOk()->assertSee('"@type":"FAQPage"', false)->assertSee('"@type":"SearchAction"', false)
+            ->assertSee('{"@context":"https://schema.org","@graph"', false)->assertDontSee('__contextArgs');
         $this->get(route('events.show', 'kelas-formulasi'))->assertSee('"@type":"Event"', false)->assertSee('"startDate":"'.today()->addWeek()->format('Y-m-d').'T14:00:00+08:00"', false)->assertSee('"@type":"BreadcrumbList"', false);
         $this->get(route('course.show', 'basic-programming'))->assertSee('"@type":"Course"', false)->assertSee('"priceCurrency":"IDR"', false);
     }

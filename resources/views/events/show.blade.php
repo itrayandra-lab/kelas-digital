@@ -17,7 +17,7 @@
 @endphp
 <script type="application/ld+json">
 {!! json_encode(array_filter([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@type' => 'Event',
     'name' => $event->title,
     'description' => Str::limit(trim(($event->subtitle ? $event->subtitle.'. ' : '').$event->plainDescription()), 500),

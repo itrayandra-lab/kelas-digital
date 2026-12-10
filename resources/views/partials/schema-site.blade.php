@@ -8,7 +8,7 @@
 <link rel="search" type="application/opensearchdescription+xml" title="RayAcademy" href="{{ url('/opensearch.xml') }}">
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
+    '@@context' => 'https://schema.org',
     '@graph' => [
         array_filter([
             '@type' => 'EducationalOrganization',
