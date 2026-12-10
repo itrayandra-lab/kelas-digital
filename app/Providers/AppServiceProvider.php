@@ -38,18 +38,23 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('login', function (Request $request) {
-            $key = strtolower($request->input('login')).'|'.$request->ip();
+            $login = strtolower((string) $request->input('login'));
 
-            return Limit::perMinute(5)->by($key);
+            return [
+                Limit::perMinute(5)->by($login.'|'.$request->ip()),
+                // Guessing one account's password from many addresses still stops here.
+                Limit::perHour(20)->by('account|'.$login),
+            ];
         });
 
+        // A class or office signing up together shares one IP, so allow a group but not a flood.
         RateLimiter::for('register', function (Request $request) {
-            return Limit::perHour(2)->by($request->ip());
+            return [Limit::perMinute(5)->by($request->ip()), Limit::perHour(30)->by($request->ip())];
         });
 
-        // RAYA chat: behind Cloudflare every visitor shares the edge IP, so key on the real client IP header when present.
+        // ip() is the real visitor: bootstrap/app.php trusts Cloudflare's forwarded address and nothing else.
         RateLimiter::for('raya', function (Request $request) {
-            $ip = $request->header('CF-Connecting-IP') ?: $request->ip();
+            $ip = $request->ip();
 
             return [
                 Limit::perMinute(config('raya.limits.per_minute'))->by('m'.$ip),

@@ -110,7 +110,7 @@ Route::post('/raya/chat', [RayaChatController::class, 'chat'])->middleware('thro
 Route::post('/payment/checkout/{course}', [PaymentController::class, 'checkout'])->middleware('throttle:10,1')->name('payment.checkout');
 Route::post('/payment/voucher/{course}', [PaymentController::class, 'voucher'])->middleware(['auth', 'throttle:20,1'])->name('payment.voucher');
 Route::post('/payment/complete/{enrollment}', [PaymentController::class, 'complete'])->name('payment.complete')->middleware('auth');
-Route::post('/payment/notification', [PaymentController::class, 'notification'])->name('payment.notification');
+Route::post('/payment/notification', [PaymentController::class, 'notification'])->middleware('throttle:60,1')->name('payment.notification');
 Route::get('/payment/finish', [PaymentController::class, 'finish'])->name('payment.finish');
 Route::get('/payment/unfinish', [PaymentController::class, 'unfinish'])->name('payment.unfinish');
 Route::get('/payment/error', [PaymentController::class, 'error'])->name('payment.error');
@@ -165,7 +165,10 @@ Route::prefix('admin')
 
         // Course category management
         Route::middleware('can:view course categories')->group(function () {
-            Route::resource('course-categories', AdminCourseCategoryController::class)->except(['show']);
+            Route::resource('course-categories', AdminCourseCategoryController::class)->except(['show'])
+                ->middlewareFor(['create', 'store'], 'can:create course categories')
+                ->middlewareFor(['edit', 'update'], 'can:edit course categories')
+                ->middlewareFor('destroy', 'can:delete course categories');
         });
 
 
@@ -212,7 +215,11 @@ Route::prefix('admin')
 
         // User management
         Route::middleware('can:view users')->group(function () {
-            Route::resource('users', AdminUserController::class);
+            // Viewing the list is not enough to add, change or remove accounts.
+            Route::resource('users', AdminUserController::class)
+                ->middlewareFor(['create', 'store'], 'can:create users')
+                ->middlewareFor(['edit', 'update'], 'can:edit users')
+                ->middlewareFor('destroy', 'can:delete users');
         });
 
         // Payment management
@@ -224,8 +231,11 @@ Route::prefix('admin')
 
         // Article management
         Route::middleware('can:view articles')->group(function () {
-            Route::resource('articles', AdminArticleController::class);
-            Route::post('articles/{id}/publish', [AdminArticleController::class, 'publish'])->name('articles.publish');
+            Route::resource('articles', AdminArticleController::class)
+                ->middlewareFor(['create', 'store'], 'can:create articles')
+                ->middlewareFor(['edit', 'update'], 'can:edit articles')
+                ->middlewareFor('destroy', 'can:delete articles');
+            Route::post('articles/{id}/publish', [AdminArticleController::class, 'publish'])->middleware('can:publish articles')->name('articles.publish');
             Route::post('articles/{id}/unschedule', [AdminArticleController::class, 'unschedule'])->name('articles.unschedule');
         });
 
@@ -238,12 +248,18 @@ Route::prefix('admin')
 
         // Article category management
         Route::middleware('can:view article categories')->group(function () {
-            Route::resource('article-categories', AdminArticleCategoryController::class)->except(['show']);
+            Route::resource('article-categories', AdminArticleCategoryController::class)->except(['show'])
+                ->middlewareFor(['create', 'store'], 'can:create article categories')
+                ->middlewareFor(['edit', 'update'], 'can:edit article categories')
+                ->middlewareFor('destroy', 'can:delete article categories');
         });
 
         // Tag management
         Route::middleware('can:view tags')->group(function () {
-            Route::resource('tags', AdminTagController::class)->except(['show']);
+            Route::resource('tags', AdminTagController::class)->except(['show'])
+                ->middlewareFor(['create', 'store'], 'can:create tags')
+                ->middlewareFor(['edit', 'update'], 'can:edit tags')
+                ->middlewareFor('destroy', 'can:delete tags');
         });
 
         // Site settings management
@@ -254,16 +270,16 @@ Route::prefix('admin')
 
         // Share Domains Management
         Route::middleware('can:view share domains')->group(function () {
-            Route::resource('share-domains', ShareDomainController::class);
+            Route::resource('share-domains', ShareDomainController::class)
+                ->middlewareFor(['create', 'store'], 'can:create share domains')
+                ->middlewareFor(['edit', 'update'], 'can:edit share domains')
+                ->middlewareFor('destroy', 'can:delete share domains');
 
             Route::patch('share-domains/{id}/activate', [ShareDomainController::class, 'activate'])
                 ->name('share-domains.activate');
 
             Route::patch('share-domains/{id}/deactivate', [ShareDomainController::class, 'deactivate'])
                 ->name('share-domains.deactivate');
-
-            Route::patch('share-domains/{id}/regenerate-api-key', [ShareDomainController::class, 'regenerateApiKey'])
-                ->name('share-domains.regenerate-api-key');
         });
 
         // Role and permission management

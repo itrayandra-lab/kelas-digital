@@ -27,6 +27,26 @@ class AdminHardeningTest extends TestCase
         $this->assertStringNotContainsString('onerror', $article->processed_content);
     }
 
+    public function test_a_faked_forwarded_ip_does_not_reset_the_login_limit(): void
+    {
+        // The test client is not a Cloudflare address, so X-Forwarded-For must be ignored.
+        foreach (range(1, 5) as $i) {
+            $this->withHeader('X-Forwarded-For', "1.2.3.$i")->post('/login', ['login' => 'korban', 'password' => 'salah'])->assertStatus(302);
+        }
+        $this->withHeader('X-Forwarded-For', '1.2.3.99')->post('/login', ['login' => 'korban', 'password' => 'salah'])->assertStatus(429);
+    }
+
+    public function test_viewing_users_is_not_enough_to_add_an_admin(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        \Spatie\Permission\Models\Role::findByName('pakar')->givePermissionTo('view users');
+        $this->actingAs(User::factory()->create(['username' => 'pakar1'])->assignRole('pakar'));
+
+        $this->get(route('admin.users.index'))->assertOk();
+        $this->post(route('admin.users.store'), ['name' => 'Baru', 'username' => 'baru', 'role' => 'admin'])->assertForbidden();
+        $this->assertDatabaseMissing('users', ['username' => 'baru']);
+    }
+
     public function test_an_admin_cannot_hand_out_super_admin_or_change_their_own_role(): void
     {
         $this->seed(RolePermissionSeeder::class);

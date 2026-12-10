@@ -12,6 +12,13 @@ class UserSeeder extends Seeder
      */
     public function run(): void
     {
+        // These accounts all use the password "password": never on the live site.
+        if (app()->isProduction()) {
+            $this->command?->warn('UserSeeder dilewati di production.');
+
+            return;
+        }
+
         // Create a default admin user
         $adminUser = User::updateOrCreate(
             ['email' => 'admin@example.com'],

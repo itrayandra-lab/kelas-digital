@@ -63,6 +63,10 @@ class UserController extends Controller
      */
     public function store(Request $request)
     {
+        // Making a staff account hands out access, which takes "assign roles", not only "create users".
+        if ($request->input('role') !== 'student') {
+            $this->authorize('assign roles');
+        }
         $request->validate([
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:20|unique:users|regex:/^[a-zA-Z0-9_-]+$/',
@@ -145,6 +149,9 @@ class UserController extends Controller
         // Nobody changes their own role, so an admin can't promote or lock themselves.
         if ($user->is(auth()->user()) && ! $user->hasRole($request->role)) {
             return back()->withInput()->with('error', 'Kamu tidak bisa mengubah role akunmu sendiri.');
+        }
+        if (! $user->hasRole($request->role)) {
+            $this->authorize('assign roles');
         }
 
         $user->update($data);
