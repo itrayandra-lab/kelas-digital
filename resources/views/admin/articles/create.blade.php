@@ -48,7 +48,7 @@
                         </div>
                     </div>
 
-                    @include('admin._expert-select', ['label' => 'Author', 'selected' => null])
+                    @include('admin.articles._author-select', ['selected' => null])
 
                     <div>
                         <x-multi-select

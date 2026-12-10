@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Article;
 use App\Models\ArticleCategory;
-use App\Models\Expert;
+use App\Models\Author;
 use App\Models\Tag;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -83,9 +83,9 @@ class ArticleController extends Controller
     {
         $categories = ArticleCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $experts = Expert::orderBy('name')->get(['id', 'name']);
+        $authors = Author::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.articles.create', compact('categories', 'tags', 'experts'));
+        return view('admin.articles.create', compact('categories', 'tags', 'authors'));
     }
 
     /**
@@ -100,7 +100,7 @@ class ArticleController extends Controller
             'content' => 'nullable|required_if:content_format,wordpress',
             'body' => 'nullable|required_if:content_format,rich_text',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'expert_id' => 'required|exists:experts,id',
+            'author_id' => 'required|exists:authors,id',
             'excerpt' => 'nullable|string',
             'post_type' => 'nullable|string|max:255',
             'categories' => 'required|array|min:1',
@@ -127,7 +127,7 @@ class ArticleController extends Controller
             'content' => $data['content'] ?? null,
             'body' => $data['body'] ?? null,
             'thumbnail' => $thumbnail,
-            'expert_id' => $data['expert_id'],
+            'author_id' => $data['author_id'],
             'excerpt' => $data['excerpt'] ?? null,
             'post_type' => $data['post_type'] ?? 'post',
             'status' => $data['status'],
@@ -169,9 +169,9 @@ class ArticleController extends Controller
             ->findOrFail($id);
         $categories = ArticleCategory::orderBy('name')->get();
         $tags = Tag::orderBy('name')->get();
-        $experts = Expert::orderBy('name')->get(['id', 'name']);
+        $authors = Author::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.articles.edit', compact('article', 'categories', 'tags', 'experts'));
+        return view('admin.articles.edit', compact('article', 'categories', 'tags', 'authors'));
     }
 
     /**
@@ -219,7 +219,7 @@ class ArticleController extends Controller
             'content' => 'nullable|required_if:content_format,wordpress',
             'body' => 'nullable|required_if:content_format,rich_text',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'expert_id' => 'required|exists:experts,id',
+            'author_id' => 'required|exists:authors,id',
             'excerpt' => 'nullable|string',
             'post_type' => 'nullable|string|max:255',
             'categories' => 'required|array|min:1',
@@ -246,7 +246,7 @@ class ArticleController extends Controller
             'slug' => $data['slug'],
             'content' => $data['content'] ?? null,
             'body' => $data['body'] ?? null,
-            'expert_id' => $data['expert_id'],
+            'author_id' => $data['author_id'],
             'excerpt' => $data['excerpt'] ?? null,
             'post_type' => $data['post_type'] ?? 'post',
             'status' => $data['status'],

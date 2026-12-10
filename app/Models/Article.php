@@ -24,7 +24,7 @@ class Article extends Model
         'body',
         'thumbnail',
         'author',
-        'expert_id',
+        'author_id',
         'excerpt',
         'post_type',
         'content_format',
@@ -68,9 +68,10 @@ class Article extends Model
         ];
     }
 
-    public function expert()
+    /** The author record; the `author` column keeps their name for display. */
+    public function writer()
     {
-        return $this->belongsTo(Expert::class);
+        return $this->belongsTo(Author::class, 'author_id');
     }
 
     public function categories()
@@ -512,10 +513,10 @@ class Article extends Model
      */
     protected static function booted()
     {
-        // The author text is the chosen expert's name, so it can't be typed two ways.
+        // The author text is the chosen author's name, so it can't be typed two ways.
         static::saving(function (Article $article) {
-            if ($article->expert_id && $article->isDirty('expert_id')) {
-                $article->author = Expert::find($article->expert_id)?->name ?? $article->author;
+            if ($article->author_id && $article->isDirty('author_id')) {
+                $article->author = Author::find($article->author_id)?->name ?? $article->author;
             }
         });
         static::updating(function ($article) {

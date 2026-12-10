@@ -82,7 +82,7 @@
                     </div>
 
                     <!-- Author -->
-                    @include('admin._expert-select', ['label' => 'Author', 'selected' => $article->expert_id])
+                    @include('admin.articles._author-select', ['selected' => $article->author_id])
 
                     @php
                         $selectedCategories = old('categories', $article->categories->pluck('id')->toArray());

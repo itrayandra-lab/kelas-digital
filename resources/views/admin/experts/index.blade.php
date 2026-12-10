@@ -5,7 +5,7 @@
 @section('content')
 
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3 mb-6">
-        <p class="text-sm text-gray-600 max-w-2xl">Instruktur kelas dan penulis artikel dipilih dari daftar ini, jadi satu orang selalu tertulis dengan nama yang sama. Mengganti nama di sini ikut mengganti namanya di semua kelas dan artikel.</p>
+        <p class="text-sm text-gray-600 max-w-2xl">Profil pengajar yang tampil di kelas, halaman sekolah, dan halaman Expert. Mengganti nama di sini ikut mengganti namanya di semua kelas yang ia ajar. Penulis artikel punya daftar sendiri di menu Penulis.</p>
         <a href="{{ route('admin.experts.create') }}"
             class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300 shrink-0">
             <i class="fas fa-plus mr-2 -ml-1 text-base"></i>
@@ -28,7 +28,6 @@
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Nama</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Sekolah</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Kelas</th>
-                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Artikel</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
@@ -43,10 +42,9 @@
                                 {{ $expert->schools->pluck('name')->implode(', ') ?: '–' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->courses_count }}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->articles_count }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-4">
                                 <a href="{{ route('admin.experts.edit', $expert) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
-                                @if(! $expert->courses_count && ! $expert->articles_count)
+                                @if(! $expert->courses_count)
                                     <form action="{{ route('admin.experts.destroy', $expert) }}" method="POST" class="inline" onsubmit="return confirm('Hapus pakar ini?');">
                                         @csrf
                                         @method('DELETE')

@@ -8,12 +8,12 @@ use App\Models\Expert;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Experts: class instructors and article authors, chosen from a dropdown in the course and article forms. */
+/** Public expert profiles: shown as a class's instructor and on the school and /experts pages. */
 class ExpertController extends Controller
 {
     public function index()
     {
-        $experts = Expert::with('schools')->withCount(['courses', 'articles'])->orderByDesc('featured')->orderBy('order')->orderBy('name')->paginate(50);
+        $experts = Expert::with('schools')->withCount('courses')->orderByDesc('featured')->orderBy('order')->orderBy('name')->paginate(50);
 
         return view('admin.experts.index', compact('experts'));
     }
@@ -41,13 +41,13 @@ class ExpertController extends Controller
         $expert->update($this->data($request, $expert));
         $expert->schools()->sync($request->input('schools', []));
 
-        return redirect()->route('admin.experts.index')->with('success', 'Pakar disimpan. Namanya ikut berubah di kelas dan artikelnya.');
+        return redirect()->route('admin.experts.index')->with('success', 'Pakar disimpan. Namanya ikut berubah di kelas yang ia ajar.');
     }
 
     public function destroy(Expert $expert)
     {
-        if ($expert->courses()->exists() || $expert->articles()->exists()) {
-            return back()->with('error', "{$expert->name} masih tercatat di kelas atau artikel. Ganti pakarnya di sana dulu.");
+        if ($expert->courses()->exists()) {
+            return back()->with('error', "{$expert->name} masih tercatat sebagai pengajar kelas. Ganti pengajarnya di kelas itu dulu.");
         }
 
         $expert->delete();

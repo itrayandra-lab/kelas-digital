@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Article;
+use App\Models\Author;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Expert;
@@ -55,13 +56,18 @@ class SchoolPageTest extends TestCase
         $this->actingAs(User::factory()->create(['username' => 'adminray'])->assignRole('admin'));
         $expert = Expert::create(['name' => 'Tamu Satu, S.E.']);
         $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
-        $article = Article::create(['title' => 'Tips', 'content' => '<p>Isi.</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'x', 'expert_id' => $expert->id]);
         $levelup = CourseCategory::where('slug', 'levelup-class')->value('id');
 
         $this->put(route('admin.experts.update', $expert), ['name' => 'Tamu Satu, S.E., M.M.', 'schools' => [$levelup]])->assertSessionHasNoErrors();
         $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
-        $this->assertSame('Tamu Satu, S.E., M.M.', $article->fresh()->author);
         $this->assertSame([$levelup], $expert->schools()->pluck('course_categories.id')->all());
+
+        // Article authors are their own list, renamed the same way.
+        $author = Author::create(['name' => 'Penulis Tamu']);
+        $article = Article::create(['title' => 'Tips', 'content' => '<p>Isi.</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'x', 'author_id' => $author->id]);
+        $this->assertSame('Penulis Tamu', $article->author);
+        $this->put(route('admin.authors.update', $author), ['name' => 'Penulis Tamu, M.Si'])->assertSessionHasNoErrors();
+        $this->assertSame('Penulis Tamu, M.Si', $article->fresh()->author);
 
         $this->delete(route('admin.experts.destroy', $expert));
         $this->assertModelExists($expert);

@@ -6,9 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
 
 /**
- * A class instructor or article author. Courses and articles pick one from a dropdown; their old `instructor` and
- * `author` text columns are kept as the display name and follow this name. `schools` are the top course categories
- * it is shown under; `featured` experts are the ones in the homepage group photo.
+ * The public profile of someone who teaches: shown as a class's instructor, on the school pages and on /experts.
+ * Courses pick one from a dropdown; their old `instructor` text column is kept as the display name and follows this
+ * name. `schools` are the top course categories it is shown under; `featured` experts are the ones in the homepage group photo.
  */
 class Expert extends Model
 {
@@ -27,11 +27,10 @@ class Expert extends Model
             $expert->slug = $slug;
         });
 
-        // A renamed expert is renamed everywhere their name is shown.
+        // A renamed expert is renamed on every class they teach.
         static::updated(function (Expert $expert) {
             if ($expert->wasChanged('name')) {
                 Course::where('expert_id', $expert->id)->update(['instructor' => $expert->name]);
-                Article::where('expert_id', $expert->id)->update(['author' => $expert->name]);
             }
         });
     }
@@ -39,11 +38,6 @@ class Expert extends Model
     public function courses()
     {
         return $this->hasMany(Course::class);
-    }
-
-    public function articles()
-    {
-        return $this->hasMany(Article::class);
     }
 
     /** The schools (top course categories) this expert is shown under. */
