@@ -39,7 +39,8 @@ class HomeController extends Controller
             ->limit(4)
             ->get();
 
-        $events = Event::published()->upcoming()->with(['sessions' => fn ($q) => $q->withCount('registrations')])->limit(3)->get();
+        $events = Event::published()->upcoming()->with(['sessions' => fn ($q) => $q->withCount('registrations')])->limit(4)->get()
+            ->reject->isPast()->take(3)->values();
 
         $whatsapp = Setting::get('social_whatsapp');
         $links = [

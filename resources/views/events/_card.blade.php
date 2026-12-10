@@ -1,15 +1,21 @@
-{{-- Expects $event with sessions (registrations_count loaded) unless it is past. --}}
+{{-- Expects $event with sessions (registrations_count loaded on them unless it is past). --}}
 @php
     $past = $event->isPast();
     $left = $past ? 0 : $event->seatsLeft();
     $seatClass = $past ? 'past' : ($left === 0 ? 'full' : ($left <= 5 ? 'low' : 'ok'));
-    $seatText = $past ? 'Sudah berlangsung' : ($left === 0 ? 'Kursi penuh' : ($event->registration_open ? 'Sisa '.$left.' kursi' : 'Pendaftaran ditutup'));
+    $seatText = $past
+        ? ($event->registrations_count ? $event->registrations_count.' peserta terdaftar' : 'Sudah berlangsung')
+        : ($left === 0 ? 'Kursi penuh' : ($event->registration_open ? 'Sisa '.$left.' kursi' : 'Pendaftaran ditutup'));
 @endphp
-<a href="{{ route('events.show', $event) }}" class="ev-card">
+<a href="{{ route('events.show', $event) }}" class="ev-card {{ $past ? 'is-past' : '' }}">
     <div class="ev-poster">
         @if($event->cover_url)<img src="{{ $event->cover_url }}" alt="Poster {{ $event->title }}" loading="lazy">@endif
         <div class="ev-tags">
-            <span class="ev-tag free">Gratis</span>
+            @if($past)
+                <span class="ev-tag done"><i class="fas fa-check" aria-hidden="true"></i> Selesai</span>
+            @else
+                <span class="ev-tag free">Gratis</span>
+            @endif
             <span class="ev-tag {{ $event->isOnline() ? 'online' : '' }}"><i class="fas {{ $event->isOnline() ? 'fa-video' : 'fa-location-dot' }}" aria-hidden="true"></i> {{ \App\Models\Event::FORMATS[$event->format] }}</span>
         </div>
         <div class="ev-date"><b>{{ $event->event_date->format('j') }}</b><span>{{ $event->event_date->locale('id')->translatedFormat('M Y') }}</span></div>
@@ -23,7 +29,7 @@
         </div>
         <div class="ev-seats">
             <span class="{{ $seatClass }}">{{ $seatText }}</span>
-            @unless($past)<span class="go">Lihat detail <i class="fas fa-arrow-right" aria-hidden="true"></i></span>@endunless
+            <span class="go">{{ $past ? 'Lihat event' : 'Lihat detail' }} <i class="fas fa-arrow-right" aria-hidden="true"></i></span>
         </div>
     </div>
 </a>

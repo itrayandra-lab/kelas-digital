@@ -80,6 +80,7 @@ Route::middleware('auth')->group(function () {
 Route::post('/course/{slug}/enroll', [CourseController::class, 'enroll'])->middleware('throttle:10,1')->name('course.enroll');
 // Events: anyone can look; signing up needs an account so name and email come from the profile.
 Route::get('/events', [EventController::class, 'index'])->name('events.index');
+Route::get('/events/sebelumnya', [EventController::class, 'past'])->name('events.past');
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 Route::get('/events/{event}/daftar', [EventController::class, 'join'])->name('events.join');
 Route::middleware('auth')->controller(EventController::class)->group(function () {

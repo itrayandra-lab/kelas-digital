@@ -13,6 +13,12 @@
 .ev-tag { font-size:.8rem; font-weight:700; letter-spacing:.03em; padding:.28rem .65rem; border-radius:999px; background:#fff; color:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.12); }
 .ev-tag.free { background:#10b981; color:#fff; }
 .ev-tag.online { background:#6d4ed8; color:#fff; }
+.ev-tag.done { background:#334155; color:#fff; }
+.ev-card.is-past { background:#f8fafc; }
+.ev-card.is-past .ev-poster { background:linear-gradient(150deg,#475569,#64748b); }
+.ev-card.is-past .ev-poster img { filter:grayscale(.85); opacity:.85; transition:filter .25s, opacity .25s; }
+.ev-card.is-past:hover .ev-poster img { filter:none; opacity:1; }
+.ev-card.is-past .ev-date span { color:var(--muted); }
 .ev-date { position:absolute; left:.75rem; bottom:.75rem; background:#fff; border-radius:12px; padding:.35rem .7rem; text-align:center; line-height:1.1; box-shadow:0 4px 14px rgba(0,0,0,.18); }
 .ev-date b { display:block; font-family:'Sora',sans-serif; font-size:1.35rem; color:var(--ink); }
 .ev-date span { font-size:.75rem; font-weight:700; text-transform:uppercase; color:var(--blue); letter-spacing:.06em; }
@@ -29,7 +35,7 @@
 .ev-seats .go { color:var(--blue); }
 .ev-empty { text-align:center; padding:3rem 1.5rem; border:2px dashed var(--border); border-radius:18px; color:var(--muted); }
 .ev-empty i { font-size:2rem; color:var(--blue); opacity:.6; margin-bottom:.6rem; }
-@media (prefers-reduced-motion: reduce) { .ev-card { transition:none; } .ev-card:hover { transform:none; } }
+@media (prefers-reduced-motion: reduce) { .ev-card, .ev-card.is-past .ev-poster img { transition:none; } .ev-card:hover { transform:none; } }
 @media (max-width:640px) { .ev-wrap { padding:0 1rem; } }
 </style>
 @endpush

@@ -132,6 +132,23 @@ class EventTest extends TestCase
         $this->get(route('events.show', $past))->assertSee('sudah berlangsung');
     }
 
+    public function test_an_event_moves_to_the_past_list_once_its_last_session_ends(): void
+    {
+        $this->travelTo(today()->setTime(12, 0));
+        $morning = $this->event(['title' => 'Kelas Pagi', 'event_date' => today(), 'timezone' => 'WIB'], []);
+        $morning->sessions()->create(['label' => 'Sesi 1', 'starts_at' => '08:00', 'ends_at' => '10:00', 'capacity' => 10, 'order' => 0]);
+        $evening = $this->event(['title' => 'Kelas Malam', 'event_date' => today(), 'timezone' => 'WIB'], []);
+        $evening->sessions()->create(['label' => 'Sesi 1', 'starts_at' => '19:00', 'ends_at' => '21:00', 'capacity' => 10, 'order' => 0]);
+
+        $this->assertTrue($morning->fresh()->isPast());
+        $this->assertFalse($evening->fresh()->isPast());
+        $this->actingAs($this->learner())->post(route('events.register', $morning), ['event_session_id' => $morning->sessions()->first()->id, 'whatsapp' => '081234567890', 'age' => 20])
+            ->assertForbidden();
+
+        $this->get(route('events.index'))->assertSeeInOrder(['Event mendatang', 'Kelas Malam', 'Event yang sudah lewat', 'Kelas Pagi']);
+        $this->get(route('events.past'))->assertOk()->assertSee('Kelas Pagi')->assertDontSee('Kelas Malam');
+    }
+
     public function test_admin_creates_and_edits_an_event_with_sessions(): void
     {
         Storage::fake('public');

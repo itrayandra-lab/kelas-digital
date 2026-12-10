@@ -16,12 +16,15 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class EventController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $events = Event::withCount('registrations')->withSum('sessions as capacity_total', 'capacity')
-            ->orderByDesc('event_date')->paginate(15);
+        $pastTab = $request->query('tampil') === 'lewat';
+        $events = Event::with('sessions')->withCount('registrations')->withSum('sessions as capacity_total', 'capacity')
+            ->when($pastTab, fn ($q) => $q->whereDate('event_date', '<', today())->orderByDesc('event_date'),
+                fn ($q) => $q->whereDate('event_date', '>=', today())->orderBy('event_date'))
+            ->paginate(15)->withQueryString();
 
-        return view('admin.events.index', compact('events'));
+        return view('admin.events.index', compact('events', 'pastTab'));
     }
 
     public function create()

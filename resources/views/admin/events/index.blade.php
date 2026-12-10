@@ -11,6 +11,13 @@
         </a>
     </div>
 
+    <nav class="flex gap-2 mb-5" aria-label="Pilih daftar event">
+        @foreach(['Mendatang' => false, 'Sudah lewat' => true] as $label => $isPast)
+            <a href="{{ route('admin.events.index', $isPast ? ['tampil' => 'lewat'] : []) }}" @if($pastTab === $isPast) aria-current="page" @endif
+                class="inline-flex items-center min-h-[44px] px-4 rounded-lg text-sm font-semibold {{ $pastTab === $isPast ? 'bg-primary-600 text-white' : 'bg-white text-gray-700 border border-gray-200 hover:bg-gray-50' }}">{{ $label }}</a>
+        @endforeach
+    </nav>
+
     @if (session('error'))
         <div class="bg-amber-50 border border-amber-200 text-sm text-amber-800 px-4 py-3 rounded-lg mb-6">{{ session('error') }}</div>
     @endif
@@ -45,10 +52,20 @@
                     <a href="{{ route('admin.events.registrations', $event) }}" class="flex items-center justify-center gap-2 h-12 rounded-lg bg-primary-50 text-primary-700 font-semibold"><i class="fas fa-users"></i> Peserta</a>
                     <a href="{{ route('admin.events.edit', $event) }}" class="flex items-center justify-center gap-2 h-11 rounded-lg border border-gray-200 text-gray-700 font-semibold text-sm"><i class="fas fa-pen"></i> Edit</a>
                     <a href="{{ route('events.show', $event) }}" target="_blank" class="flex items-center justify-center gap-2 h-11 rounded-lg border border-gray-200 text-gray-700 font-semibold text-sm"><i class="fas fa-eye"></i> Lihat</a>
+                    <form method="POST" action="{{ route('admin.events.duplicate', $event) }}">
+                        @csrf
+                        <button type="submit" class="w-full flex items-center justify-center gap-2 h-11 rounded-lg border border-gray-200 text-gray-700 font-semibold text-sm"><i class="fas fa-copy"></i> Salin</button>
+                    </form>
+                    <form method="POST" action="{{ route('admin.events.destroy', $event) }}" x-data
+                        @submit="const v = prompt(@js('Menghapus event "'.$event->title.'" juga menghapus '.$event->registrations_count.' pendaftar dan tiketnya, dan tidak bisa dibatalkan. Ketik HAPUS untuk melanjutkan:')); if ((v || '').trim().toUpperCase() !== 'HAPUS') { $event.preventDefault(); } else { $el.querySelector('[name=konfirmasi]').value = 'HAPUS'; }">
+                        @csrf @method('DELETE')
+                        <input type="hidden" name="konfirmasi" value="">
+                        <button type="submit" class="w-full flex items-center justify-center gap-2 h-11 rounded-lg border border-red-200 text-red-600 font-semibold text-sm"><i class="fas fa-trash"></i> Hapus</button>
+                    </form>
                 </div>
             </div>
         @empty
-            <div class="bg-white rounded-xl shadow-sm p-8 text-center text-gray-500">Belum ada event. Tekan <b>Buat Event</b> untuk mulai.</div>
+            <div class="bg-white rounded-xl shadow-sm p-8 text-center text-gray-500">@if($pastTab) Belum ada event yang sudah lewat. @else Belum ada event mendatang. Tekan <b>Buat Event</b> untuk mulai. @endif</div>
         @endforelse
     </div>
 
@@ -101,8 +118,8 @@
                                     <div class="mt-1 text-gray-500">Pendaftaran ditutup</div>
                                 @endunless
                             </td>
-                            <td class="px-5 py-4 whitespace-nowrap text-right">
-                                <div class="inline-flex items-center gap-1">
+                            <td class="px-5 py-4 text-right">
+                                <div class="flex flex-wrap justify-end items-center gap-1 whitespace-nowrap">
                                     <a href="{{ route('admin.events.scan', $event) }}" @if($loop->first) data-tour="scan-btn" @endif class="px-3 py-1.5 text-xs font-semibold rounded-md bg-green-600 text-white hover:bg-green-700"><i class="fas fa-qrcode mr-1"></i>Scan</a>
                                     <a href="{{ route('admin.events.registrations', $event) }}" @if($loop->first) data-tour="peserta-btn" @endif class="px-3 py-1.5 text-xs font-semibold rounded-md bg-primary-50 text-primary-700 hover:bg-primary-100">Peserta</a>
                                     <a href="{{ route('admin.events.edit', $event) }}" @if($loop->first) data-tour="edit-btn" @endif class="px-3 py-1.5 text-xs font-semibold rounded-md text-gray-700 hover:bg-gray-100">Edit</a>
@@ -121,7 +138,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">Belum ada event. Klik <b>Buat Event</b> untuk mulai.</td></tr>
+                        <tr><td colspan="6" class="px-5 py-10 text-center text-gray-500">@if($pastTab) Belum ada event yang sudah lewat. @else Belum ada event mendatang. Klik <b>Buat Event</b> untuk mulai. @endif</td></tr>
                     @endforelse
                 </tbody>
             </table>

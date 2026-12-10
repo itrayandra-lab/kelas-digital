@@ -6,6 +6,7 @@ use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 /** A free offline or online event; learners sign up for one of its sessions with their Ray Academy account. */
 class Event extends Model
@@ -24,6 +25,8 @@ class Event extends Model
     public const FORMATS = ['offline' => 'Offline', 'online' => 'Online'];
 
     public const TIMEZONES = ['WIB', 'WITA', 'WIT'];
+
+    private const ZONES = ['WIB' => 'Asia/Jakarta', 'WITA' => 'Asia/Makassar', 'WIT' => 'Asia/Jayapura'];
 
     protected $fillable = [
         'title', 'subtitle', 'badge', 'cover', 'description', 'format', 'event_date', 'timezone',
@@ -102,9 +105,22 @@ class Event extends Model
         return $this->format === 'online';
     }
 
+    /** When the last session ends, in the event's own time zone. A session without an end time runs to midnight. */
+    public function endsAt(): Carbon
+    {
+        $last = $this->sessions->map(fn (EventSession $s) => $s->ends_at ?: '23:59:59')->max() ?? '23:59:59';
+
+        return Carbon::parse($this->event_date->toDateString().' '.$last, self::ZONES[$this->timezone] ?? config('app.timezone'));
+    }
+
+    /** Over once its last session has ended. Only events a day either side of today need the session times. */
     public function isPast(): bool
     {
-        return $this->event_date->lt(today());
+        return match (true) {
+            $this->event_date->lt(today()->subDay()) => true,
+            $this->event_date->gt(today()->addDay()) => false,
+            default => $this->endsAt()->isPast(),
+        };
     }
 
     /** Published, not over yet, and the admin hasn't closed sign-ups. Seats are checked per session. */
