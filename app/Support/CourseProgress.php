@@ -28,8 +28,8 @@ class CourseProgress
     /** Paid (or free course, or admin). Without it only the free chapters of a partly free course are open. */
     public readonly bool $fullAccess;
 
-    /** Roles that review courses: they open everything, in any order, without paying and without being recorded as learners. */
-    public const REVIEWER_ROLES = ['admin', 'Super-Admin', 'instructor'];
+    /** Staff roles; they are left out of a class's learner list. Which classes they review: see reviews(). */
+    public const REVIEWER_ROLES = ['admin', 'Super-Admin', 'pakar', 'mentor'];
 
     /** Admins and instructors check a course's content in any order, so none of the learner's step locks apply to them. */
     public readonly bool $reviewer;
@@ -39,7 +39,7 @@ class CourseProgress
     public function __construct(public readonly Course $course, public readonly User $user)
     {
         $this->fullAccess = self::canAccessCourse($user, $course);
-        $this->reviewer = $user->hasAnyRole(self::REVIEWER_ROLES);
+        $this->reviewer = self::reviews($user, $course);
 
         $this->sections = $course->sections()
             ->with('lessons')
@@ -72,9 +72,18 @@ class CourseProgress
         )->values();
     }
 
+    /**
+     * Admins review every class; a pakar or mentor only the classes they manage. Reviewers open everything, in any
+     * order, without paying and without being recorded as learners. Elsewhere a pakar or mentor is a normal learner.
+     */
+    public static function reviews(User $user, Course $course): bool
+    {
+        return $user->managesAllCourses() || ($user->hasAnyRole(['pakar', 'mentor']) && $course->isManageableBy($user));
+    }
+
     public static function canAccessCourse(?User $user, Course $course): bool
     {
-        return $user && ($user->hasAnyRole(self::REVIEWER_ROLES)
+        return $user && (self::reviews($user, $course)
             || $user->enrollments()
                 ->where('course_id', $course->id)
                 ->where('payment_status', 'completed')

@@ -73,8 +73,8 @@ class UserSeeder extends Seeder
             ]
         );
 
-        if (! $instructorUser->hasRole('instructor')) {
-            $instructorUser->assignRole('instructor');
+        if (! $instructorUser->hasRole('mentor')) {
+            $instructorUser->assignRole('mentor');
         }
 
         // Create a content manager user

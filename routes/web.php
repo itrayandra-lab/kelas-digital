@@ -160,7 +160,7 @@ Route::prefix('admin')
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
 
         // Course management routes
-        Route::middleware('can:view courses')->group(function () {
+        Route::middleware(['can:view courses', 'course.access'])->group(function () {
             Route::resource('courses', AdminCourseController::class);
             Route::get('courses/{course}/learners.csv', [AdminCourseController::class, 'exportLearners'])->name('courses.learners.export');
         });
@@ -173,7 +173,7 @@ Route::prefix('admin')
 
 
         // Curriculum builder: sections, lessons and pre/post-test questions of one course
-        Route::middleware('can:edit courses')->controller(CurriculumController::class)->group(function () {
+        Route::middleware(['can:edit courses', 'course.access'])->controller(CurriculumController::class)->group(function () {
             Route::get('courses/{course}/curriculum', 'show')->name('curriculum.show');
             Route::put('courses/{course}/curriculum/settings', 'updateSettings')->name('curriculum.settings');
             Route::post('courses/{course}/sections', 'storeSection')->name('sections.store');

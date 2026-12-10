@@ -30,6 +30,7 @@ class User extends Authenticatable
         'phone',
         'company_code',
         'internship_position',
+        'supervisor_id',
     ];
 
     /** Where a learner comes from; the institution name is asked for everyone except the general public. */
@@ -135,12 +136,58 @@ class User extends Authenticatable
         return $this->hasRole('Super-Admin');
     }
 
-    /**
-     * Check if user is an instructor
-     */
-    public function isInstructor(): bool
+    /** A mentor creates classes and sees only their own; they work under one pakar (supervisor_id). */
+    public function isMentor(): bool
     {
-        return $this->hasRole('instructor');
+        return $this->hasRole('mentor');
+    }
+
+    /** A pakar looks after one or more schools (top categories) and every class in them, their mentors' included. */
+    public function isPakar(): bool
+    {
+        return $this->hasRole('pakar');
+    }
+
+    /** Admins and Super-Admins manage every class; everyone else only what manageableBy allows. */
+    public function managesAllCourses(): bool
+    {
+        return $this->hasAnyRole(['admin', 'Super-Admin']);
+    }
+
+    public function supervisor()
+    {
+        return $this->belongsTo(User::class, 'supervisor_id');
+    }
+
+    public function mentors()
+    {
+        return $this->hasMany(User::class, 'supervisor_id');
+    }
+
+    /** The schools a pakar looks after. */
+    public function schools()
+    {
+        return $this->belongsToMany(CourseCategory::class, 'course_category_user');
+    }
+
+    public function expertProfile()
+    {
+        return $this->hasOne(Expert::class);
+    }
+
+    /**
+     * Categories this user may file a class under: everything for admins, the pakar's schools and their programs,
+     * or for a mentor their pakar's. Null means no limit.
+     */
+    public function courseCategoryIds(): ?array
+    {
+        if ($this->managesAllCourses()) {
+            return null;
+        }
+
+        $pakar = $this->isPakar() ? $this : ($this->isMentor() ? $this->supervisor : null);
+
+        return $pakar ? CourseCategory::withChildrenIds($pakar->schools()->pluck('course_categories.id')) : [];
     }
 
     /**

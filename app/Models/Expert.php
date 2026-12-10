@@ -7,12 +7,12 @@ use Illuminate\Support\Str;
 
 /**
  * The public profile of someone who teaches: shown as a class's instructor, on the school pages and on /experts.
- * Courses pick one from a dropdown; their old `instructor` text column is kept as the display name and follows this
- * name. `schools` are the top course categories it is shown under; `featured` experts are the ones in the homepage group photo.
+ * It can be linked to the pakar's or mentor's login (user_id), so one person is one record. `featured` experts
+ * are the names under the homepage group photo. Article authors are a separate list (Author).
  */
 class Expert extends Model
 {
-    protected $fillable = ['name', 'featured', 'order'];
+    protected $fillable = ['user_id', 'name', 'featured', 'order'];
 
     protected $casts = ['featured' => 'boolean'];
 
@@ -33,6 +33,11 @@ class Expert extends Model
                 Course::where('expert_id', $expert->id)->update(['instructor' => $expert->name]);
             }
         });
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function courses()

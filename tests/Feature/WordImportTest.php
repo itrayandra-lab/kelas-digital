@@ -24,13 +24,15 @@ class WordImportTest extends TestCase
     {
         parent::setUp();
         $this->seed(RolePermissionSeeder::class);
+        $mentor = User::factory()->create(['username' => 'instruktur'])->assignRole('mentor');
         $category = CourseCategory::create(['name' => 'Marketing', 'description' => '-']);
         $course = Course::create([
             'title' => 'Kelas Word', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'paid', 'price' => 50000,
             'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => $category->id, 'level' => 'Beginner',
+            'created_by' => $mentor->id,
         ]);
         $this->section = CourseSection::create(['course_id' => $course->id, 'title' => 'Modul 02', 'order' => 1]);
-        $this->actingAs(User::factory()->create(['username' => 'instruktur'])->assignRole('instructor'));
+        $this->actingAs($mentor);
     }
 
     public function test_a_word_file_becomes_a_lesson_and_editing_without_a_new_file_keeps_it(): void

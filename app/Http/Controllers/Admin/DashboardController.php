@@ -14,9 +14,14 @@ class DashboardController extends Controller
     {
         $user = auth()->user();
 
-        if ($user->hasRole('instructor')) {
-            // Instructors manage every course for now (not only their own), so they see the full count.
-            $totalCourses = Course::count();
+        // Event staff only run events; the dashboard's course and article figures are not theirs.
+        if (! $user->can('view dashboard')) {
+            return redirect()->route('admin.events.index');
+        }
+
+        if ($user->hasAnyRole(['pakar', 'mentor'])) {
+            // Only the classes this pakar or mentor manages.
+            $totalCourses = Course::manageableBy($user)->count();
             $totalUsers = null; // Hidden untuk instructor
             $totalEnrollments = null; // Hidden untuk instructor
             $pendingPayments = null; // Hidden untuk instructor

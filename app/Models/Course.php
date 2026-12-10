@@ -37,6 +37,7 @@ class Course extends Model
         'slug',
         'instructor',
         'expert_id',
+        'created_by',
         'description',
         'price',
         'thumbnail',
@@ -191,6 +192,37 @@ class Course extends Model
     public function expert()
     {
         return $this->belongsTo(Expert::class);
+    }
+
+    /** The pakar or mentor who made this class in the admin. */
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    /**
+     * Classes this user may open and change in the admin: all of them for admins; for a pakar every class in their
+     * schools plus whatever their mentors made; for a mentor only the classes they made themselves.
+     */
+    public function scopeManageableBy($query, User $user)
+    {
+        if ($user->managesAllCourses()) {
+            return $query;
+        }
+
+        if ($user->isPakar()) {
+            $categories = CourseCategory::withChildrenIds($user->schools()->pluck('course_categories.id'));
+            $team = $user->mentors()->pluck('id')->push($user->id);
+
+            return $query->where(fn ($q) => $q->whereIn('course_category_id', $categories)->orWhereIn('created_by', $team));
+        }
+
+        return $user->isMentor() ? $query->where('created_by', $user->id) : $query->whereRaw('1 = 0');
+    }
+
+    public function isManageableBy(User $user): bool
+    {
+        return $user->managesAllCourses() || static::manageableBy($user)->whereKey($this->id)->exists();
     }
 
     /**

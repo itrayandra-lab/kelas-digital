@@ -96,7 +96,8 @@
                     <div class="avatar-username">{{ $user->username ?? '' }}</div>
                     <span class="avatar-role role-{{ strtolower($user->getRoleNames()->first() ?? 'student') }}">
                         @if($user->isAdmin()) Administrator
-                        @elseif($user->isInstructor()) Instructor
+                        @elseif($user->isPakar()) Pakar
+                        @elseif($user->isMentor()) Mentor
                         @elseif($user->isContentManager()) Content Manager
                         @else Student
                         @endif

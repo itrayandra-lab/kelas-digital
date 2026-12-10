@@ -28,6 +28,7 @@
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Nama</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Sekolah</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Kelas</th>
+                        <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Akun login</th>
                         <th class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Aksi</th>
                     </tr>
                 </thead>
@@ -42,6 +43,7 @@
                                 {{ $expert->schools->pluck('name')->implode(', ') ?: '–' }}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->courses_count }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $expert->user?->name ?? '–' }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-4">
                                 <a href="{{ route('admin.experts.edit', $expert) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
                                 @if(! $expert->courses_count)

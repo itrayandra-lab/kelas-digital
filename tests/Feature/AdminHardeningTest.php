@@ -42,7 +42,11 @@ class AdminHardeningTest extends TestCase
         $this->put(route('admin.users.update', $admin), $form($admin, 'student'));
         $this->assertTrue($admin->fresh()->hasRole('admin'));
 
-        $this->put(route('admin.users.update', $student), $form($student, 'instructor'))->assertSessionHasNoErrors();
-        $this->assertTrue($student->fresh()->hasRole('instructor'));
+        $this->put(route('admin.users.update', $student), $form($student, 'event-staff'))->assertSessionHasNoErrors();
+        $this->assertTrue($student->fresh()->hasRole('event-staff'));
+
+        // A pakar needs at least one school, a mentor a pakar to work under.
+        $this->put(route('admin.users.update', $student), $form($student, 'pakar'))->assertSessionHasErrors('schools');
+        $this->put(route('admin.users.update', $student), $form($student, 'mentor'))->assertSessionHasErrors('supervisor_id');
     }
 }

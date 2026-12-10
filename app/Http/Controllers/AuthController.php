@@ -41,7 +41,7 @@ class AuthController extends Controller
             }
 
             // Redirect based on user role
-            if ($user && ($user->isSuperAdmin() || $user->isAdmin() || $user->isInstructor() || $user->isContentManager())) {
+            if ($user && $user->can('access admin panel')) {
                 return $this->done($request, redirect()->intended('/admin'));
             }
 

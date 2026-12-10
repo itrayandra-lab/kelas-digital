@@ -41,8 +41,8 @@ class AdminCourseLearnersTest extends TestCase
         }
         $enroll($learner('Budi', ['origin_type' => 'karyawan', 'institution' => 'RayCorp']), ['payment_status' => 'pending', 'payment_method' => 'trial']);
         $enroll($learner('Citra'), ['payment_status' => 'pending', 'status' => 'pending']);
-        // An instructor who enrolled to check the course isn't a learner.
-        $enroll(User::factory()->create(['name' => 'Pak Pengecek', 'username' => 'pengecek'])->assignRole('instructor'), ['payment_status' => 'completed']);
+        // A mentor who enrolled to check the course isn't a learner.
+        $enroll(User::factory()->create(['name' => 'Pak Pengecek', 'username' => 'pengecek'])->assignRole('mentor'), ['payment_status' => 'completed']);
 
         $this->actingAs(User::factory()->create(['username' => 'adminray'])->assignRole('admin'));
         $this->get(route('admin.courses.show', $course->id))->assertOk()
@@ -70,8 +70,10 @@ class AdminCourseLearnersTest extends TestCase
         $this->assertSame(['40', '90'], array_slice($ani, -2));
         $this->assertCount(4, $lines); // header + 3 learners, no instructor
 
-        // Instructors see the learners but not the money.
-        $this->actingAs(User::factory()->create(['username' => 'instruktur'])->assignRole('instructor'));
+        // The class's mentor sees the learners but not the money.
+        $mentor = User::factory()->create(['username' => 'instruktur'])->assignRole('mentor');
+        $course->update(['created_by' => $mentor->id]);
+        $this->actingAs($mentor);
         $this->get(route('admin.courses.show', $course->id))->assertOk()->assertSee('Ani')->assertDontSee('Pendapatan');
     }
 }

@@ -23,8 +23,9 @@ class AdminMiddleware
 
         $user = Auth::user();
 
-        // Instructors and content managers get in too; each page and menu item is still limited by its own permission.
-        if (! $user->hasAnyRole(['admin', 'Super-Admin', 'instructor', 'content-manager'])) {
+        // Every staff role (pakar, mentor, content manager, event staff) has this permission; each page and menu item
+        // is still limited by its own permission.
+        if (! $user->can('access admin panel')) {
             // Log unauthorized access attempt (optional)
             \Log::warning('Unauthorized admin access attempt', [
                 'user_id' => $user->id,

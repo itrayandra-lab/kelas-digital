@@ -44,6 +44,19 @@
                     @error('schools.*')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                 </fieldset>
 
+                <div>
+                    <label for="user_id" class="block text-sm font-medium text-gray-700 mb-2">Akun login</label>
+                    <select name="user_id" id="user_id"
+                        class="w-full sm:w-96 block px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
+                        <option value="">Tidak dihubungkan</option>
+                        @foreach($users as $account)
+                            <option value="{{ $account->id }}" @selected((string) old('user_id', $expert->user_id) === (string) $account->id)>{{ $account->name }}</option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-gray-500">Hubungkan ke akun pakar atau mentor orang yang sama, supaya kelas yang ia buat otomatis memakai profil ini. Akunnya dibuat di menu Users.</p>
+                    @error('user_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                </div>
+
                 <div class="grid sm:grid-cols-2 gap-6">
                     <label class="inline-flex items-center gap-2 text-sm text-gray-700">
                         <input type="checkbox" name="featured" value="1" class="rounded border-gray-300 text-primary-600" @checked(old('featured', $expert->featured))>

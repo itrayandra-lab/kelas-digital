@@ -4,7 +4,7 @@
 
 @section('content')
 
-    @if(auth()->user()->hasRole('instructor'))
+    @if(auth()->user()->hasAnyRole(['pakar', 'mentor']))
         <!-- Dashboard khusus untuk Instructor -->
         <div class="grid grid-cols-1 sm:grid-cols-1 lg:grid-cols-1 gap-6">
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
@@ -145,11 +145,11 @@
     @endif
 
     {{-- Enrollments carry learners' payment status, which instructors don't handle. --}}
-    @unless(auth()->user()->hasRole('instructor'))
+    @unless(auth()->user()->hasAnyRole(['pakar', 'mentor']))
     <div class="mt-8 bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200">
             <h2 class="text-xl font-bold text-gray-800">
-                @if(auth()->user()->hasRole('instructor'))
+                @if(auth()->user()->hasAnyRole(['pakar', 'mentor']))
                     My Course Enrollments
                 @elseif(auth()->user()->hasRole('content-manager'))
                     Recent Articles

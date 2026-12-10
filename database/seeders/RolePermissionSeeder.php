@@ -136,19 +136,27 @@ class RolePermissionSeeder extends Seeder
             'view dashboard',
         ]);
 
-        // Instructor role - Limited to course management only
-        $instructorRole = Role::updateOrCreate(['name' => 'instructor']);
-        $instructorRole->syncPermissions([
-            // Courses, their curriculum and tests (incl. marking essays) only; no categories, users, payments or settings.
-            'view courses',
-            'create courses',
-            'edit courses',
-            'view lessons',
-            'create lessons',
-            'edit lessons',
-            'delete lessons',
+        // Pakar and mentor: classes, their curriculum and tests (incl. marking essays) only; no categories, users,
+        // payments or settings. Which classes is decided per person (Course::manageableBy): a pakar sees every class
+        // in their schools, a mentor only the classes they made.
+        foreach (['pakar', 'mentor'] as $courseStaff) {
+            Role::updateOrCreate(['name' => $courseStaff])->syncPermissions([
+                'view courses',
+                'create courses',
+                'edit courses',
+                'view lessons',
+                'create lessons',
+                'edit lessons',
+                'delete lessons',
+                'access admin panel',
+                'view dashboard',
+            ]);
+        }
+
+        // Event staff: run events and scan tickets, nothing else in the admin.
+        Role::updateOrCreate(['name' => 'event-staff'])->syncPermissions([
+            'manage events',
             'access admin panel',
-            'view dashboard',
         ]);
 
         // Admin role

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\CourseRoster;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class CourseController extends Controller
@@ -27,7 +28,8 @@ class CourseController extends Controller
      */
     public function index()
     {
-        $courses = Course::with('category')->withCount('enrollments')->latest()->paginate(10);
+        // A mentor sees only their own classes, a pakar those of their schools; a mentor with none sees an empty list.
+        $courses = Course::manageableBy(auth()->user())->with('category.parent')->withCount('enrollments')->latest()->paginate(10);
 
         return view('admin.courses.index', compact('courses'));
     }
@@ -38,10 +40,8 @@ class CourseController extends Controller
     public function create()
     {
         $this->authorize('create courses');
-        $schools = CourseCategory::roots()->with('children')->orderBy('name')->get();
-        $experts = Expert::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.courses.create', compact('schools', 'experts'));
+        return view('admin.courses.create', $this->formOptions());
     }
 
     /**
@@ -50,25 +50,7 @@ class CourseController extends Controller
     public function store(Request $request)
     {
         $this->authorize('create courses');
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'expert_id' => 'required|exists:experts,id',
-            'description' => 'required',
-            'course_type' => 'required|in:paid,free',
-            'price' => 'exclude_if:course_type,free|required|integer|min:1000',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'trailer_video_id' => 'nullable|string',
-            'course_category_id' => 'required|exists:course_categories,id',
-            'level' => 'required|in:Beginner,Intermediate,Advanced',
-            'benefits' => 'nullable|string',
-            'topics_preview' => 'nullable|string',
-            'schedule_start' => 'nullable|date',
-            'schedule_end' => 'nullable|date|after_or_equal:schedule_start',
-            'meeting_platform' => 'nullable|string|max:100',
-            'meeting_link' => 'nullable|url|max:500',
-            'assessment_start_datetime' => 'nullable|date_format:Y-m-d\TH:i',
-            'assessment_end_datetime' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:assessment_start_datetime',
-        ]);
+        $data = $request->validate($this->rules());
 
         $thumbnail = 'default-course.jpg';
         if ($request->hasFile('thumbnail')) {
@@ -77,7 +59,10 @@ class CourseController extends Controller
 
         $course = Course::create([
             'title' => $data['title'],
-            'expert_id' => $data['expert_id'],
+            'expert_id' => $data['expert_id'] ?? null,
+            // Without an expert profile the class shows its maker's name as the instructor.
+            'instructor' => $request->user()->name,
+            'created_by' => $request->user()->id,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? 0),
@@ -187,10 +172,8 @@ class CourseController extends Controller
     {
         $this->authorize('edit courses');
         $course = Course::with('category')->findOrFail($id);
-        $schools = CourseCategory::roots()->with('children')->orderBy('name')->get();
-        $experts = Expert::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.courses.edit', compact('course', 'schools', 'experts'));
+        return view('admin.courses.edit', ['course' => $course] + $this->formOptions());
     }
 
     /**
@@ -201,29 +184,11 @@ class CourseController extends Controller
         $this->authorize('edit courses');
         $course = Course::findOrFail($id);
 
-        $data = $request->validate([
-            'title' => 'required|string|max:255',
-            'expert_id' => 'required|exists:experts,id',
-            'description' => 'required',
-            'course_type' => 'required|in:paid,free',
-            'price' => 'exclude_if:course_type,free|required|integer|min:1000',
-            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
-            'trailer_video_id' => 'nullable|string',
-            'course_category_id' => 'required|exists:course_categories,id',
-            'level' => 'required|in:Beginner,Intermediate,Advanced',
-            'benefits' => 'nullable|string',
-            'topics_preview' => 'nullable|string',
-            'schedule_start' => 'nullable|date',
-            'schedule_end' => 'nullable|date|after_or_equal:schedule_start',
-            'meeting_platform' => 'nullable|string|max:100',
-            'meeting_link' => 'nullable|url|max:500',
-            'assessment_start_datetime' => 'nullable|date_format:Y-m-d\TH:i',
-            'assessment_end_datetime' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:assessment_start_datetime',
-        ]);
+        $data = $request->validate($this->rules());
 
         $payload = [
             'title' => $data['title'],
-            'expert_id' => $data['expert_id'],
+            'expert_id' => $data['expert_id'] ?? $course->expert_id,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? $course->price),
@@ -259,5 +224,51 @@ class CourseController extends Controller
         $course->delete();
 
         return redirect()->route('admin.courses.index')->with('success', 'Course deleted successfully.');
+    }
+
+    /**
+     * Schools with their programs, and the experts the class can be shown under, as far as this user may use them:
+     * admins get everything; a pakar or mentor only their schools and their own expert profile.
+     */
+    private function formOptions(): array
+    {
+        $user = auth()->user();
+        $allowed = $user->courseCategoryIds();
+
+        return [
+            'schools' => CourseCategory::roots()->with('children')->orderBy('name')->get()
+                ->when($allowed !== null, fn ($schools) => $schools->whereIn('id', $allowed)->values()),
+            'experts' => $user->managesAllCourses()
+                ? Expert::orderBy('name')->get(['id', 'name'])
+                : Expert::where('user_id', $user->id)->get(['id', 'name']),
+        ];
+    }
+
+    private function rules(): array
+    {
+        $user = auth()->user();
+        $allowed = $user->courseCategoryIds();
+
+        return [
+            'title' => 'required|string|max:255',
+            'expert_id' => $user->managesAllCourses()
+                ? ['required', 'exists:experts,id']
+                : ['nullable', Rule::in(Expert::where('user_id', $user->id)->pluck('id'))],
+            'description' => 'required',
+            'course_type' => 'required|in:paid,free',
+            'price' => 'exclude_if:course_type,free|required|integer|min:1000',
+            'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'trailer_video_id' => 'nullable|string',
+            'course_category_id' => array_filter(['required', 'exists:course_categories,id', $allowed === null ? null : Rule::in($allowed)]),
+            'level' => 'required|in:Beginner,Intermediate,Advanced',
+            'benefits' => 'nullable|string',
+            'topics_preview' => 'nullable|string',
+            'schedule_start' => 'nullable|date',
+            'schedule_end' => 'nullable|date|after_or_equal:schedule_start',
+            'meeting_platform' => 'nullable|string|max:100',
+            'meeting_link' => 'nullable|url|max:500',
+            'assessment_start_datetime' => 'nullable|date_format:Y-m-d\TH:i',
+            'assessment_end_datetime' => 'nullable|date_format:Y-m-d\TH:i|after_or_equal:assessment_start_datetime',
+        ];
     }
 }

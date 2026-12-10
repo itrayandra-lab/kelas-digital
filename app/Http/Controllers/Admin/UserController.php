@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\CourseCategory;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,7 @@ use Spatie\Permission\Models\Role;
 class UserController extends Controller
 {
     /** Roles the user form may give. Super-Admin is set up on the server only, never through the form. */
-    private const ASSIGNABLE_ROLES = ['student', 'instructor', 'content-manager', 'admin'];
+    private const ASSIGNABLE_ROLES = ['student', 'mentor', 'pakar', 'event-staff', 'content-manager', 'admin'];
 
     /**
      * Display a listing of users.
@@ -46,7 +47,7 @@ class UserController extends Controller
     {
         $roles = Role::whereIn('name', self::ASSIGNABLE_ROLES)->get();
 
-        return view('admin.users.create', compact('roles'));
+        return view('admin.users.create', compact('roles') + $this->staffOptions());
     }
 
     /**
@@ -60,7 +61,7 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users',
             'password' => 'required|string|min:8|confirmed',
             'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
-        ]);
+        ] + $this->staffRules());
 
         $user = User::create([
             'name' => $request->name,
@@ -71,6 +72,7 @@ class UserController extends Controller
 
         // Assign role using Spatie
         $user->assignRole($request->role);
+        $this->saveStaffScope($user, $request);
 
         return redirect()->route('admin.users.index')->with('success', 'User created successfully.');
     }
@@ -99,7 +101,7 @@ class UserController extends Controller
 
         $roles = Role::whereIn('name', self::ASSIGNABLE_ROLES)->get();
 
-        return view('admin.users.edit', compact('user', 'roles'));
+        return view('admin.users.edit', compact('user', 'roles') + $this->staffOptions());
     }
 
     /**
@@ -120,7 +122,7 @@ class UserController extends Controller
             'email' => 'required|string|email|max:255|unique:users,email,'.$user->id,
             'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
             'password' => 'nullable|string|min:8|confirmed',
-        ]);
+        ] + $this->staffRules($user));
 
         $data = [
             'name' => $request->name,
@@ -140,6 +142,7 @@ class UserController extends Controller
 
         $user->update($data);
         $user->syncRoles([$request->role]);
+        $this->saveStaffScope($user, $request);
 
         return redirect()->route('admin.users.index')->with('success', 'User updated successfully.');
     }
@@ -166,5 +169,30 @@ class UserController extends Controller
         $user->delete();
 
         return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
+    }
+
+    /** Schools to give a pakar, and pakars to put a mentor under. */
+    private function staffOptions(): array
+    {
+        return [
+            'schools' => CourseCategory::roots()->orderBy('name')->get(),
+            'pakars' => User::role('pakar')->orderBy('name')->get(['id', 'name']),
+        ];
+    }
+
+    private function staffRules(?User $user = null): array
+    {
+        return [
+            'schools' => ['exclude_unless:role,pakar', 'required', 'array'],
+            'schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
+            'supervisor_id' => ['exclude_unless:role,mentor', 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
+        ];
+    }
+
+    /** A pakar keeps their schools, a mentor their pakar; any other role has neither. */
+    private function saveStaffScope(User $user, Request $request): void
+    {
+        $user->schools()->sync($request->role === 'pakar' ? $request->input('schools', []) : []);
+        $user->update(['supervisor_id' => $request->role === 'mentor' ? $request->integer('supervisor_id') : null]);
     }
 }

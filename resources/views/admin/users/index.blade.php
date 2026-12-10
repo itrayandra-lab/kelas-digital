@@ -75,7 +75,7 @@
                                     <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
                                         {{ $role->name === 'Super-Admin' ? 'bg-red-100 text-red-800' : 
                                            ($role->name === 'admin' ? 'bg-purple-100 text-purple-800' : 
-                                           ($role->name === 'instructor' ? 'bg-blue-100 text-blue-800' : 
+                                           (in_array($role->name, ['pakar', 'mentor']) ? 'bg-blue-100 text-blue-800' :
                                            ($role->name === 'content-manager' ? 'bg-yellow-100 text-yellow-800' : 
                                            'bg-green-100 text-green-800'))) }}">
                                         {{ ucfirst(str_replace('-', ' ', $role->name)) }}
