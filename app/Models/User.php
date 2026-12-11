@@ -45,6 +45,30 @@ class User extends Authenticatable
         'Super-Admin' => 'Super Admin',
     ];
 
+    /**
+     * Accounts are managed inside the admin menu group they work in (pakar and mentor under Kelas, petugas under
+     * Event, ...). Key: the ?role= filter of that menu item; value: page title and the tabs shown on it.
+     */
+    public const ROLE_GROUPS = [
+        'pakar,mentor' => ['Pakar & Mentor', ['pakar,mentor' => 'Per sekolah', 'pakar' => 'Pakar', 'mentor' => 'Mentor']],
+        'event-staff' => ['Petugas Event', []],
+        'penulis,content-manager' => ['Penulis & Pengelola Artikel', ['penulis,content-manager' => 'Semua', 'penulis' => 'Penulis', 'content-manager' => 'Pengelola Artikel']],
+        'student' => ['Peserta', []],
+        'admin' => ['Akun Admin', []],
+    ];
+
+    /** The ROLE_GROUPS key a role filter (one role or a group's list) belongs to. */
+    public static function roleGroup(?string $role): ?string
+    {
+        foreach (array_keys(self::ROLE_GROUPS) as $group) {
+            if ($role === $group || in_array($role, explode(',', $group), true)) {
+                return $group;
+            }
+        }
+
+        return null;
+    }
+
     /** Where a learner comes from; the institution name is asked for everyone except the general public. */
     public const ORIGINS = [
         'mahasiswa' => 'Mahasiswa / Universitas',

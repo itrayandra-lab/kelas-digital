@@ -1,6 +1,12 @@
 @extends('layouts.admin')
 
-@section('title', 'Kelola Pengguna')
+@php
+    // Opened from a menu group (Kelas, Event, Konten, ...): only that group's accounts and tabs.
+    $group = \App\Models\User::roleGroup($role);
+    [$pageTitle, $tabs] = $group ? \App\Models\User::ROLE_GROUPS[$group]
+        : ['Semua Pengguna', ['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'penulis,content-manager' => 'Penulis & Pengelola Artikel', 'event-staff' => 'Petugas Event', 'student' => 'Peserta', 'admin' => 'Admin']];
+@endphp
+@section('title', $pageTitle)
 
 @section('content')
 
@@ -27,17 +33,19 @@
     </div>
     <a href="{{ route('admin.users.create', ['role' => $role]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
-        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis' => 'Tambah Penulis', 'event-staff' => 'Tambah Petugas Event'][$role] ?? 'Tambah Pengguna' }}
+        {{ ['pakar,mentor' => 'Tambah Pakar atau Mentor', 'mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis,content-manager' => 'Tambah Penulis', 'penulis' => 'Tambah Penulis', 'content-manager' => 'Tambah Pengelola Artikel', 'event-staff' => 'Tambah Petugas Event', 'student' => 'Tambah Peserta', 'admin' => 'Tambah Admin'][$role] ?? 'Tambah Pengguna' }}
     </a>
 </div>
 
 {{-- Role tabs: a mentor is added from the Mentor tab, so the role and its pakar fields are already open. --}}
-<nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter role">
-    @foreach (['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'penulis' => 'Penulis', 'event-staff' => 'Petugas Event', 'content-manager' => 'Pengelola Artikel', 'admin' => 'Admin', 'student' => 'Peserta'] as $value => $label)
+@if($tabs)
+<nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter peran">
+    @foreach ($tabs as $value => $label)
         <a href="{{ route('admin.users.index', array_filter(['role' => $value])) }}"
             class="px-3 py-1.5 rounded-full border {{ $role === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
     @endforeach
 </nav>
+@endif
 
 @if(session('success'))
     <div role="status" class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">

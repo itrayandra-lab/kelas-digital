@@ -6,7 +6,7 @@
 
 <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8">
     <div>
-        <a href="{{ route('admin.users.index') }}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
+        <a href="{{ route('admin.users.index', array_filter(['role' => \App\Models\User::roleGroup($user->getRoleNames()->first())])) }}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
             <i class="fas fa-arrow-left w-5 h-5 mr-2 text-sm" aria-hidden="true"></i>
             Kembali ke daftar pengguna
         </a>

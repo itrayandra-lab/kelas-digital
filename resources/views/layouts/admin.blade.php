@@ -73,175 +73,138 @@
                     </a>
                 </div>
 
-                <!-- Kelas Group - Only for users with course permissions -->
+                @php
+                    $link = fn (bool $on) => 'flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 '.($on ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100');
+                    $heading = 'px-4 pb-1 text-xs font-semibold text-gray-500 uppercase tracking-wider';
+                    $me = auth()->user();
+                    // Each kind of account is listed inside the group it works in, so find which group the open user page belongs to.
+                    $onUsers = request()->routeIs('admin.users.*');
+                    $userGroup = $onUsers ? \App\Models\User::roleGroup(request('role') ?: \App\Models\User::find(request()->route('user'))?->getRoleNames()->first()) : null;
+                    $people = fn (?string $group) => $onUsers && $userGroup === $group;
+                    $curriculumOf = request()->routeIs('admin.curriculum.*') ? request()->route('course') : null;
+                @endphp
+
                 @can('view courses')
-                <div x-data="{ 
-                    open: localStorage.getItem('course-group-open') !== 'false' 
-                }">
-                    <button @click="open = !open; localStorage.setItem('course-group-open', open)" 
-                        class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>Kelas</span>
-                        <i class="fas fa-chevron-down transition-transform duration-200" 
-                           :class="{ 'rotate-180': open }"></i>
-                    </button>
-                    <div x-show="open" 
-                         x-collapse
-                         class="space-y-1 mt-2">
-                        @can('view courses')
-                        <a href="{{ route('admin.courses.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.courses.*') || (request()->routeIs('admin.curriculum.*') && ! request()->route('course')?->is_assessment) ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-book-open mr-3 text-base"></i>
-                            Kelola Kelas
-                        </a>
-                        @endcan
-                        
-                        @can('view course categories')
-                        <a href="{{ route('admin.course-categories.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') && ! request()->route('course_category')?->parent_id ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-school mr-3 text-base"></i>
-                            Kelola Sekolah
-                        </a>
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Kelas</p>
+                    @can('view course categories')
+                    <p class="px-4 pb-1 text-xs text-gray-400">Urutannya: sekolah, lalu program, lalu kelas.</p>
+                    <a href="{{ route('admin.course-categories.index') }}" class="{{ $link(request()->routeIs('admin.course-categories.*') && ! request()->route('course_category')?->parent_id) }}">
+                        <i class="fas fa-school mr-3 text-base" aria-hidden="true"></i> Sekolah
+                    </a>
+                    <a href="{{ route('admin.programs.index') }}" class="{{ $link(request()->routeIs('admin.programs.*') || (bool) request()->route('course_category')?->parent_id) }}">
+                        <i class="fas fa-layer-group mr-3 text-base" aria-hidden="true"></i> Program
+                    </a>
+                    @endcan
+                    <a href="{{ route('admin.courses.index') }}" class="{{ $link(request()->routeIs('admin.courses.*') || ($curriculumOf && ! $curriculumOf->is_assessment)) }}">
+                        <i class="fas fa-book-open mr-3 text-base" aria-hidden="true"></i> Kelas
+                    </a>
+                    @can('view users')
+                    <a href="{{ route('admin.users.index', ['role' => 'pakar,mentor']) }}" class="{{ $link($people('pakar,mentor')) }}">
+                        <i class="fas fa-chalkboard-user mr-3 text-base" aria-hidden="true"></i> Pakar &amp; Mentor
+                    </a>
+                    @endcan
+                </div>
+                @endcan
 
-                        <a href="{{ route('admin.programs.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.programs.*') || request()->route('course_category')?->parent_id ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-layer-group mr-3 text-base"></i>
-                            Kelola Program
-                        </a>
-                        @endcan
-
-                        @can('manage assessments')
-                        <a href="{{ route('admin.assessments.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.assessments.*') || (request()->routeIs('admin.curriculum.*') && request()->route('course')?->is_assessment) ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-clipboard-check mr-3 text-base"></i>
-                            Kelola Assessment
-                        </a>
-                        @endcan
-                    </div>
+                @can('manage assessments')
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Assessment</p>
+                    <a href="{{ route('admin.assessments.index') }}" class="{{ $link(request()->routeIs('admin.assessments.*') || ($curriculumOf && $curriculumOf->is_assessment)) }}">
+                        <i class="fas fa-clipboard-check mr-3 text-base" aria-hidden="true"></i> Kelola Assessment
+                    </a>
                 </div>
                 @endcan
 
                 @can('manage events')
-                <div>
-                    <p class="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Event</p>
-                    <a href="{{ route('admin.events.index') }}"
-                        class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.events.*') && ! request()->routeIs('admin.events.scan-picker') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                        <i class="fas fa-calendar-days mr-3 text-base"></i>
-                        Kelola Event
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Event</p>
+                    <a href="{{ route('admin.events.index') }}" class="{{ $link(request()->routeIs('admin.events.*') && ! request()->routeIs('admin.events.scan-picker')) }}">
+                        <i class="fas fa-calendar-days mr-3 text-base" aria-hidden="true"></i> Kelola Event
                     </a>
-                    <a href="{{ route('admin.events.scan-picker') }}"
-                        class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.events.scan-picker') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                        <i class="fas fa-qrcode mr-3 text-base"></i>
-                        Scan Tiket
+                    <a href="{{ route('admin.events.scan-picker') }}" class="{{ $link(request()->routeIs('admin.events.scan-picker')) }}">
+                        <i class="fas fa-qrcode mr-3 text-base" aria-hidden="true"></i> Scan Tiket
                     </a>
+                    @can('view users')
+                    <a href="{{ route('admin.users.index', ['role' => 'event-staff']) }}" class="{{ $link($people('event-staff')) }}">
+                        <i class="fas fa-id-badge mr-3 text-base" aria-hidden="true"></i> Petugas Event
+                    </a>
+                    @endcan
                 </div>
                 @endcan
 
-                <!-- Konten Group - Only for users with article permissions -->
                 @can('view articles')
-                <div x-data="{ 
-                    open: localStorage.getItem('content-group-open') !== 'false' 
-                }">
-                    <button @click="open = !open; localStorage.setItem('content-group-open', open)" 
-                        class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>Konten</span>
-                        <i class="fas fa-chevron-down transition-transform duration-200" 
-                           :class="{ 'rotate-180': open }"></i>
-                    </button>
-                    <div x-show="open" 
-                         x-collapse
-                         class="space-y-1 mt-2">
-                        @can('view articles')
-                        <a href="{{ route('admin.articles.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.articles.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-file-alt mr-3 text-base"></i>
-                            Kelola Artikel
-                        </a>
-
-                        <a href="{{ route('admin.hero-slider.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.hero-slider.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-images mr-3 text-base"></i>
-                            Hero Slider
-                        </a>
-                        @endcan
-                        
-                        @can('view article categories')
-                        <a href="{{ route('admin.article-categories.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.article-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-folder-open mr-3 text-base"></i>
-                            Kategori Artikel
-                        </a>
-                        @endcan
-                        
-                        @can('view tags')
-                        <a href="{{ route('admin.tags.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.tags.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-tags mr-3 text-base"></i>
-                            Tag
-                        </a>
-                        @endcan
-                        
-                        @can('manage site settings')
-                        <a href="{{ route('admin.site-settings.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.site-settings.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-cog mr-3 text-base"></i>
-                            Pengaturan Situs
-                        </a>
-                        @endcan
-                    </div>
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Konten</p>
+                    <a href="{{ route('admin.articles.index') }}" class="{{ $link(request()->routeIs('admin.articles.*')) }}">
+                        <i class="fas fa-file-alt mr-3 text-base" aria-hidden="true"></i> Artikel
+                    </a>
+                    @can('view article categories')
+                    <a href="{{ route('admin.article-categories.index') }}" class="{{ $link(request()->routeIs('admin.article-categories.*')) }}">
+                        <i class="fas fa-folder-open mr-3 text-base" aria-hidden="true"></i> Kategori Artikel
+                    </a>
+                    @endcan
+                    @can('view tags')
+                    <a href="{{ route('admin.tags.index') }}" class="{{ $link(request()->routeIs('admin.tags.*')) }}">
+                        <i class="fas fa-tags mr-3 text-base" aria-hidden="true"></i> Tag
+                    </a>
+                    @endcan
+                    <a href="{{ route('admin.hero-slider.index') }}" class="{{ $link(request()->routeIs('admin.hero-slider.*')) }}">
+                        <i class="fas fa-images mr-3 text-base" aria-hidden="true"></i> Hero Slider
+                    </a>
+                    @can('view users')
+                    <a href="{{ route('admin.users.index', ['role' => 'penulis,content-manager']) }}" class="{{ $link($people('penulis,content-manager')) }}">
+                        <i class="fas fa-pen-nib mr-3 text-base" aria-hidden="true"></i> Penulis &amp; Pengelola
+                    </a>
+                    @endcan
                 </div>
                 @endcan
 
-                <!-- Sistem Group - Only show if user has at least one system permission -->
-                @if(auth()->user()->can('view users') || auth()->user()->can('manage roles and permissions') || auth()->user()->can('manage enrollments') || auth()->user()->can('view share domains'))
-                <div x-data="{ 
-                    open: localStorage.getItem('system-group-open') !== 'false' 
-                }">
-                    <button @click="open = !open; localStorage.setItem('system-group-open', open)" 
-                        class="flex items-center justify-between w-full px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider hover:text-gray-700 transition-colors duration-200">
-                        <span>Sistem</span>
-                        <i class="fas fa-chevron-down transition-transform duration-200" 
-                           :class="{ 'rotate-180': open }"></i>
-                    </button>
-                    <div x-show="open"
-                         x-collapse
-                         class="space-y-1 mt-2">
-                        @can('view users')
-                        <a href="{{ route('admin.users.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.users.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-users mr-3 text-base"></i>
-                            Kelola Pengguna
-                        </a>
-                        @endcan
-                        
-                        @can('manage roles and permissions')
-                        <a href="{{ route('admin.roles.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.roles.*') || request()->routeIs('admin.activity-log.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-user-shield mr-3 text-base"></i>
-                            Peran & Izin
-                        </a>
-                        @endcan
-                        
-                        @can('manage enrollments')
-                        <a href="{{ route('admin.payments.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.payments.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-credit-card mr-3 text-base"></i>
-                            Pembayaran
-                        </a>
-                        <a href="{{ route('admin.vouchers.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.vouchers.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-ticket-alt mr-3 text-base"></i>
-                            Voucher
-                        </a>
-                        @endcan
-                        
-                        @can('view share domains')
-                        <a href="{{ route('admin.share-domains.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.share-domains.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
-                            <i class="fas fa-network-wired mr-3 text-base"></i>
-                            Domain Berbagi
-                        </a>
-                        @endcan
-                    </div>
+                @if($me->can('view users') || $me->can('manage enrollments'))
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Peserta &amp; Pembayaran</p>
+                    @can('view users')
+                    <a href="{{ route('admin.users.index', ['role' => 'student']) }}" class="{{ $link($people('student')) }}">
+                        <i class="fas fa-user-graduate mr-3 text-base" aria-hidden="true"></i> Peserta
+                    </a>
+                    @endcan
+                    @can('manage enrollments')
+                    <a href="{{ route('admin.payments.index') }}" class="{{ $link(request()->routeIs('admin.payments.*')) }}">
+                        <i class="fas fa-credit-card mr-3 text-base" aria-hidden="true"></i> Pembayaran
+                    </a>
+                    <a href="{{ route('admin.vouchers.index') }}" class="{{ $link(request()->routeIs('admin.vouchers.*')) }}">
+                        <i class="fas fa-ticket-alt mr-3 text-base" aria-hidden="true"></i> Voucher
+                    </a>
+                    @endcan
+                </div>
+                @endif
+
+                @if($me->can('view users') || $me->can('manage roles and permissions') || $me->can('manage site settings') || $me->can('view share domains'))
+                <div class="space-y-1">
+                    <p class="{{ $heading }}">Sistem</p>
+                    @can('view users')
+                    <a href="{{ route('admin.users.index', ['role' => 'admin']) }}" class="{{ $link($people('admin')) }}">
+                        <i class="fas fa-user-tie mr-3 text-base" aria-hidden="true"></i> Akun Admin
+                    </a>
+                    <a href="{{ route('admin.users.index') }}" class="{{ $link($people(null)) }}">
+                        <i class="fas fa-users mr-3 text-base" aria-hidden="true"></i> Semua Pengguna
+                    </a>
+                    @endcan
+                    @can('manage roles and permissions')
+                    <a href="{{ route('admin.roles.index') }}" class="{{ $link(request()->routeIs('admin.roles.*') || request()->routeIs('admin.activity-log.*')) }}">
+                        <i class="fas fa-user-shield mr-3 text-base" aria-hidden="true"></i> Peran &amp; Izin
+                    </a>
+                    @endcan
+                    @can('manage site settings')
+                    <a href="{{ route('admin.site-settings.index') }}" class="{{ $link(request()->routeIs('admin.site-settings.*')) }}">
+                        <i class="fas fa-cog mr-3 text-base" aria-hidden="true"></i> Pengaturan Situs
+                    </a>
+                    @endcan
+                    @can('view share domains')
+                    <a href="{{ route('admin.share-domains.index') }}" class="{{ $link(request()->routeIs('admin.share-domains.*')) }}">
+                        <i class="fas fa-network-wired mr-3 text-base" aria-hidden="true"></i> Domain Berbagi
+                    </a>
+                    @endcan
                 </div>
                 @endif
             </nav>

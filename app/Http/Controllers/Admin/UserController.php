@@ -187,10 +187,11 @@ class UserController extends Controller
         }
 
         // Remove all roles before deleting user
+        $role = $user->roles->first()?->name;
         $user->syncRoles([]);
         $user->delete();
 
-        return redirect()->route('admin.users.index')->with('success', "Akun {$user->name} dihapus.");
+        return redirect()->route('admin.users.index', array_filter(['role' => User::roleGroup($role)]))->with('success', "Akun {$user->name} dihapus.");
     }
 
     /** The Pakar & Mentor tab: each school with its pakars, every mentor under their pakar. */
