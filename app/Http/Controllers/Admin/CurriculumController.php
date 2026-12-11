@@ -60,7 +60,7 @@ class CurriculumController extends Controller
 
         $attempt->essay_marks = $essayIds->mapWithKeys(fn ($id) => [$id => (float) $data['marks'][$id]])->all();
         $attempt->reviewed_at = now();
-        $attempt->grade($questions, $course->post_test_pass_score);
+        $attempt->grade($questions, $course);
         $attempt->save();
 
         return $this->back($course, "Penilaian {$attempt->user->name} disimpan. Nilai: {$attempt->score}.", 'jawaban');
@@ -156,9 +156,14 @@ class CurriculumController extends Controller
 
     public function updateSettings(Request $request, Course $course)
     {
-        $course->update($request->validate(['post_test_pass_score' => 'required|integer|min:1|max:100']));
+        $course->update($request->validate([
+            'post_test_pass_score' => 'required|integer|min:1|max:100',
+            'essay_weight' => 'required|integer|min:0|max:100',
+        ], [
+            'essay_weight.*' => 'Bobot essay diisi angka 0 sampai 100.',
+        ]));
 
-        return $this->back($course, 'Nilai minimal lulus disimpan.', 'tes');
+        return $this->back($course, 'Pengaturan nilai post-test disimpan.', 'tes');
     }
 
     public function storeQuestion(Request $request, CourseSection $section, string $kind)

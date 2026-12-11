@@ -120,7 +120,7 @@ class QuizAttempt extends Model
      * Essays go to the AI grader; an empty essay is simply wrong. If the AI can't be reached or the
      * question has no answer key, the essay stays unmarked and the attempt waits for an admin.
      */
-    public function finish(Collection $questions, int $passScore, EssayGrader $grader): void
+    public function finish(Collection $questions, Course $course, EssayGrader $grader): void
     {
         $marks = (array) $this->essay_marks;
         $feedback = (array) $this->ai_feedback;
@@ -148,14 +148,18 @@ class QuizAttempt extends Model
 
         $this->essay_marks = $marks;
         $this->ai_feedback = $feedback;
-        $this->grade($questions, $passScore);
+        $this->grade($questions, $course);
     }
 
     /**
      * Scores the attempt. Choice questions are checked automatically; essays count only once marked,
      * so an attempt with an unmarked essay stays pending without a score. Essay marks are 0 to 1.
+     *
+     * In a class, as in a school exam, the choice questions and the essays are each scored out of 100 and
+     * combined by the class's essay weight: 60/40 by default, whatever the number of questions on each side.
+     * An assessment counts every question as one point; its ranking weighs competencies instead.
      */
-    public function grade(Collection $questions, int $passScore): void
+    public function grade(Collection $questions, Course $course): void
     {
         $marks = (array) $this->essay_marks;
         $hasUnmarkedEssay = $questions->contains(fn ($q) => $q->type === 'essay' && ! array_key_exists($q->id, $marks));
@@ -166,17 +170,24 @@ class QuizAttempt extends Model
             return;
         }
 
-        // Every question is worth one point; partial answers earn part of it.
-        $points = $questions->sum(fn ($q) => $q->type === 'essay'
-            ? (float) $marks[$q->id]
-            : $q->scoreFor($this->answers[$q->id] ?? null));
-        $score = $questions->isEmpty() ? 100 : (int) round($points / $questions->count() * 100);
+        // Each question earns 0 to 1; partial answers earn part of it.
+        $credit = fn ($q) => $q->type === 'essay' ? (float) $marks[$q->id] : $q->scoreFor($this->answers[$q->id] ?? null);
+        $average = fn (Collection $part) => $part->isEmpty() ? null : $part->sum($credit) / $part->count();
+        [$essays, $choices] = $questions->partition(fn ($q) => $q->type === 'essay');
+        [$essayAvg, $choiceAvg] = [$average($essays), $average($choices)];
+
+        $share = match (true) {
+            $questions->isEmpty() => 1.0,
+            $course->is_assessment, $essayAvg === null || $choiceAvg === null => $average($questions),
+            default => $choiceAvg * (100 - $course->essay_weight) / 100 + $essayAvg * $course->essay_weight / 100,
+        };
+        $score = (int) round($share * 100);
 
         $this->fill([
             'status' => 'graded',
             'score' => $score,
             // The pre-test only needs to be taken; the post-test must reach the course's pass score.
-            'passed' => $this->kind === 'pre' || $score >= $passScore,
+            'passed' => $this->kind === 'pre' || $score >= $course->post_test_pass_score,
         ]);
     }
 

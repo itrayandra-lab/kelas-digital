@@ -31,7 +31,7 @@ class GradeEssayAnswers implements ShouldQueue
             return;
         }
 
-        $attempt->finish($attempt->questions(), $attempt->course->post_test_pass_score, $grader);
+        $attempt->finish($attempt->questions(), $attempt->course, $grader);
 
         // An admin may have marked it while the AI was answering: the admin's marks win.
         DB::transaction(function () use ($attempt) {

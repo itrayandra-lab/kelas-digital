@@ -145,7 +145,7 @@ class TestController extends Controller
 
         // Choice questions are marked right away; a test with essays stays pending until they are marked.
         if ($finished) {
-            $attempt->grade($questions, $course->post_test_pass_score);
+            $attempt->grade($questions, $course);
         }
 
         $attempt->save();

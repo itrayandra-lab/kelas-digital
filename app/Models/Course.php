@@ -63,6 +63,7 @@ class Course extends Model
         'meeting_platform',
         'meeting_link',
         'post_test_pass_score',
+        'essay_weight',
         'assessment_start_datetime',
         'assessment_end_datetime',
         'is_assessment',
@@ -93,6 +94,7 @@ class Course extends Model
         'assessment_start_datetime' => 'datetime',
         'assessment_end_datetime' => 'datetime',
         'is_assessment' => 'boolean',
+        'essay_weight' => 'integer',
     ];
 
     /**

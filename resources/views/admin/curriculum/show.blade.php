@@ -215,17 +215,26 @@
                 Daftar kompetensi dan bobotnya diatur di <a href="{{ route('admin.assessments.results', $course) }}" class="text-primary-600 font-semibold underline">Hasil &amp; Peringkat</a>.
             </p>
         @else
-        <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col md:flex-row md:items-center gap-4 justify-between">
-            <p class="text-sm text-gray-600">
-                Setiap modul punya <strong>pre-test</strong> (pilihan ganda &amp; benar/salah, cukup dikerjakan) dan <strong>post-test</strong>
-                (boleh essay, harus lulus sebelum modul berikutnya terbuka). Soal muncul satu per satu: {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik per soal pilihan
-                dan {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit per essay. Essay dinilai AI berdasarkan kunci jawaban, atau kamu nilai sendiri di tab Jawaban.
-            </p>
-            <form data-tour="pass-score" method="POST" action="{{ route('admin.curriculum.settings', $course) }}" class="flex items-center gap-2 flex-shrink-0">
+        <div class="p-4 bg-white rounded-lg shadow-sm border border-gray-200 flex flex-col lg:flex-row lg:items-center gap-4 justify-between">
+            <div class="text-sm text-gray-600 space-y-2">
+                <p>
+                    Setiap modul punya <strong>pre-test</strong> (pilihan ganda &amp; benar/salah, cukup dikerjakan) dan <strong>post-test</strong>
+                    (boleh essay, harus lulus sebelum modul berikutnya terbuka). Soal muncul satu per satu: {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik per soal pilihan
+                    dan {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit per essay. Essay dinilai AI berdasarkan kunci jawaban, atau kamu nilai sendiri di tab Jawaban.
+                </p>
+                <p>
+                    Nilai post-test yang berisi essay: soal pilihan dan essay dinilai terpisah lalu digabung, seperti ujian sekolah.
+                    Dengan bobot essay {{ $course->essay_weight }}%, peserta yang benar semua di soal pilihan tetapi salah semua di essay mendapat {{ 100 - $course->essay_weight }}.
+                </p>
+            </div>
+            <form data-tour="pass-score" method="POST" action="{{ route('admin.curriculum.settings', $course) }}" class="flex flex-wrap items-center gap-2 flex-shrink-0">
                 @csrf @method('PUT')
-                <label class="text-sm text-gray-700">Nilai lulus post-test</label>
-                <input type="number" name="post_test_pass_score" min="1" max="100" value="{{ $course->post_test_pass_score }}" class="w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <label for="pass-score" class="text-sm text-gray-700">Nilai lulus post-test</label>
+                <input type="number" id="pass-score" name="post_test_pass_score" min="1" max="100" inputmode="numeric" value="{{ old('post_test_pass_score', $course->post_test_pass_score) }}" class="w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <label for="essay-weight" class="text-sm text-gray-700">Bobot essay (%)</label>
+                <input type="number" id="essay-weight" name="essay_weight" min="0" max="100" inputmode="numeric" value="{{ old('essay_weight', $course->essay_weight) }}" class="w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
                 <button class="px-3 py-1.5 bg-primary-600 text-white text-sm rounded-lg">Simpan</button>
+                @error('essay_weight')<p role="alert" class="w-full text-sm text-red-600">{{ $message }}</p>@enderror
             </form>
         </div>
         @endif

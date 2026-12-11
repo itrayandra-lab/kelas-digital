@@ -519,12 +519,34 @@ class CourseLearningFlowTest extends TestCase
 
         // Through the AI path, exactly as a learner's submission is finished.
         Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => '{"skor": 55, "alasan": "Mendekati."}']]]])]);
-        $attempt->finish(collect([$multi, $essay]), 60, app(\App\Support\EssayGrader::class));
+        $attempt->finish(collect([$multi, $essay]), $this->course->fresh()->fill(['post_test_pass_score' => 60]), app(\App\Support\EssayGrader::class));
 
         $this->assertSame('graded', $attempt->status);
-        $this->assertSame(61, $attempt->score); // (2/3 + 0.55) / 2
+        $this->assertSame(62, $attempt->score); // 2/3 of the 60% for choices + 0.55 of the 40% for essays
         $this->assertTrue($attempt->passed);
         $this->assertStringContainsString('Skor 55/100', $attempt->ai_feedback[$essay->id]);
+    }
+
+    /** As in a school exam: choices and essays are scored apart and combined by the class's essay weight. */
+    public function test_essays_carry_the_class_essay_weight(): void
+    {
+        $section = $this->course->sections()->create(['title' => 'Bab bobot', 'order' => 4]);
+        $choices = collect(range(1, 4))->map(fn ($i) => $this->question($section, 'post', 'true_false', "Pernyataan {$i}", ['Benar' => true, 'Salah' => false]));
+        $essay = $this->question($section, 'post', 'essay', 'Jelaskan.', 'Kunci.');
+        $right = $choices->mapWithKeys(fn ($q) => [$q->id => $q->options->firstWhere('is_correct', true)->id])->all();
+        $score = function (float $essayMark, ?Course $course = null) use ($choices, $essay, $right) {
+            $attempt = new QuizAttempt(['kind' => 'post', 'answers' => $right + [$essay->id => 'jawaban'], 'essay_marks' => [$essay->id => $essayMark]]);
+            $attempt->grade($choices->concat([$essay]), $course ?? $this->course->fresh());
+
+            return $attempt->score;
+        };
+
+        // Every choice right: the essay alone decides the other 40% by default, however few essays there are.
+        $this->assertSame(60, $score(0));
+        $this->assertSame(80, $score(0.5));
+        $this->assertSame(80, $score(0, $this->course->fresh()->fill(['essay_weight' => 20])));
+        // An assessment keeps one point per question (4 right of 5).
+        $this->assertSame(80, $score(0, $this->course->fresh()->fill(['is_assessment' => true])));
     }
 
     public function test_payment_cannot_be_marked_complete_without_a_midtrans_order(): void
