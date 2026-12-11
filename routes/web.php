@@ -167,6 +167,7 @@ Route::prefix('admin')
 
         // Course category management
         Route::middleware('can:view course categories')->group(function () {
+            Route::get('programs', [AdminCourseCategoryController::class, 'programs'])->name('programs.index');
             Route::resource('course-categories', AdminCourseCategoryController::class)->except(['show'])
                 ->middlewareFor(['create', 'store'], 'can:create course categories')
                 ->middlewareFor(['edit', 'update'], 'can:edit course categories')

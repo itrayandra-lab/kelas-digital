@@ -5,7 +5,7 @@
 @section('content')
 
 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-    <p class="text-sm text-gray-600 max-w-2xl">Setiap sekolah punya halaman sendiri dan bisa tampil di homepage. Di dalam sekolah ada program, dan kelas dimasukkan ke salah satu program itu.</p>
+    <p class="text-sm text-gray-600 max-w-2xl">Setiap sekolah punya halaman sendiri dan bisa tampil di homepage. Program di dalam tiap sekolah diatur di menu <a href="{{ route('admin.programs.index') }}" class="font-medium text-primary-600 hover:underline">Kelola Program</a>.</p>
     @can('create course categories')
         <a href="{{ route('admin.course-categories.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors">
             <i class="fas fa-plus mr-2" aria-hidden="true"></i> Tambah Sekolah
@@ -39,7 +39,7 @@
                             <span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600">Tidak tampil di homepage</span>
                         @endif
                         @if ($school->featured)<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800">Sekolah utama</span>@endif
-                        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{{ $school->children->count() }} program · {{ $classCount }} kelas</span>
+                        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{{ $school->children_count }} program · {{ $classCount }} kelas</span>
                     </div>
                     <p class="mt-2 text-sm text-gray-600 line-clamp-2">{{ $school->description }}</p>
                 </div>
@@ -57,48 +57,13 @@
                 </div>
             </div>
 
-            <div class="p-5">
-                <h3 class="text-sm font-semibold text-gray-800 mb-2">Program di {{ $school->name }}</h3>
-                @if ($school->children->isEmpty())
-                    <p class="text-sm text-gray-500">Belum ada program. Kelas tetap bisa dimasukkan ke sekolah ini sebagai "Umum".</p>
+            <div class="px-5 py-3 text-sm">
+                @if ($school->children_count)
+                    <a href="{{ route('admin.programs.index', ['sekolah' => $school->id]) }}" class="font-medium text-primary-600 hover:text-primary-800">Lihat &amp; atur {{ $school->children_count }} program <span aria-hidden="true">→</span></a>
                 @else
-                    <ul class="divide-y divide-gray-100">
-                        @foreach ($school->children as $program)
-                            <li class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-                                <span class="font-medium text-gray-900">{{ $program->name }}</span>
-                                <span class="text-sm text-gray-500">{{ $program->courses_count }} kelas</span>
-                                @if (! $program->description)<span class="text-xs text-gray-400">belum ada deskripsi</span>@endif
-                                <span class="ml-auto flex gap-4 text-sm font-medium">
-                                    @can('edit course categories')
-                                        <a href="{{ route('admin.course-categories.edit', $program) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
-                                    @endcan
-                                    @can('delete course categories')
-                                        <form action="{{ route('admin.course-categories.destroy', $program) }}" method="POST" onsubmit="return confirm('Hapus program {{ e($program->name) }}?');">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="text-red-600 hover:text-red-800">Hapus</button>
-                                        </form>
-                                    @endcan
-                                </span>
-                            </li>
-                        @endforeach
-                    </ul>
+                    <span class="text-gray-600">Belum ada program; kelas tetap bisa dimasukkan sebagai "Umum".</span>
+                    <a href="{{ route('admin.programs.index', ['sekolah' => $school->id]) }}" class="ml-2 font-medium text-primary-600 hover:text-primary-800">Tambah program <span aria-hidden="true">→</span></a>
                 @endif
-
-                @can('create course categories')
-                    <form action="{{ route('admin.course-categories.store') }}" method="POST" class="mt-3 flex flex-col sm:flex-row gap-2">
-                        @csrf
-                        <input type="hidden" name="parent_id" value="{{ $school->id }}">
-                        <label for="new-program-{{ $school->id }}" class="sr-only">Nama program baru di {{ $school->name }}</label>
-                        <input type="text" name="name" id="new-program-{{ $school->id }}" required maxlength="255" autocomplete="off"
-                            value="{{ (string) old('parent_id') === (string) $school->id ? old('name') : '' }}"
-                            placeholder="Nama program baru, misalnya Formulasi"
-                            class="flex-1 px-4 py-2.5 text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
-                        <button type="submit" class="px-4 py-2.5 bg-gray-100 text-gray-800 font-medium text-sm rounded-lg hover:bg-gray-200">+ Tambah program</button>
-                    </form>
-                    @if ((string) old('parent_id') === (string) $school->id)
-                        @error('name')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    @endif
-                @endcan
             </div>
         </section>
     @empty

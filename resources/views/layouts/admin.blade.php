@@ -96,9 +96,15 @@
                         
                         @can('view course categories')
                         <a href="{{ route('admin.course-categories.index') }}"
-                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.course-categories.*') && ! request()->route('course_category')?->parent_id ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-school mr-3 text-base"></i>
                             Kelola Sekolah
+                        </a>
+
+                        <a href="{{ route('admin.programs.index') }}"
+                            class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.programs.*') || request()->route('course_category')?->parent_id ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
+                            <i class="fas fa-layer-group mr-3 text-base"></i>
+                            Kelola Program
                         </a>
                         @endcan
 

@@ -24,7 +24,9 @@ class ManageSchoolsTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertSeeInOrder(['Flagship Learning Family', 'Sekolah Kosmetik Indonesia', 'amAIzing Class', 'doBetter Class', 'LevelUp Class'])
             ->assertSee(asset('img/home/family-ski.webp'));
-        $this->get(route('admin.course-categories.index'))->assertOk()->assertSee('Kelola Sekolah')->assertSee('Skin Science');
+        $this->get(route('admin.course-categories.index'))->assertOk()->assertSee('Kelola Sekolah')->assertSee('Lihat &amp; atur 6 program', false);
+        $cosmetics = CourseCategory::where('slug', 'sekolah-kosmetik-indonesia')->value('id');
+        $this->get(route('admin.programs.index', ['sekolah' => $cosmetics]))->assertOk()->assertSee('Program di Sekolah Kosmetik Indonesia')->assertSee('Manufacturing &amp; Production', false);
 
         // An initial program whose name another school already uses is refused with a message.
         $form = ['name' => 'Sekolah Kuliner', 'description' => 'Belajar memasak dan bisnis kuliner.', 'theme' => 'teal', 'sort_order' => 5,
@@ -41,8 +43,10 @@ class ManageSchoolsTest extends TestCase
         $this->get(route('home'))->assertSeeInOrder(['Flagship Learning Family', 'Sekolah Kuliner'])->assertSee(asset('storage/'.$school->image));
         $this->get(route('school.show', $school->slug))->assertOk()->assertSee('Belajar memasak dan bisnis kuliner.')->assertSee('Pastry');
 
-        // A program added from the school's box, then given a description.
-        $this->post(route('admin.course-categories.store'), ['name' => 'Kopi', 'parent_id' => $school->id])->assertSessionHasNoErrors();
+        // A program added on Kelola Program, then given a description; the list can show only this school's programs.
+        $this->post(route('admin.course-categories.store'), ['name' => 'Kopi', 'parent_id' => $school->id])->assertSessionHasNoErrors()
+            ->assertRedirect(route('admin.programs.index', ['sekolah' => $school->id]));
+        $this->get(route('admin.programs.index', ['sekolah' => $school->id]))->assertSee('Kopi')->assertDontSee('Manufacturing');
         $kopi = CourseCategory::where('name', 'Kopi')->firstOrFail();
         $this->assertSame($school->id, $kopi->parent_id);
         $this->put(route('admin.course-categories.update', $kopi), ['name' => 'Kopi', 'parent_id' => $school->id, 'description' => 'Seduh kopi.'])->assertSessionHasNoErrors();

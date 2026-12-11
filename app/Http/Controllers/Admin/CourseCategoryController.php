@@ -10,19 +10,30 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
- * Kelola Sekolah: schools (top categories) with their programs (sub categories). A school has its own page and may
- * show on the homepage; a program groups the classes of a school.
+ * Kelola Sekolah and Kelola Program: schools (top categories) and their programs (sub categories). A school has its own
+ * page and may show on the homepage; a program groups the classes of a school.
  */
 class CourseCategoryController extends Controller
 {
     public function index()
     {
         // shortcut: every school and program on one page; fine for a few dozen schools, paginate schools past that.
-        $schools = CourseCategory::roots()->withCount('courses')
-            ->with(['children' => fn ($q) => $q->withCount('courses')])
+        $schools = CourseCategory::roots()->withCount(['courses', 'children'])
+            ->with(['children' => fn ($q) => $q->select('id', 'parent_id')->withCount('courses')])
             ->orderBy('sort_order')->orderBy('name')->get();
 
         return view('admin.course-categories.index', compact('schools'));
+    }
+
+    public function programs(Request $request)
+    {
+        $schools = $this->schools();
+        $school = $schools->firstWhere('id', $request->integer('sekolah'));
+        $programs = CourseCategory::whereNotNull('parent_id')->with('parent:id,name')->withCount('courses')
+            ->when($school, fn ($q) => $q->where('parent_id', $school->id))
+            ->orderBy('parent_id')->orderBy('name')->paginate(30)->withQueryString();
+
+        return view('admin.course-categories.programs', compact('schools', 'school', 'programs'));
     }
 
     public function create()
@@ -35,7 +46,7 @@ class CourseCategoryController extends Controller
         if ($request->filled('parent_id')) {
             $program = CourseCategory::create($request->validate($this->programRules()));
 
-            return redirect()->route('admin.course-categories.index')->with('success', "Program {$program->name} ditambahkan ke {$program->parent->name}.");
+            return redirect()->route('admin.programs.index', ['sekolah' => $program->parent_id])->with('success', "Program {$program->name} ditambahkan ke {$program->parent->name}.");
         }
 
         $data = $request->validate($this->schoolRules() + ['programs' => ['nullable', 'string', 'max:2000', function ($attribute, $value, $fail) {
@@ -69,7 +80,7 @@ class CourseCategoryController extends Controller
         if ($courseCategory->parent_id) {
             $courseCategory->update($request->validate($this->programRules($courseCategory)));
 
-            return redirect()->route('admin.course-categories.index')->with('success', "Program {$courseCategory->name} disimpan.");
+            return redirect()->route('admin.programs.index', ['sekolah' => $courseCategory->parent_id])->with('success', "Program {$courseCategory->name} disimpan.");
         }
 
         $data = $request->validate($this->schoolRules($courseCategory));
@@ -93,7 +104,7 @@ class CourseCategoryController extends Controller
         $courseCategory->delete();
         $this->deleteImage($courseCategory->image);
 
-        return redirect()->route('admin.course-categories.index')->with('success', "{$courseCategory->name} dihapus.");
+        return redirect()->route($courseCategory->parent_id ? 'admin.programs.index' : 'admin.course-categories.index')->with('success', "{$courseCategory->name} dihapus.");
     }
 
     /** "Program awal" on the new-school form: one program name per line. */

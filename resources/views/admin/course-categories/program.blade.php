@@ -6,8 +6,8 @@
 @section('content')
 @php $input = 'w-full block px-4 py-3 text-base border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'; @endphp
 
-<a href="{{ route('admin.course-categories.index') }}" class="inline-flex items-center mb-4 text-sm font-medium text-gray-500 hover:text-gray-700">
-    <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i> Kembali ke Kelola Sekolah
+<a href="{{ route('admin.programs.index', ['sekolah' => $school->id]) }}" class="inline-flex items-center mb-4 text-sm font-medium text-gray-500 hover:text-gray-700">
+    <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i> Kembali ke Kelola Program
 </a>
 
 <form method="POST" action="{{ $program ? route('admin.course-categories.update', $program) : route('admin.course-categories.store') }}"
@@ -41,7 +41,7 @@
 
     <div class="flex flex-wrap gap-3">
         <button type="submit" class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg shadow-sm hover:bg-primary-700">{{ $program ? 'Simpan perubahan' : 'Simpan program' }}</button>
-        <a href="{{ route('admin.course-categories.index') }}" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200">Batal</a>
+        <a href="{{ route('admin.programs.index', ['sekolah' => $school->id]) }}" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200">Batal</a>
     </div>
 </form>
 @endsection
