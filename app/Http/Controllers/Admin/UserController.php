@@ -48,12 +48,17 @@ class UserController extends Controller
         $pakar = $role === 'mentor' && $request->filled('pakar') ? User::role('pakar')->find($request->integer('pakar')) : null;
         $query->when($pakar, fn ($q) => $q->where('supervisor_id', $pakar->id));
 
+        // Learners can be narrowed to those in a class or in an assessment, and the list shows which ones.
+        $joined = $role === 'student' && in_array($request->query('ikut'), ['kelas', 'assessment'], true) ? $request->query('ikut') : '';
+        $query->when($joined, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->where('is_assessment', $joined === 'assessment')))
+            ->when($role === 'student', fn ($q) => $q->with('enrollments.course:id,title,slug,is_assessment'));
+
         $users = $query->with('supervisor:id,name', 'supervisor.schools:id,name', 'schools:id,name', 'expertProfile:id,user_id')
             ->withCount(['articles', 'mentors'])
             ->when(in_array($role, ['pakar', 'mentor'], true), fn ($q) => $q->orderBy('name'), fn ($q) => $q->latest())
             ->paginate(20)->withQueryString();
 
-        return view('admin.users.index', compact('users', 'role', 'pakar'));
+        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined'));
     }
 
     /**
@@ -101,7 +106,7 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        $user = User::with(['roles', 'enrollments.course:id,title'])->findOrFail($id);
+        $user = User::with(['roles', 'enrollments.course:id,title,slug,is_assessment'])->findOrFail($id);
 
         return view('admin.users.show', compact('user'));
     }

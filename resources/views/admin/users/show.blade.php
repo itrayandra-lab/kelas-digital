@@ -55,28 +55,46 @@
         </div>
     </div>
 
-    <div class="lg:col-span-2">
+    <div class="lg:col-span-2 space-y-6">
+        @php [$assessmentEnrollments, $classEnrollments] = $user->enrollments->partition(fn ($e) => $e->course?->is_assessment); @endphp
         <div class="bg-white rounded-lg shadow-sm">
             <div class="px-6 py-4 border-b border-gray-200">
-                <h3 class="text-lg font-bold text-gray-800">Kelas yang diikuti ({{ $user->enrollments->count() }})</h3>
+                <h3 class="text-lg font-bold text-gray-800">Kelas yang diikuti ({{ $classEnrollments->count() }})</h3>
             </div>
             <div class="p-6">
-                @if($user->enrollments->count() > 0)
-                    <div class="space-y-4">
-                        @foreach($user->enrollments as $enrollment)
-                            <div class="flex items-start justify-between gap-4">
-                                <div>
-                                    <p class="font-semibold text-gray-800">{{ $enrollment->course?->title ?? 'Kelas sudah dihapus' }}</p>
-                                    <p class="text-xs text-gray-500">Mendaftar {{ ($enrollment->enrolled_at ?? $enrollment->created_at)->translatedFormat('d M Y') }}</p>
-                                </div>
-                                @php [$label, $tone] = ['completed' => ['Lunas', 'bg-green-100 text-green-800'], 'rejected' => ['Ditolak', 'bg-red-100 text-red-800']][$enrollment->payment_status] ?? ['Menunggu pembayaran', 'bg-yellow-100 text-yellow-800']; @endphp
-                                <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $tone }}">{{ $label }}</span>
-                            </div>
-                        @endforeach
+                @forelse($classEnrollments as $enrollment)
+                    <div class="flex items-start justify-between gap-4 {{ $loop->last ? '' : 'mb-4' }}">
+                        <div>
+                            <p class="font-semibold text-gray-800">{{ $enrollment->course?->title ?? 'Kelas sudah dihapus' }}</p>
+                            <p class="text-xs text-gray-500">Mendaftar {{ ($enrollment->enrolled_at ?? $enrollment->created_at)->translatedFormat('d M Y') }}</p>
+                        </div>
+                        @php [$label, $tone] = ['completed' => ['Lunas', 'bg-green-100 text-green-800'], 'rejected' => ['Ditolak', 'bg-red-100 text-red-800']][$enrollment->payment_status] ?? ['Menunggu pembayaran', 'bg-yellow-100 text-yellow-800']; @endphp
+                        <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $tone }}">{{ $label }}</span>
                     </div>
-                @else
+                @empty
                     <p class="text-center text-gray-500 text-sm">Belum mengikuti kelas apa pun.</p>
-                @endif
+                @endforelse
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-sm">
+            <div class="px-6 py-4 border-b border-gray-200">
+                <h3 class="text-lg font-bold text-gray-800">Assessment yang diikuti ({{ $assessmentEnrollments->count() }})</h3>
+            </div>
+            <div class="p-6">
+                @forelse($assessmentEnrollments as $enrollment)
+                    <div class="flex items-start justify-between gap-4 {{ $loop->last ? '' : 'mb-4' }}">
+                        <div>
+                            <p class="font-semibold text-gray-800">{{ $enrollment->course->title }}</p>
+                            <p class="text-xs text-gray-500">Mendaftar {{ ($enrollment->enrolled_at ?? $enrollment->created_at)->translatedFormat('d M Y') }}</p>
+                        </div>
+                        @can('manage assessments')
+                            <a href="{{ route('admin.assessments.results', $enrollment->course) }}" class="shrink-0 text-sm font-medium text-primary-600 hover:underline">Lihat hasil</a>
+                        @endcan
+                    </div>
+                @empty
+                    <p class="text-center text-gray-500 text-sm">Belum mengikuti assessment apa pun.</p>
+                @endforelse
             </div>
         </div>
     </div>

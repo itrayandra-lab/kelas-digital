@@ -2,6 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Course;
+use App\Models\CourseCategory;
+use App\Models\Enrollment;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -30,5 +33,29 @@ class AdminMenuTest extends TestCase
         // Back from a staff member's page leads to the same list.
         $this->get(route('admin.users.show', $staff->id))->assertOk()
             ->assertSee(route('admin.users.index', ['role' => 'event-staff']), false);
+    }
+
+    public function test_the_learner_list_shows_classes_and_assessments_apart(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'adminpeserta'])->assignRole('admin'));
+        $make = fn (string $title, bool $assessment) => Course::create(['title' => $title, 'instructor' => 'Tim', 'description' => 'd', 'course_type' => 'free', 'price' => 0,
+            'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => CourseCategory::firstOrFail()->id, 'level' => 'Beginner', 'is_assessment' => $assessment]);
+        $enroll = fn (User $user, Course $course) => Enrollment::create(['user_id' => $user->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now(), 'payment_status' => 'completed']);
+        $class = $make('Kelas Skincare', false);
+        $exam = $make('Tes Magang', true);
+        $learner = User::factory()->create(['name' => 'Ani Kelas', 'username' => 'anikelas'])->assignRole('student');
+        $candidate = User::factory()->create(['name' => 'Budi Tes', 'username' => 'budites'])->assignRole('student');
+        $enroll($learner, $class);
+        $enroll($candidate, $exam);
+
+        $this->get(route('admin.users.index', ['role' => 'student']))->assertOk()
+            ->assertSeeInOrder(['Kelas', 'Assessment'])->assertSee('Ani Kelas')->assertSee('Budi Tes');
+        $this->get(route('admin.users.index', ['role' => 'student', 'ikut' => 'assessment']))->assertOk()
+            ->assertSee('Budi Tes')->assertSee('Tes Magang')->assertDontSee('Ani Kelas');
+        $this->get(route('admin.users.index', ['role' => 'student', 'ikut' => 'kelas']))->assertOk()
+            ->assertSee('Ani Kelas')->assertDontSee('Budi Tes');
+        $this->get(route('admin.users.show', $candidate->id))->assertOk()
+            ->assertSee('Kelas yang diikuti (0)')->assertSee('Assessment yang diikuti (1)')->assertSee(route('admin.assessments.results', $exam), false);
     }
 }
