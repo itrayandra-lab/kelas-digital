@@ -16,18 +16,15 @@
 .rh-bg img { width:100%; height:100%; object-fit:cover; object-position:center; display:block; }
 .rh .splide__spinner { display:none; }
 /* Text laid over a blank panel inside a photo. The box is cropped exactly like the picture (cover, centred),
-   so the panel text stays on the panel at any slide size. Wide screens only: on phones the panel is too small. */
-.rh-photo-box { display:none; }
-@media (min-width: 900px) {
-    .rh-bg { container-type:size; }
-    .rh-photo-box { display:block; position:absolute; pointer-events:none; container-type:inline-size;
-        width:max(100cqw, 177.78cqh); aspect-ratio:16 / 9;
-        left:calc((100cqw - max(100cqw, 177.78cqh)) / 2); top:calc((100cqh - max(100cqw, 177.78cqh) * .5625) / 2); }
-    .rh-panel { position:absolute; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:.45cqw; color:#fff; font-family:'DM Sans',sans-serif; white-space:nowrap; }
-    .rh-panel b { font-size:.74cqw; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#f5b544; }
-    .rh-panel span { font-size:.98cqw; font-weight:600; line-height:1.3; }
-    .rh-panel i { font-style:normal; color:#38c8f5; margin:0 .35em; }
-}
+   so the panel text stays on the panel at any slide size. */
+.rh-bg { container-type:size; }
+.rh-photo-box { position:absolute; pointer-events:none; container-type:inline-size;
+    width:max(100cqw, 177.78cqh); aspect-ratio:16 / 9;
+    left:calc((100cqw - max(100cqw, 177.78cqh)) / 2); top:calc((100cqh - max(100cqw, 177.78cqh) * .5625) / 2); }
+.rh-panel { position:absolute; display:flex; flex-direction:column; justify-content:center; align-items:flex-start; gap:.45cqw; color:#fff; font-family:'DM Sans',sans-serif; white-space:nowrap; }
+.rh-panel b { font-size:.74cqw; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:#f5b544; }
+.rh-panel span { font-size:.98cqw; font-weight:600; line-height:1.3; }
+.rh-panel i { font-style:normal; color:#38c8f5; margin:0 .35em; }
 /* Keeps the text side readable whatever is in the photo. */
 .rh-shade { position:absolute; inset:0; pointer-events:none; }
 .rh-slide.dark.left .rh-shade { background:linear-gradient(90deg,rgba(5,20,48,.86) 0%,rgba(5,20,48,.62) 38%,rgba(5,20,48,0) 62%); }
@@ -92,21 +89,38 @@
 
 @media (prefers-reduced-motion: reduce) { .rh-card { animation:none; } .rh-cta { transition:none; } }
 
-/* Phones and small tablets: photo on top, text below on a plain background. */
+/* Phones and small tablets: the desktop slide shrunk to the screen width, text still on the photo (management
+   request, small text accepted). --u is one pixel of the desktop slide as seen on a 1265px screen, so each size
+   below is the desktop size times --u. */
 @media (max-width: 899px) {
-    .rh-slide { flex-direction:column; align-items:stretch; min-height:0; height:100%; }
-    .rh-bg { position:relative; inset:auto; aspect-ratio:16/9; }
-    .rh-bg img { object-position:var(--focus, center); }
-    .rh-shade, .rh-cards, .rh .splide__arrow { display:none; }
-    .rh-inner { padding:1.6rem 1.25rem 3.6rem; }
-    .rh-slide.right .rh-inner { justify-content:flex-start; }
-    .rh-text { max-width:none; }
-    .rh-bar { width:44px; height:5px; margin-bottom:.9rem; }
-    .rh-cta { width:100%; justify-content:center; text-align:center; }
-    .rh-steps { max-width:none; }
-    /* Blur is costly on phones and adds nothing on the plain background used here. */
-    .rh-steps, .rh-journey { -webkit-backdrop-filter:none; backdrop-filter:none; background:#fff; }
-    .rh .splide__pagination { bottom:1.1rem; }
+    .rh-slide { --u:calc(100vw / 1265); min-height:0; max-height:none; }
+    .rh-inner { padding:calc(38 * var(--u)) calc(45 * var(--u)) calc(64 * var(--u)); }
+    .rh-text { max-width:calc(672 * var(--u)); }
+    .rh-bar { width:calc(46 * var(--u)); height:calc(5 * var(--u)); margin-bottom:calc(16 * var(--u)); }
+    .rh-label { font-size:calc(12 * var(--u)); margin-bottom:calc(13 * var(--u)); }
+    .rh-title { font-size:calc(40 * var(--u)); }
+    .rh-desc { font-size:calc(15 * var(--u)); margin-top:calc(16 * var(--u)); max-width:calc(480 * var(--u)); }
+    .rh-cta { margin-top:calc(23 * var(--u)); min-height:calc(45 * var(--u)); padding:calc(11 * var(--u)) calc(26 * var(--u)); gap:calc(9 * var(--u)); font-size:calc(15 * var(--u)); }
+    .rh-cta.navy { border-radius:calc(10 * var(--u)); }
+    /* The button looks tiny here; a wider invisible edge keeps it easy to tap. */
+    .rh-cta { position:relative; }
+    .rh-cta::after { content:''; position:absolute; inset:-12px -8px; }
+    .rh-steps { margin-top:calc(20 * var(--u)); max-width:calc(368 * var(--u)); border-radius:calc(14 * var(--u)); }
+    .rh-steps div { padding:calc(12 * var(--u)) calc(5 * var(--u)); gap:calc(6 * var(--u)); font-size:calc(10 * var(--u)); }
+    .rh-steps i { font-size:calc(17 * var(--u)); }
+    .rh-journey { margin-top:calc(20 * var(--u)); max-width:calc(460 * var(--u)); padding:calc(13 * var(--u)) calc(15 * var(--u)); border-radius:calc(14 * var(--u)); }
+    .rh-journey small { font-size:calc(10 * var(--u)); margin-bottom:calc(9 * var(--u)); }
+    .rh-journey ol, .rh-journey li { gap:calc(5 * var(--u)); }
+    .rh-journey li { font-size:calc(11.5 * var(--u)); }
+    .rh-journey li b { width:calc(19 * var(--u)); height:calc(19 * var(--u)); font-size:calc(10 * var(--u)); }
+    .rh-card { padding:calc(9 * var(--u)) calc(13 * var(--u)); gap:calc(8 * var(--u)); border-radius:calc(13 * var(--u)); font-size:calc(12 * var(--u)); box-shadow:0 4px 12px rgba(15,42,92,.16); }
+    .rh-card i { width:calc(27 * var(--u)); height:calc(27 * var(--u)); border-radius:calc(8 * var(--u)); }
+    /* Blur is costly on phones and barely visible at this size. */
+    .rh-card, .rh-steps, .rh-journey { -webkit-backdrop-filter:none; backdrop-filter:none; background:rgba(255,255,255,.82); }
+    .rh .splide__arrow { display:none; }
+    .rh .splide__pagination { bottom:.4rem; }
+    .rh .splide__pagination__page { width:7px; height:7px; }
+    .rh .splide__pagination__page.is-active { width:20px; }
 }
 </style>
 @endpush
@@ -120,7 +134,7 @@
                     $classes = implode(' ', [$slide['theme'], $slide['align'], $slide['italic'] ? 'slant' : '']);
                 @endphp
                 <li class="splide__slide">
-                    <div class="rh-slide {{ $classes }}" style="--accent:{{ $slide['accent'] }};--bar:{{ $slide['bar'] }};--focus:{{ $slide['focus'] ?? 'center' }};">
+                    <div class="rh-slide {{ $classes }}" style="--accent:{{ $slide['accent'] }};--bar:{{ $slide['bar'] }};">
                         @if($img)
                             {{-- hero-N-m.webp (1000px) for phones, hero-N.webp (1920px) for wide screens; the browser picks.
                                  Only the first slide loads up front; the slider fetches the others just before they show. --}}
