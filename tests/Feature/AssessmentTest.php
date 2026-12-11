@@ -119,6 +119,36 @@ class AssessmentTest extends TestCase
         $this->assertModelExists($course);
     }
 
+    public function test_an_assessment_with_an_access_code_only_takes_people_who_have_it(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'tes internal'])
+            ->assertSessionHasErrors('access_code');
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'RAYA-2026'])->assertSessionHasNoErrors();
+        $exam = Course::where('title', 'Tes Internal')->firstOrFail();
+        $this->get(route('admin.assessments.index'))->assertSee(route('course.show', ['slug' => $exam->slug, 'kode' => 'RAYA-2026']), false);
+        $joined = fn (User $user) => $user->enrollments()->where('course_id', $exam->id)->exists();
+
+        // Without the code, or with a wrong one, nobody gets in; the page asks for it.
+        $outsider = User::factory()->create(['username' => 'luar1']);
+        $this->actingAs($outsider)->get(route('course.show', $exam->slug))->assertOk()->assertSee('Kode akses dari penyelenggara');
+        $this->post(route('course.enroll', $exam->slug))->assertSessionHasErrors('kode');
+        $this->post(route('course.enroll', $exam->slug), ['kode' => 'SALAH'])->assertSessionHasErrors('kode');
+        $this->assertFalse($joined($outsider));
+
+        // Typed by hand (case and spaces don't matter) ...
+        $this->post(route('course.enroll', $exam->slug), ['kode' => ' raya-2026 '])->assertSessionHasNoErrors();
+        $this->assertTrue($joined($outsider));
+        $this->get(route('course.show', $exam->slug))->assertDontSee('Kode akses dari penyelenggara');
+
+        // ... or carried by the invite link, even when the person only signs in afterwards.
+        $invited = User::factory()->create(['username' => 'undangan1']);
+        auth()->logout();
+        $this->get(route('course.show', ['slug' => $exam->slug, 'kode' => 'RAYA-2026']))->assertOk();
+        $this->actingAs($invited)->post(route('course.enroll', $exam->slug))->assertSessionHasNoErrors();
+        $this->assertTrue($joined($invited));
+    }
+
     public function test_csv_downloads_show_formula_like_text_as_text(): void
     {
         $this->assertSame("'=HYPERLINK(\"http://x\";\"Klik\")", \App\Support\Csv::cell('=HYPERLINK("http://x";"Klik")'));

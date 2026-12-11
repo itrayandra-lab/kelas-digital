@@ -15,6 +15,9 @@ class UserController extends Controller
     /** Roles the user form may give. Super-Admin is set up on the server only, never through the form. */
     private const ASSIGNABLE_ROLES = ['student', 'mentor', 'pakar', 'penulis', 'event-staff', 'content-manager', 'admin'];
 
+    /** A learner's classes and assessments with the school and program each class sits in. */
+    private const ENROLLED_COURSES = ['enrollments.course:id,title,slug,is_assessment,course_category_id', 'enrollments.course.category:id,name,parent_id', 'enrollments.course.category.parent:id,name'];
+
     /** People shown on the site who may not log in yet: their email and password can be filled in later. */
     private const NO_LOGIN_YET_ROLES = ['pakar', 'mentor', 'penulis'];
 
@@ -50,15 +53,20 @@ class UserController extends Controller
 
         // Learners can be narrowed to those in a class or in an assessment, and the list shows which ones.
         $joined = $role === 'student' && in_array($request->query('ikut'), ['kelas', 'assessment'], true) ? $request->query('ikut') : '';
+        // ... or to one school or program (its classes and sub programs included).
+        $place = $role === 'student' && $request->filled('sekolah') ? CourseCategory::find($request->integer('sekolah')) : null;
         $query->when($joined, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->where('is_assessment', $joined === 'assessment')))
-            ->when($role === 'student', fn ($q) => $q->with('enrollments.course:id,title,slug,is_assessment'));
+            ->when($place, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->whereIn('course_category_id', CourseCategory::withChildrenIds([$place->id]))))
+            ->when($role === 'student', fn ($q) => $q->with(self::ENROLLED_COURSES));
 
         $users = $query->with('supervisor:id,name', 'supervisor.schools:id,name', 'schools:id,name', 'expertProfile:id,user_id')
             ->withCount(['articles', 'mentors'])
             ->when(in_array($role, ['pakar', 'mentor'], true), fn ($q) => $q->orderBy('name'), fn ($q) => $q->latest())
             ->paginate(20)->withQueryString();
 
-        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined'));
+        $schools = $role === 'student' ? CourseCategory::roots()->with('children:id,name,parent_id')->orderBy('name')->get(['id', 'name']) : collect();
+
+        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined', 'place', 'schools'));
     }
 
     /**
@@ -106,7 +114,7 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        $user = User::with(['roles', 'enrollments.course:id,title,slug,is_assessment'])->findOrFail($id);
+        $user = User::with(['roles', ...self::ENROLLED_COURSES])->findOrFail($id);
 
         return view('admin.users.show', compact('user'));
     }

@@ -62,7 +62,13 @@
                 <h3 class="text-lg font-bold text-gray-800">Kelas yang diikuti ({{ $classEnrollments->count() }})</h3>
             </div>
             <div class="p-6">
-                @forelse($classEnrollments as $enrollment)
+                {{-- Grouped as on the site: school, then program, then the classes in it. --}}
+                @php
+                    $place = fn ($e) => $e->course?->category ? ($e->course->category->parent ? $e->course->category->parent->name.' › '.$e->course->category->name : $e->course->category->name) : 'Tanpa sekolah';
+                @endphp
+                @forelse($classEnrollments->sortBy($place)->groupBy($place) as $where => $group)
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-gray-500 {{ $loop->first ? '' : 'mt-6' }} mb-3">{{ $where }}</h4>
+                @foreach($group as $enrollment)
                     <div class="flex items-start justify-between gap-4 {{ $loop->last ? '' : 'mb-4' }}">
                         <div>
                             <p class="font-semibold text-gray-800">{{ $enrollment->course?->title ?? 'Kelas sudah dihapus' }}</p>
@@ -71,6 +77,7 @@
                         @php [$label, $tone] = ['completed' => ['Lunas', 'bg-green-100 text-green-800'], 'rejected' => ['Ditolak', 'bg-red-100 text-red-800']][$enrollment->payment_status] ?? ['Menunggu pembayaran', 'bg-yellow-100 text-yellow-800']; @endphp
                         <span class="shrink-0 inline-flex items-center px-3 py-1 rounded-full text-xs font-medium {{ $tone }}">{{ $label }}</span>
                     </div>
+                @endforeach
                 @empty
                     <p class="text-center text-gray-500 text-sm">Belum mengikuti kelas apa pun.</p>
                 @endforelse

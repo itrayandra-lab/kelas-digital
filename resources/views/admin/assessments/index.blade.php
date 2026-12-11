@@ -48,7 +48,14 @@
                             Tanpa jadwal: bisa dikerjakan kapan saja.
                         @endif
                     </p>
-                    <p class="mt-1 text-sm text-gray-500 break-all">Link peserta: <a href="{{ route('course.show', $assessment->slug) }}" target="_blank" class="text-primary-600 hover:underline">{{ route('course.show', $assessment->slug) }}</a></p>
+                    @php $invite = route('course.show', array_filter(['slug' => $assessment->slug, 'kode' => $assessment->access_code])); @endphp
+                    <p class="mt-1 text-sm text-gray-500 break-all">
+                        {{ $assessment->access_code ? 'Tautan undangan (kode sudah terisi otomatis):' : 'Tautan peserta (terbuka, tanpa kode):' }}
+                        <a href="{{ $invite }}" target="_blank" class="text-primary-600 hover:underline">{{ $invite }}</a>
+                    </p>
+                    @if($assessment->access_code)
+                        <p class="mt-1 text-sm text-gray-500">Kode akses: <strong class="font-mono text-gray-800">{{ $assessment->access_code }}</strong></p>
+                    @endif
                 </div>
                 <div class="flex flex-wrap md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
                     <a href="{{ route('admin.curriculum.show', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i> Bagian &amp; soal</a>

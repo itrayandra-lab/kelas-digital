@@ -71,6 +71,10 @@ class CourseController extends Controller
 
         $user = Auth::user();
         abort_unless($course->isVisibleTo($user), 404);
+        // An invite link carries the access code; keep it through login or sign-up so nobody has to type it.
+        if ($course->is_assessment && request()->filled('kode')) {
+            session()->put("access_code.{$course->id}", (string) request('kode'));
+        }
 
         $userHasAccess = false;
         $userEnrollment = null;
@@ -119,6 +123,9 @@ class CourseController extends Controller
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu');
         }
         abort_unless($course->isVisibleTo($user), 404);
+        if ($course->needsAccessCode($user) && ! $course->accessCodeMatches(request('kode') ?? session("access_code.{$course->id}"))) {
+            return back()->withErrors(['kode' => 'Kode akses salah. Cek lagi kode dari penyelenggara.'])->withInput();
+        }
 
         // The user's row is locked while this runs, so a double click can't make two enrollments.
         return DB::transaction(function () use ($course, $user) {

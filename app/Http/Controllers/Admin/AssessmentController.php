@@ -140,7 +140,9 @@ class AssessmentController extends Controller
             'description' => 'required|string|max:5000',
             'assessment_start_datetime' => 'nullable|date',
             'assessment_end_datetime' => 'nullable|date|after:assessment_start_datetime',
+            'access_code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9-]+$/'],
         ], [
+            'access_code.regex' => 'Kode akses hanya boleh huruf, angka, dan tanda minus, tanpa spasi.',
             'assessment_end_datetime.after' => 'Waktu tutup harus setelah waktu buka.',
         ]);
     }

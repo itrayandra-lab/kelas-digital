@@ -56,6 +56,14 @@
         <p class="mt-1 text-xs text-gray-500">Di luar jam ini peserta tidak bisa memulai bagian mana pun. Kosongkan kalau boleh dikerjakan kapan saja.</p>
     </fieldset>
 
+    <div>
+        <label for="access_code" class="{{ $label }}">Kode akses <span class="font-normal text-gray-500">(boleh dikosongkan)</span></label>
+        <input type="text" name="access_code" id="access_code" maxlength="32" autocomplete="off" spellcheck="false" class="{{ $input }} uppercase sm:max-w-xs"
+            placeholder="Misalnya MAGANG-2026" value="{{ old('access_code', $assessment?->access_code) }}">
+        @error('access_code')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        <p class="mt-1 text-xs text-gray-500">Kalau diisi, hanya orang yang memasukkan kode ini (atau membuka tautan undangan) yang bisa ikut. Kosongkan kalau siapa pun yang punya tautan boleh ikut. Peserta yang sudah terdaftar tidak terpengaruh.</p>
+    </div>
+
     <div class="flex flex-wrap gap-3">
         <button type="submit" class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg shadow-sm hover:bg-primary-700">{{ $assessment ? 'Simpan perubahan' : 'Simpan & tambah soal' }}</button>
         <a href="{{ route('admin.assessments.index') }}" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200">Batal</a>

@@ -69,6 +69,7 @@ class Course extends Model
         'assessment_end_datetime',
         'is_assessment',
         'is_published',
+        'access_code',
     ];
 
     /**
@@ -172,6 +173,22 @@ class Course extends Model
     {
         return $this->is_published || $this->is_assessment
             || ($user && ($this->isManageableBy($user) || $this->enrollments()->where('user_id', $user->id)->exists()));
+    }
+
+    /**
+     * Whether this user still has to type the assessment's access code before joining: only when a code is set,
+     * they aren't in yet, and they don't run it.
+     */
+    public function needsAccessCode(User $user): bool
+    {
+        return $this->is_assessment && filled($this->access_code) && ! $this->isManageableBy($user)
+            && ! $this->enrollments()->where('user_id', $user->id)->exists();
+    }
+
+    /** Case and spaces don't matter, so a code read out over the phone still works. */
+    public function accessCodeMatches(?string $code): bool
+    {
+        return hash_equals(strtoupper($this->access_code), strtoupper(trim((string) $code)));
     }
 
     /** What an assessment measures, each with its share of the final score. */

@@ -457,7 +457,7 @@
         <div style="font-family:'Sora',sans-serif;font-weight:800;color:var(--ink);">{{ $priceLabel }}</div>
         @if($progress && ! $progress->reviewer)<div style="font-size:.72rem;color:var(--muted);">Progress {{ $progress->percent() }}%</div>@endif
     </div>
-    <div style="flex:1;">@include('course._cta')</div>
+    <div style="flex:1;">@include('course._cta', ['compact' => true])</div>
 </div>
 
 @auth

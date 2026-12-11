@@ -40,10 +40,22 @@
         @if($isAssessment && !$assessmentStarted)
             <button type="button" class="cta-btn" disabled style="opacity:.6;cursor:not-allowed;">Belum Mulai</button>
             <p style="font-size:.8rem;color:#d97706;text-align:center;margin-top:.5rem;"><i class="fas fa-info-circle"></i> {{ $assessmentMessage }}</p>
+        @elseif(($compact ?? false) && $course->needsAccessCode(auth()->user()))
+            {{-- The phone bar is too small for the code field: send people to the one in the card. --}}
+            <a href="#kode-akses" class="cta-btn" onclick="setTimeout(() => document.getElementById('kode-akses')?.focus(), 400)">Ikut Assessment</a>
         @else
             <form method="POST" action="{{ route('course.enroll', $course->slug) }}" style="margin:0;">
                 @csrf
-                <button type="submit" class="cta-btn">Daftar Gratis</button>
+                @if($course->needsAccessCode(auth()->user()))
+                    <label style="display:block;font-size:.8rem;font-weight:600;color:var(--ink,#111);margin-bottom:.5rem;">
+                        Kode akses dari penyelenggara
+                        <input type="text" name="kode" id="kode-akses" required autocomplete="off" spellcheck="false" maxlength="32"
+                            value="{{ old('kode', session("access_code.{$course->id}")) }}"
+                            style="display:block;width:100%;margin-top:.3rem;padding:.65rem .8rem;border:1px solid #d1d5db;border-radius:10px;font-size:1rem;text-transform:uppercase;">
+                    </label>
+                    @error('kode')<p role="alert" style="font-size:.8rem;color:#dc2626;margin:-.2rem 0 .5rem;">{{ $message }}</p>@enderror
+                @endif
+                <button type="submit" class="cta-btn">{{ $isAssessment ? 'Ikut Assessment' : 'Daftar Gratis' }}</button>
             </form>
         @endif
     @elseif($partlyFree)

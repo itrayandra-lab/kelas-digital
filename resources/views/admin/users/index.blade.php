@@ -24,6 +24,7 @@
             </button>
             @if($role)<input type="hidden" name="role" value="{{ $role }}">@endif
             @if($joined)<input type="hidden" name="ikut" value="{{ $joined }}">@endif
+            @if($place)<input type="hidden" name="sekolah" value="{{ $place->id }}">@endif
             @if(request('search'))
                 <a href="{{ route('admin.users.index', ['role' => $role]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                     <i class="fas fa-times mr-2"></i>
@@ -59,12 +60,28 @@
 @endif
 
 @if($role === 'student')
-<nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter peserta">
-    @foreach (['' => 'Semua peserta', 'kelas' => 'Ikut kelas', 'assessment' => 'Ikut assessment'] as $value => $label)
-        <a href="{{ route('admin.users.index', array_filter(['role' => 'student', 'ikut' => $value])) }}"
-            class="px-3 py-1.5 rounded-full border {{ $joined === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
-    @endforeach
-</nav>
+<div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
+    <nav class="flex flex-wrap gap-2 text-sm" aria-label="Filter peserta">
+        @foreach (['' => 'Semua peserta', 'kelas' => 'Ikut kelas', 'assessment' => 'Ikut assessment'] as $value => $label)
+            <a href="{{ route('admin.users.index', array_filter(['role' => 'student', 'ikut' => $value])) }}"
+                class="px-3 py-1.5 rounded-full border {{ $joined === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
+        @endforeach
+    </nav>
+    <form method="GET" action="{{ route('admin.users.index') }}" class="sm:ml-auto">
+        <input type="hidden" name="role" value="student">
+        <label for="filter-sekolah" class="sr-only">Sekolah atau program</label>
+        <select id="filter-sekolah" name="sekolah" onchange="this.form.submit()" class="min-h-[40px] px-3 border border-gray-300 rounded-lg text-sm bg-white">
+            <option value="">Semua sekolah &amp; program</option>
+            @foreach($schools as $school)
+                <option value="{{ $school->id }}" @selected($place?->is($school))>{{ $school->name }}</option>
+                @foreach($school->children as $program)
+                    <option value="{{ $program->id }}" @selected($place?->is($program))>&nbsp;&nbsp;&nbsp;{{ $school->name }} › {{ $program->name }}</option>
+                @endforeach
+            @endforeach
+        </select>
+        <noscript><button type="submit" class="ml-2 px-3 py-2 rounded-lg bg-gray-800 text-white text-sm">Saring</button></noscript>
+    </form>
+</div>
 @endif
 
 @if($pakar)
@@ -137,7 +154,12 @@
                                 @php $taken = $user->enrollments->filter(fn ($e) => $e->course && $e->course->is_assessment === $isAssessment); @endphp
                                 <td class="px-6 py-4 text-sm text-gray-700">
                                     @forelse($taken->take(2) as $e)
-                                        <div>{{ $e->course->title }}</div>
+                                        <div class="{{ $loop->last ? '' : 'mb-2' }}">
+                                            <div>{{ $e->course->title }}</div>
+                                            @if(! $isAssessment && $e->course->category)
+                                                <div class="text-xs text-gray-500">{{ $e->course->category->parent ? $e->course->category->parent->name.' › '.$e->course->category->name : $e->course->category->name }}</div>
+                                            @endif
+                                        </div>
                                     @empty
                                         <span class="text-gray-400">-</span>
                                     @endforelse
