@@ -25,7 +25,7 @@ class CourseCategory extends Model
         'sort_order',
     ];
 
-    protected $casts = ['on_homepage' => 'boolean', 'featured' => 'boolean'];
+    protected $casts = ['on_homepage' => 'boolean', 'featured' => 'boolean', 'sort_order' => 'integer'];
 
     /** Colours a school card can have on the homepage (home/_family-card.blade.php). */
     public const THEMES = ['navy' => 'Biru tua', 'blue' => 'Biru', 'teal' => 'Hijau toska', 'peach' => 'Peach'];

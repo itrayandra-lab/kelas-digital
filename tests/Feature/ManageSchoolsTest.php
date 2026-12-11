@@ -29,7 +29,7 @@ class ManageSchoolsTest extends TestCase
         $this->get(route('admin.programs.index', ['sekolah' => $cosmetics]))->assertOk()->assertSee('Program di Sekolah Kosmetik Indonesia')->assertSee('Manufacturing &amp; Production', false);
 
         // An initial program whose name another school already uses is refused with a message.
-        $form = ['name' => 'Sekolah Kuliner', 'description' => 'Belajar memasak dan bisnis kuliner.', 'theme' => 'teal', 'sort_order' => 5,
+        $form = ['name' => 'Sekolah Kuliner', 'description' => 'Belajar memasak dan bisnis kuliner.', 'theme' => 'teal',
             'on_homepage' => '1', 'featured' => '1', 'image' => UploadedFile::fake()->image('sampul.jpg', 1290, 450)];
         $this->post(route('admin.course-categories.store'), $form + ['programs' => "Pastry\nSkin Science"])->assertSessionHasErrors('programs');
 
@@ -69,6 +69,33 @@ class ManageSchoolsTest extends TestCase
         $this->delete(route('admin.course-categories.destroy', $school))->assertSessionHas('success');
         Storage::disk('public')->assertMissing($latest);
         $this->get(route('school.show', 'sekolah-kuliner'))->assertNotFound();
+    }
+
+    public function test_schools_are_moved_with_arrows_and_never_share_a_place(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->actingAs(User::factory()->create(['username' => 'admin2'])->assignRole('admin'));
+        // Two schools typed with the same number before: the arrows sort that out.
+        CourseCategory::roots()->update(['sort_order' => 4]);
+
+        $this->post(route('admin.course-categories.store'), ['name' => 'Sekolah Kuliner', 'description' => 'Masak.', 'theme' => 'teal', 'on_homepage' => '1'])
+            ->assertSessionHasNoErrors();
+        $kuliner = CourseCategory::where('name', 'Sekolah Kuliner')->firstOrFail();
+        $this->assertSame(5, $kuliner->sort_order);
+
+        $this->put(route('admin.course-categories.move', [$kuliner, 'up']))->assertSessionHas('success', 'Sekolah Kuliner sekarang di urutan 4.');
+        $names = CourseCategory::roots()->orderBy('sort_order')->pluck('name')->all();
+        $this->assertSame([1, 2, 3, 4, 5], CourseCategory::roots()->orderBy('sort_order')->pluck('sort_order')->all());
+        $this->assertSame('Sekolah Kuliner', $names[3]);
+        // Already first: nothing moves.
+        $this->put(route('admin.course-categories.move', [CourseCategory::where('name', $names[0])->firstOrFail(), 'up']))
+            ->assertSessionHas('success', "{$names[0]} sekarang di urutan 1.");
+        // The homepage and the admin list follow the same order.
+        $this->get(route('home'))->assertSeeInOrder([$names[2], 'Sekolah Kuliner']);
+        $this->get(route('admin.course-categories.index'))->assertSeeInOrder($names);
+        // A program has no place of its own.
+        $program = CourseCategory::whereNotNull('parent_id')->firstOrFail();
+        $this->put(route('admin.course-categories.move', [$program, 'up']))->assertNotFound();
     }
 
     public function test_same_slug_gets_a_suffix_and_raya_only_offers_homepage_schools(): void

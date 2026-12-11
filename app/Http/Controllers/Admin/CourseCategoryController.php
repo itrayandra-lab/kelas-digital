@@ -56,7 +56,8 @@ class CourseCategoryController extends Controller
             }
         }]]);
         $school = DB::transaction(function () use ($request, $data) {
-            $school = CourseCategory::create($this->schoolData($request, $data));
+            // A new school goes to the end of the list; its place is changed with the arrows on Kelola Sekolah.
+            $school = CourseCategory::create($this->schoolData($request, $data) + ['sort_order' => (int) CourseCategory::roots()->max('sort_order') + 1]);
             $this->onlyOneFeatured($school);
             foreach ($this->lines($data['programs'] ?? '') as $name) {
                 CourseCategory::create(['name' => $name, 'parent_id' => $school->id]);
@@ -92,6 +93,28 @@ class CourseCategoryController extends Controller
         $this->onlyOneFeatured($courseCategory);
 
         return redirect()->route('admin.course-categories.index')->with('success', "Sekolah {$courseCategory->name} disimpan.");
+    }
+
+    /** Moves a school one place up or down, then numbers every school 1, 2, 3 so no two share a place. */
+    public function move(CourseCategory $courseCategory, string $direction)
+    {
+        abort_if((bool) $courseCategory->parent_id, 404);
+
+        $schools = CourseCategory::roots()->orderBy('sort_order')->orderBy('name')->get()->all();
+        $at = collect($schools)->search(fn ($s) => $s->is($courseCategory));
+        $to = $direction === 'up' ? $at - 1 : $at + 1;
+        if (isset($schools[$to])) {
+            [$schools[$at], $schools[$to]] = [$schools[$to], $schools[$at]];
+        }
+        foreach ($schools as $i => $school) {
+            if ($school->sort_order !== $i + 1) {
+                $school->update(['sort_order' => $i + 1]);
+            }
+        }
+
+        $place = collect($schools)->search(fn ($s) => $s->is($courseCategory)) + 1;
+
+        return redirect()->route('admin.course-categories.index')->with('success', "{$courseCategory->name} sekarang di urutan {$place}.");
     }
 
     public function destroy(CourseCategory $courseCategory)
@@ -136,7 +159,6 @@ class CourseCategoryController extends Controller
             'description' => 'required|string|max:1000',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'theme' => ['required', Rule::in(array_keys(CourseCategory::THEMES))],
-            'sort_order' => 'nullable|integer|min:0|max:999',
         ];
     }
 
@@ -146,7 +168,6 @@ class CourseCategoryController extends Controller
             'name' => $data['name'],
             'description' => $data['description'],
             'theme' => $data['theme'],
-            'sort_order' => $data['sort_order'] ?? 0,
             'on_homepage' => $request->boolean('on_homepage'),
             'featured' => $request->boolean('on_homepage') && $request->boolean('featured'),
         ] + ($request->hasFile('image') ? ['image' => $request->file('image')->store('schools', 'public')] : []);

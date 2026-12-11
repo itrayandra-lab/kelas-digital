@@ -83,11 +83,6 @@
                     </label>
                 </div>
 
-                <div class="max-w-xs">
-                    <label for="sort_order" class="{{ $label }}">Urutan</label>
-                    <input type="number" name="sort_order" id="sort_order" min="0" max="999" value="{{ old('sort_order', $school?->sort_order ?? 0) }}" class="{{ $input }}">
-                    <p class="mt-1 text-xs text-gray-500">Angka kecil tampil lebih dulu.</p>
-                </div>
             </div>
         </section>
 

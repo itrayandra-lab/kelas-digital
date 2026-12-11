@@ -5,7 +5,10 @@
 @section('content')
 
 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
-    <p class="text-sm text-gray-600 max-w-2xl">Setiap sekolah punya halaman sendiri dan bisa tampil di homepage. Program di dalam tiap sekolah diatur di menu <a href="{{ route('admin.programs.index') }}" class="font-medium text-primary-600 hover:underline">Kelola Program</a>.</p>
+    <div class="text-sm text-gray-600 max-w-2xl space-y-1">
+        <p>Setiap sekolah punya halaman sendiri dan bisa tampil di homepage. Program di dalam tiap sekolah diatur di menu <a href="{{ route('admin.programs.index') }}" class="font-medium text-primary-600 hover:underline">Program</a>.</p>
+        <p><strong>Urutan</strong> di daftar ini sama dengan urutan sekolah di homepage dan di halaman Kelas. Pakai tombol <i class="fas fa-arrow-up text-xs" aria-hidden="true"></i><span class="sr-only">naik</span> dan <i class="fas fa-arrow-down text-xs" aria-hidden="true"></i><span class="sr-only">turun</span> untuk memindahkan; nomornya menyesuaikan sendiri. Sekolah utama selalu tampil paling atas di homepage sebagai kartu besar.</p>
+    </div>
     @can('create course categories')
         <a href="{{ route('admin.course-categories.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors">
             <i class="fas fa-plus mr-2" aria-hidden="true"></i> Tambah Sekolah
@@ -31,7 +34,10 @@
                     <div class="w-full md:w-40 h-24 md:h-20 rounded-lg bg-primary-50 flex items-center justify-center text-primary-600 text-sm">Belum ada gambar</div>
                 @endif
                 <div class="flex-1 min-w-0">
-                    <h2 id="school-{{ $school->id }}" class="text-lg font-bold text-gray-900">{{ $school->name }}</h2>
+                    <h2 id="school-{{ $school->id }}" class="text-lg font-bold text-gray-900 flex items-center gap-3">
+                        <span class="inline-flex w-8 h-8 shrink-0 items-center justify-center rounded-full bg-primary-600 text-white text-sm" title="Urutan ke-{{ $loop->iteration }}">{{ $loop->iteration }}</span>
+                        {{ $school->name }}
+                    </h2>
                     <div class="mt-1 flex flex-wrap gap-2 text-xs">
                         @if ($school->on_homepage)
                             <span class="px-2 py-0.5 rounded-full bg-green-50 text-green-700">Tampil di homepage</span>
@@ -43,7 +49,20 @@
                     </div>
                     <p class="mt-2 text-sm text-gray-600 line-clamp-2">{{ $school->description }}</p>
                 </div>
-                <div class="flex md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
+                <div class="flex flex-wrap md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
+                    @can('edit course categories')
+                        <div class="flex gap-2">
+                            @foreach (['up' => ['fa-arrow-up', 'Naikkan', $loop->first], 'down' => ['fa-arrow-down', 'Turunkan', $loop->last]] as $direction => [$icon, $text, $edge])
+                                <form action="{{ route('admin.course-categories.move', [$school, $direction]) }}" method="POST">
+                                    @csrf @method('PUT')
+                                    <button type="submit" @disabled($edge) aria-label="{{ $text }} {{ $school->name }}"
+                                        class="w-10 h-10 inline-flex items-center justify-center rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100 disabled:opacity-30 disabled:cursor-not-allowed">
+                                        <i class="fas {{ $icon }}" aria-hidden="true"></i>
+                                    </button>
+                                </form>
+                            @endforeach
+                        </div>
+                    @endcan
                     <a href="{{ route('school.show', $school->slug) }}" target="_blank" class="text-gray-600 hover:text-gray-900">Lihat halaman <i class="fas fa-external-link-alt text-xs" aria-hidden="true"></i></a>
                     @can('edit course categories')
                         <a href="{{ route('admin.course-categories.edit', $school) }}" class="text-primary-600 hover:text-primary-800">Edit sekolah</a>
