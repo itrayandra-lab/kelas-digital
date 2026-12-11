@@ -115,6 +115,15 @@ class AssessmentTest extends TestCase
         $this->assertModelExists($course);
     }
 
+    public function test_csv_downloads_show_formula_like_text_as_text(): void
+    {
+        $this->assertSame("'=HYPERLINK(\"http://x\";\"Klik\")", \App\Support\Csv::cell('=HYPERLINK("http://x";"Klik")'));
+        $this->assertSame("'@SUM(A1)", \App\Support\Csv::cell('@SUM(A1)'));
+        $this->assertSame('+62 812-1111-2222', \App\Support\Csv::cell('+62 812-1111-2222'));
+        $this->assertSame('Budi', \App\Support\Csv::cell('Budi'));
+        $this->assertSame(-12.5, \App\Support\Csv::cell(-12.5));
+    }
+
     public function test_an_intern_in_a_normal_class_must_pass_its_post_test(): void
     {
         $course = Course::create(['title' => 'Marketing', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',

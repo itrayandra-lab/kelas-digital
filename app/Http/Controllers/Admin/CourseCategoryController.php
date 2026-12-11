@@ -17,7 +17,7 @@ class CourseCategoryController extends Controller
 {
     public function index()
     {
-        // shortcut: every school and program on one page; fine for a few dozen schools, paginate schools past that.
+        // shortcut: every school on one page; fine for a few dozen schools, paginate past that.
         $schools = CourseCategory::roots()->withCount(['courses', 'children'])
             ->with(['children' => fn ($q) => $q->select('id', 'parent_id')->withCount('courses')])
             ->orderBy('sort_order')->orderBy('name')->get();
@@ -104,7 +104,9 @@ class CourseCategoryController extends Controller
         $courseCategory->delete();
         $this->deleteImage($courseCategory->image);
 
-        return redirect()->route($courseCategory->parent_id ? 'admin.programs.index' : 'admin.course-categories.index')->with('success', "{$courseCategory->name} dihapus.");
+        return ($courseCategory->parent_id
+            ? redirect()->route('admin.programs.index', ['sekolah' => $courseCategory->parent_id])
+            : redirect()->route('admin.course-categories.index'))->with('success', "{$courseCategory->name} dihapus.");
     }
 
     /** "Program awal" on the new-school form: one program name per line. */

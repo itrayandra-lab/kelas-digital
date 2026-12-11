@@ -8,6 +8,7 @@ use App\Models\CourseCategory;
 use App\Models\Expert;
 use App\Models\User;
 use App\Support\CourseRoster;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Storage;
@@ -156,8 +157,7 @@ class CourseController extends Controller
                 $header[] = 'Pre-test '.$section->title;
                 $header[] = 'Post-test '.$section->title;
             }
-            // Semicolons: Excel with Indonesian regional settings splits columns on ";" and puts a comma-separated file in one column.
-            fputcsv($out, $header, ';');
+            Csv::put($out, $header);
 
             foreach ($rows as $r) {
                 $line = [
@@ -170,7 +170,7 @@ class CourseController extends Controller
                     $line[] = $r['progress']->firstScore($section, 'pre');
                     $line[] = $r['progress']->postScore($section);
                 }
-                fputcsv($out, $line, ';');
+                Csv::put($out, $line);
             }
             fclose($out);
         }, 'peserta-'.$course->slug.'-'.now()->format('Ymd').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

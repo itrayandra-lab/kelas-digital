@@ -51,7 +51,7 @@
         <template x-if="current">
             <div>
                 <div class="text-sm text-gray-900 font-medium" x-text="current.section"></div>
-                <div class="text-xs text-gray-500 mt-0.5" x-text="(current.kind==='pre'?'Pre-test':'Post-test') + ' · ' + current.question_type"></div>
+                <div class="text-xs text-gray-500 mt-0.5" x-text="(current.kind==='pre'?'Pre-test':'{{ $course->is_assessment ? 'Soal' : 'Post-test' }}') + ' · ' + current.question_type"></div>
                 <div class="mt-2 text-sm bg-gray-50 rounded p-3" x-text="current.question"></div>
                 <div class="mt-2 flex items-center gap-3 text-xs text-gray-600">
                     <span>Soal <strong x-text="current.question_index"></strong> / <span x-text="current.question_total"></span></span>
@@ -83,7 +83,7 @@
                 <template x-for="a in attempts" :key="a.id">
                     <tr>
                         <td class="px-4 py-3 text-gray-900" x-text="a.section || '-'"></td>
-                        <td class="px-4 py-3 text-gray-700" x-text="a.kind==='pre'?'Pre-test':'Post-test'"></td>
+                        <td class="px-4 py-3 text-gray-700" x-text="a.kind==='pre'?'Pre-test':'{{ $course->is_assessment ? 'Soal' : 'Post-test' }}'"></td>
                         <td class="px-4 py-3">
                             <span class="px-2 py-1 text-xs font-semibold rounded-full"
                                   :class="{

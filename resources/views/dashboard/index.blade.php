@@ -418,7 +418,7 @@
                         <div class="db-test">
                             <div class="db-score {{ $state }}">{{ $state === 'wait' ? '…' : $attempt->score }}</div>
                             <div class="db-test-info">
-                                <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : ($user->internship_position !== null ? 'Assessment' : 'Post-test') }} · {{ $attempt->section?->title }}</b>
+                                <b>{{ $attempt->kind === 'pre' ? 'Pre-test' : ($attempt->course?->is_assessment ? 'Assessment' : 'Post-test') }} · {{ $attempt->section?->title }}</b>
                                 <small>{{ $attempt->course?->title }}</small>
                                 <em class="{{ $state }}">{{ $label }}</em>
                             </div>

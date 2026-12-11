@@ -37,7 +37,7 @@ class DashboardController extends Controller
             ->pluck('course')
             ->filter();
 
-        $recentTests = QuizAttempt::with(['course:id,title,slug', 'section:id,title'])
+        $recentTests = QuizAttempt::with(['course:id,title,slug,is_assessment', 'section:id,title'])
             ->where('user_id', $user->id)
             ->whereIn('status', ['graded', 'pending'])
             ->latest()

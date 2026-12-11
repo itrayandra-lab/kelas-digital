@@ -7,6 +7,7 @@ use App\Models\AssessmentDimension;
 use App\Models\Course;
 use App\Models\QuizAttempt;
 use App\Support\AssessmentResults;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -85,16 +86,16 @@ class AssessmentController extends Controller
         return response()->streamDownload(function () use ($assessment, $rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads the names as UTF-8
-            fputcsv($out, ['Peringkat', 'Nama', 'Username', 'Email', 'Telepon', 'Perusahaan', 'Posisi', 'Bagian selesai',
-                ...$assessment->dimensions->map(fn ($d) => $d->name.' (%)'), 'Nilai akhir', 'Catatan'], ';');
+            Csv::put($out, ['Peringkat', 'Nama', 'Username', 'Email', 'Telepon', 'Perusahaan', 'Posisi', 'Bagian selesai',
+                ...$assessment->dimensions->map(fn ($d) => $d->name.' (%)'), 'Nilai akhir', 'Catatan']);
             foreach ($rows as $row) {
                 $u = $row['user'];
-                fputcsv($out, [
+                Csv::put($out, [
                     $row['rank'], $u->name, $u->username, $u->email, $u->phone, $u->company_code, $u->internship_position, $row['parts'],
                     ...$assessment->dimensions->map(fn ($d) => $row['scores'][$d->id]),
                     $row['final'],
                     collect([$row['unmarked'] ? "{$row['unmarked']} essay belum dinilai" : null, $row['duplicate'] ? 'Kemungkinan akun ganda' : null])->filter()->implode(', '),
-                ], ';');
+                ]);
             }
             fclose($out);
         }, 'hasil-'.$assessment->slug.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

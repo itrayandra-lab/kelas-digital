@@ -31,7 +31,7 @@
         @if ($schools->isEmpty())
             <p class="text-sm text-amber-700">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Kelola Pengguna.</p>
         @else
-            <p class="text-xs text-gray-500">Tidak ada program yang cocok? Pilih "Umum", atau minta admin menambah program di Kelola Sekolah.</p>
+            <p class="text-xs text-gray-500">Tidak ada program yang cocok? Pilih "Umum", atau minta admin menambah program di Kelola Program.</p>
         @endif
         @error('course_category_id')
             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

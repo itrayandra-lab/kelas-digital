@@ -139,7 +139,7 @@ KATour.page('admin-courses', [
   { element: '[data-tour="curriculum-btn"]', popover: { title: '2. Kurikulum & Tes', description: 'Setelah kelas dibuat, klik ini untuk menyusun modul, materi video/tulisan, dan soal pre-test & post-test.', side: 'left' } },
   { element: '[data-tour="learners-btn"]', popover: { title: 'Peserta kelas', description: 'Lihat siapa saja yang mendaftar, progres belajar masing-masing, nilai tes per modul, dan ekspor datanya ke CSV.', side: 'left' } },
   { element: '[data-tour="edit-course"]', popover: { title: 'Ubah detail kelas', description: 'Klik Edit kalau mau mengganti judul, harga, thumbnail, atau deskripsi.', side: 'left' } },
-  { popover: { title: 'Sekolah dan program', description: 'Menu "Kelola Sekolah" di samping berisi sekolah dan program di bawahnya (mis. sekolah doBetter Class, program Digital Marketing). Di halaman Kelas, pengunjung memilih sekolah dulu, lalu programnya.' } }
+  { popover: { title: 'Sekolah dan program', description: 'Menu "Kelola Sekolah" di samping berisi sekolah (mis. doBetter Class), dan menu "Kelola Program" berisi program di dalamnya (mis. Digital Marketing). Di halaman Kelas, pengunjung memilih sekolah dulu, lalu programnya.' } }
 ]);
 </script>
 @endpush

@@ -94,7 +94,7 @@
         @unless ($school)
             <section class="bg-white rounded-lg shadow-sm p-6 md:p-8">
                 <h2 class="text-lg font-bold text-gray-900 mb-2"><span class="inline-flex w-8 h-8 mr-2 items-center justify-center rounded-full bg-primary-600 text-white text-sm">3</span> Program awal <span class="text-sm font-normal text-gray-500">(boleh dilewati)</span></h2>
-                <p class="mb-3 text-sm text-gray-600">Program adalah kelompok kelas di sekolah ini. Tulis satu nama program per baris. Program bisa ditambah atau diubah nanti dari Kelola Sekolah.</p>
+                <p class="mb-3 text-sm text-gray-600">Program adalah kelompok kelas di sekolah ini. Tulis satu nama program per baris. Program bisa ditambah atau diubah nanti dari menu Kelola Program.</p>
                 <label for="programs" class="sr-only">Program awal</label>
                 <textarea name="programs" id="programs" rows="5" class="{{ $input }}" placeholder="Dasar Memasak&#10;Pastry & Bakery&#10;Bisnis Kuliner">{{ old('programs') }}</textarea>
             </section>

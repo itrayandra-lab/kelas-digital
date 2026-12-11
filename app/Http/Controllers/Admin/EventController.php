@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\User;
+use App\Support\Csv;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -178,15 +179,14 @@ class EventController extends Controller
         return response()->streamDownload(function () use ($rows, $event) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads the names as UTF-8
-            // Semicolons: Excel with Indonesian regional settings splits columns on ";".
-            fputcsv($out, ['Kode tiket', 'Nama', 'Email', 'WhatsApp', 'Usia', 'Asal', 'Universitas / kantor', 'Sesi', 'Jam', 'Waktu daftar', 'Hadir'], ';');
+            Csv::put($out, ['Kode tiket', 'Nama', 'Email', 'WhatsApp', 'Usia', 'Asal', 'Universitas / kantor', 'Sesi', 'Jam', 'Waktu daftar', 'Hadir']);
             foreach ($rows as $r) {
-                fputcsv($out, [
+                Csv::put($out, [
                     $r->code, $r->name, $r->email, $r->whatsapp, $r->age,
                     User::ORIGINS[$r->user?->origin_type] ?? '', $r->user?->institution,
                     $r->session->label, $r->session->timeLabel().' '.$event->timezone, $r->created_at->format('Y-m-d H:i'),
                     $r->checked_in_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? '',
-                ], ';');
+                ]);
             }
             fclose($out);
         }, 'peserta-event-'.$event->slug.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
