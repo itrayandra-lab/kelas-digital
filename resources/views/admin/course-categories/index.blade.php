@@ -31,7 +31,13 @@
                 @if ($school->image_url)
                     <img src="{{ $school->image_url }}" alt="" width="160" height="56" loading="lazy" class="w-full md:w-40 h-24 md:h-20 rounded-lg object-cover bg-gray-100">
                 @else
-                    <div class="w-full md:w-40 h-24 md:h-20 rounded-lg bg-primary-50 flex items-center justify-center text-primary-600 text-sm">Belum ada gambar</div>
+                    @can('edit course categories')
+                        <a href="{{ route('admin.course-categories.edit', $school) }}#gambar" class="w-full md:w-40 h-24 md:h-20 rounded-lg border-2 border-dashed border-primary-200 bg-primary-50 flex flex-col items-center justify-center text-primary-600 text-sm hover:bg-primary-100">
+                            <i class="fas fa-image" aria-hidden="true"></i> Tambah gambar
+                        </a>
+                    @else
+                        <div class="w-full md:w-40 h-24 md:h-20 rounded-lg bg-primary-50 flex items-center justify-center text-primary-600 text-sm">Belum ada gambar</div>
+                    @endcan
                 @endif
                 <div class="flex-1 min-w-0">
                     <h2 id="school-{{ $school->id }}" class="text-lg font-bold text-gray-900 flex items-center gap-3">

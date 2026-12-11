@@ -50,13 +50,21 @@
         <section class="bg-white rounded-lg shadow-sm p-6 md:p-8">
             <h2 class="text-lg font-bold text-gray-900 mb-5"><span class="inline-flex w-8 h-8 mr-2 items-center justify-center rounded-full bg-primary-600 text-white text-sm">2</span> Tampilan</h2>
             <div class="space-y-6">
-                <div>
-                    <label for="image" class="{{ $label }}">Gambar sampul <span class="font-normal text-gray-500">(boleh dilewati)</span></label>
-                    @if ($school?->image_url)
-                        <img src="{{ $school->image_url }}" alt="Gambar sampul sekarang" width="430" height="150" class="mb-3 w-full max-w-md rounded-lg object-cover">
-                    @endif
-                    <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp" class="block text-sm">
-                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WebP, paling besar 2 MB. Ukuran ideal 1290 × 450 (melebar).{{ $school?->image ? ' Kosongkan kalau tidak ingin mengganti.' : '' }}</p>
+                <div id="gambar" x-data="{ preview: @js($school?->image_url), file: '' }">
+                    <p class="{{ $label }}">Gambar sampul <span class="font-normal text-gray-500">(boleh dilewati, bisa ditambah nanti)</span></p>
+                    {{-- The whole box is the file picker, so the upload is easy to find; the picked picture shows right away. --}}
+                    <label for="image" class="flex flex-col sm:flex-row items-center gap-4 p-4 border-2 border-dashed border-gray-300 rounded-lg cursor-pointer hover:border-primary-500 hover:bg-primary-50 has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary-600">
+                        <img x-show="preview" :src="preview" alt="" width="224" height="96" class="w-full sm:w-56 h-24 rounded-lg object-cover bg-gray-100" @if(! $school?->image_url) style="display:none" @endif>
+                        <span x-show="!preview" class="w-full sm:w-56 h-24 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400" @if($school?->image_url) style="display:none" @endif><i class="fas fa-image text-3xl" aria-hidden="true"></i></span>
+                        <span class="text-center sm:text-left">
+                            <span class="inline-flex items-center px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-semibold"><i class="fas fa-upload mr-2" aria-hidden="true"></i><span x-text="preview ? 'Ganti gambar' : 'Pilih gambar'">{{ $school?->image_url ? 'Ganti gambar' : 'Pilih gambar' }}</span></span>
+                            <span class="block mt-2 text-sm text-gray-600" x-text="file || @js($school?->image_url ? 'Gambar sekarang terpasang. Pilih file baru kalau ingin mengganti.' : 'Belum ada gambar.')">{{ $school?->image_url ? 'Gambar sekarang terpasang. Pilih file baru kalau ingin mengganti.' : 'Belum ada gambar.' }}</span>
+                        </span>
+                        <input type="file" name="image" id="image" accept="image/jpeg,image/png,image/webp" class="sr-only"
+                            @change="const f = $event.target.files[0]; file = f ? f.name : ''; if (f) preview = URL.createObjectURL(f)">
+                    </label>
+                    @error('image')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WebP, paling besar 2 MB. Ukuran ideal 1290 × 450 (melebar). Tampil di kartu sekolah di homepage dan di halaman sekolahnya.</p>
                 </div>
 
                 <fieldset>
