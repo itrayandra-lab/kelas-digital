@@ -4,7 +4,7 @@
     // Opened from a menu group (Kelas, Event, Konten, ...): only that group's accounts and tabs.
     $group = \App\Models\User::roleGroup($role);
     [$pageTitle, $tabs] = $group ? \App\Models\User::ROLE_GROUPS[$group]
-        : ['Semua Pengguna', ['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'penulis,content-manager' => 'Penulis & Pengelola Artikel', 'event-staff' => 'Petugas Event', 'student' => 'Peserta', 'admin' => 'Admin']];
+        : ['Semua Pengguna', ['' => 'Semua', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'penulis,content-manager' => 'Penulis & Pengelola Artikel', 'event-staff' => 'Petugas Event', 'student' => 'Peserta', 'admin' => 'Admin']];
 @endphp
 @section('title', $pageTitle)
 
@@ -33,11 +33,10 @@
     </div>
     <a href="{{ route('admin.users.create', ['role' => $role]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
-        {{ ['pakar,mentor' => 'Tambah Pakar atau Mentor', 'mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis,content-manager' => 'Tambah Penulis', 'penulis' => 'Tambah Penulis', 'content-manager' => 'Tambah Pengelola Artikel', 'event-staff' => 'Tambah Petugas Event', 'student' => 'Tambah Peserta', 'admin' => 'Tambah Admin'][$role] ?? 'Tambah Pengguna' }}
+        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis,content-manager' => 'Tambah Penulis', 'penulis' => 'Tambah Penulis', 'content-manager' => 'Tambah Pengelola Artikel', 'event-staff' => 'Tambah Petugas Event', 'student' => 'Tambah Peserta', 'admin' => 'Tambah Admin'][$role] ?? 'Tambah Pengguna' }}
     </a>
 </div>
 
-{{-- Role tabs: a mentor is added from the Mentor tab, so the role and its pakar fields are already open. --}}
 @if($tabs)
 <nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter peran">
     @foreach ($tabs as $value => $label)
@@ -58,76 +57,87 @@
     </div>
 @endif
 
-@isset($groups)
-    @include('admin.users._teams')
-@else
+@if($pakar)
+    <div class="flex flex-wrap items-center gap-3 mb-4 px-4 py-3 rounded-lg bg-primary-50 text-sm text-primary-800">
+        <span>Menampilkan mentor dari <strong>{{ $pakar->name }}</strong>.</span>
+        <a href="{{ route('admin.users.index', ['role' => 'mentor']) }}" class="font-semibold underline">Tampilkan semua mentor</a>
+    </div>
+@endif
+
+@php
+    // Pakar and mentor pages show who they work with instead of the role, which the page title already says.
+    $columns = ['pakar' => ['Sekolah', 'Mentor'], 'mentor' => ['Pakar atasan', 'Sekolah']][$role] ?? ['Peran', 'Terdaftar'];
+    $th = 'px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider';
+@endphp
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">
     <div class="overflow-x-auto">
         <table class="min-w-full">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Nama</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Peran</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Terdaftar</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Aksi</th>
+                    <th scope="col" class="{{ $th }}">Nama</th>
+                    @foreach($columns as $column)<th scope="col" class="{{ $th }}">{{ $column }}</th>@endforeach
+                    <th scope="col" class="{{ $th }}">Aksi</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
                 @forelse($users as $user)
-                    <tr class="hover:bg-gray-50 transition-colors">
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="flex items-center">
-                                <div class="flex-shrink-0 h-10 w-10">
-                                    <span class="h-10 w-10 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
-                                </div>
-                                <div class="ml-4">
+                    <tr class="hover:bg-gray-50 transition-colors align-top">
+                        <td class="px-6 py-4">
+                            <div class="flex items-start gap-4">
+                                <span class="flex-shrink-0 h-10 w-10 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
+                                <div>
                                     <div class="text-sm font-medium text-gray-900">{{ $user->name }}</div>
                                     <div class="text-sm text-gray-500">{{ $user->username ?? $user->email }}</div>
-                                    @if($user->username)
-                                        <div class="text-xs text-gray-400">{{ $user->email }}</div>
-                                    @endif
+                                    <div class="mt-1 flex flex-wrap gap-1">
+                                        @unless($user->canLogIn())
+                                            <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600" title="Isi email dan password lewat Ubah supaya bisa login">Belum bisa login</span>
+                                        @endunless
+                                        @if($user->expertProfile)
+                                            <span class="px-2 py-0.5 text-xs rounded-full bg-blue-50 text-blue-700">Tampil di website</span>
+                                        @endif
+                                        @if($user->articles_count)
+                                            <span class="px-2 py-0.5 text-xs rounded-full bg-amber-50 text-amber-800">Menulis {{ $user->articles_count }} artikel</span>
+                                        @endif
+                                    </div>
                                 </div>
                             </div>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            @if($user->roles->count() > 0)
-                                @foreach($user->roles as $role)
-                                    <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full 
-                                        {{ $role->name === 'Super-Admin' ? 'bg-red-100 text-red-800' : 
-                                           ($role->name === 'admin' ? 'bg-purple-100 text-purple-800' : 
-                                           (in_array($role->name, ['pakar', 'mentor']) ? 'bg-blue-100 text-blue-800' :
-                                           ($role->name === 'content-manager' ? 'bg-yellow-100 text-yellow-800' : 
-                                           'bg-green-100 text-green-800'))) }}">
-                                        {{ \App\Models\User::ROLE_LABELS[$role->name] ?? $role->name }}
-                                    </span>
-                                @endforeach
-                                @if(! $user->canLogIn())
-                                    <span class="px-2 py-0.5 inline-flex text-xs rounded-full bg-gray-100 text-gray-600" title="Isi email dan password lewat Edit supaya bisa login">Belum bisa login</span>
+                        @if($role === 'pakar')
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ $user->schools->pluck('name')->implode(', ') ?: 'Semua sekolah (pakar umum)' }}</td>
+                            <td class="px-6 py-4 text-sm whitespace-nowrap">
+                                @if($user->mentors_count)
+                                    <a href="{{ route('admin.users.index', ['role' => 'mentor', 'pakar' => $user->id]) }}" class="text-primary-600 hover:underline">{{ $user->mentors_count }} mentor</a>
+                                @else
+                                    <span class="text-gray-500">Belum ada</span>
                                 @endif
-                                @if($user->expertProfile)
-                                    <span class="px-2 py-0.5 inline-flex text-xs rounded-full bg-blue-50 text-blue-700">Tampil di website</span>
-                                @endif
-                                @if($user->articles_count)
-                                    <span class="px-2 py-0.5 inline-flex text-xs rounded-full bg-amber-50 text-amber-800">Menulis {{ $user->articles_count }} artikel</span>
-                                @endif
+                                <div class="mt-1"><a href="{{ route('admin.users.create', ['role' => 'mentor', 'supervisor' => $user->id]) }}" class="text-primary-600 hover:underline">+ Tambah mentor</a></div>
+                            </td>
+                        @elseif($role === 'mentor')
+                            <td class="px-6 py-4 text-sm">
                                 @if($user->supervisor)
-                                    <div class="mt-1 text-xs text-gray-500">Atasan: {{ $user->supervisor->name }}</div>
-                                @elseif($user->schools->isNotEmpty())
-                                    <div class="mt-1 text-xs text-gray-500">{{ $user->schools->pluck('name')->implode(', ') }}</div>
+                                    <a href="{{ route('admin.users.index', ['role' => 'mentor', 'pakar' => $user->supervisor->id]) }}" class="text-gray-800 hover:underline">{{ $user->supervisor->name }}</a>
+                                @else
+                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">Belum punya pakar</span>
+                                    <p class="mt-1 text-xs text-gray-500">Belum bisa dipilih di kelas. Klik Ubah lalu isi Pakar atasan.</p>
                                 @endif
-                            @else
-                                <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                    Belum ada peran
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm text-gray-700">{{ $user->created_at->translatedFormat('d M Y') }}</div>
-                        </td>
+                            </td>
+                            <td class="px-6 py-4 text-sm text-gray-700">{{ $user->supervisor?->schools->pluck('name')->implode(', ') ?: '-' }}</td>
+                        @else
+                            <td class="px-6 py-4">
+                                @forelse($user->roles as $r)
+                                    <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full {{ ['admin' => 'bg-purple-100 text-purple-800', 'pakar' => 'bg-blue-100 text-blue-800', 'mentor' => 'bg-blue-100 text-blue-800', 'content-manager' => 'bg-yellow-100 text-yellow-800'][$r->name] ?? 'bg-green-100 text-green-800' }}">
+                                        {{ \App\Models\User::ROLE_LABELS[$r->name] ?? $r->name }}
+                                    </span>
+                                @empty
+                                    <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">Belum ada peran</span>
+                                @endforelse
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $user->created_at->translatedFormat('d M Y') }}</td>
+                        @endif
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-4">
                             <a href="{{ route('admin.users.show', $user->id) }}" class="text-gray-500 hover:text-gray-800">Lihat</a>
                             <a href="{{ route('admin.users.edit', $user->id) }}" class="text-primary-600 hover:text-primary-800">Ubah</a>
-                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus akun {{ e($user->name) }}? Akun yang dihapus tidak bisa dikembalikan.');">
+                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="inline" onsubmit="return confirm(@js('Hapus akun '.$user->name.'? Akun yang dihapus tidak bisa dikembalikan.'));">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="text-red-600 hover:text-red-800">Hapus</button>
@@ -136,11 +146,11 @@
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="4" class="px-6 py-12 text-center text-sm text-gray-500">
+                        <td colspan="{{ count($columns) + 2 }}" class="px-6 py-12 text-center text-sm text-gray-500">
                             @if(request('search'))
                                 Tidak ada pengguna yang cocok dengan "{{ request('search') }}".
                             @else
-                                Belum ada pengguna.
+                                Belum ada {{ $role ? mb_strtolower($pageTitle) : 'pengguna' }}.
                             @endif
                         </td>
                     </tr>
@@ -153,6 +163,5 @@
 <div class="mt-6">
     {{ $users->links() }}
 </div>
-@endisset
 
 @endsection

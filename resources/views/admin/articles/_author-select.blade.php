@@ -10,7 +10,7 @@
     </select>
     <p class="mt-1 text-xs text-gray-500">
         Tidak ada di daftar?
-        @can('view users')<a href="{{ route('admin.users.create', ['role' => 'penulis']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah penulis di Kelola Pengguna</a> (tab baru), lalu muat ulang halaman ini.@else Minta admin menambahkannya di Kelola Pengguna dengan role Penulis.@endcan
+        @can('view users')<a href="{{ route('admin.users.create', ['role' => 'penulis']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah penulis lewat menu Penulis &amp; Pengelola</a> (tab baru), lalu muat ulang halaman ini.@else Minta admin menambahkannya di menu Penulis &amp; Pengelola.@endcan
     </p>
     @error('author_id')
         <p class="mt-1 text-sm text-red-600">{{ $message }}</p>

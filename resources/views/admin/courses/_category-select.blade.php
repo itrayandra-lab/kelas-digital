@@ -29,7 +29,7 @@
     </div>
     <div class="sm:col-span-2 -mt-2">
         @if ($schools->isEmpty())
-            <p class="text-sm text-amber-700">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Kelola Pengguna.</p>
+            <p class="text-sm text-amber-700">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di menu Kelas, bagian Pakar atau Mentor.</p>
         @else
             <p class="text-xs text-gray-500">Tidak ada program yang cocok? Pilih "Umum", atau minta admin menambah program di Kelola Program.</p>
         @endif

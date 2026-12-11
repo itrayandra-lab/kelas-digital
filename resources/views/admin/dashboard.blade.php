@@ -21,8 +21,34 @@
                 <a href="{{ route('admin.courses.index') }}" class="inline-flex items-center px-5 py-3 bg-white border border-gray-300 text-gray-800 font-semibold rounded-lg hover:bg-gray-50"><i class="fas fa-book-open mr-2"></i> Lihat kelasku</a>
             </div>
             @unless ($canCreate)
-                <p class="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di Kelola Pengguna.</p>
+                <p class="mt-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm">Akunmu belum dipasangkan ke sekolah mana pun, jadi belum bisa membuat kelas. Minta admin mengaturnya di menu Kelas, bagian {{ auth()->user()->isPakar() ? 'Pakar' : 'Mentor' }}.</p>
             @endunless
+        </div>
+
+        @php $me = auth()->user(); @endphp
+        <div class="mt-6 bg-white p-6 rounded-lg shadow-sm">
+            <h2 class="text-lg font-bold text-gray-900">Tim kamu</h2>
+            <dl class="mt-3 grid gap-4 sm:grid-cols-2 text-sm">
+                @if($me->isPakar())
+                    <div>
+                        <dt class="text-gray-500">Sekolah</dt>
+                        <dd class="mt-1 font-medium text-gray-900">{{ $me->schools->pluck('name')->implode(', ') ?: 'Semua sekolah (pakar umum)' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Mentor yang membantumu</dt>
+                        <dd class="mt-1 font-medium text-gray-900">{{ $me->mentors->pluck('name')->implode(', ') ?: 'Belum ada. Admin bisa menambahkannya.' }}</dd>
+                    </div>
+                @else
+                    <div>
+                        <dt class="text-gray-500">Pakar atasanmu</dt>
+                        <dd class="mt-1 font-medium text-gray-900">{{ $me->supervisor?->name ?? 'Belum ada. Minta admin mengisinya.' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Sekolah</dt>
+                        <dd class="mt-1 font-medium text-gray-900">{{ $me->supervisor?->schools->pluck('name')->implode(', ') ?: '-' }}</dd>
+                    </div>
+                @endif
+            </dl>
         </div>
     @elseif(auth()->user()->hasRole('content-manager'))
         <!-- Dashboard khusus untuk Content Manager -->

@@ -24,6 +24,8 @@ class DashboardController extends Controller
         if ($user->hasAnyRole(['pakar', 'mentor'])) {
             // Only the classes this pakar or mentor manages.
             $totalCourses = Course::classes()->manageableBy($user)->count();
+            // Their team, shown on the dashboard: a pakar's schools and mentors, a mentor's pakar.
+            $user->load(['schools:id,name', 'mentors:id,name,supervisor_id', 'supervisor:id,name', 'supervisor.schools:id,name']);
             $totalUsers = null; // Hidden untuk instructor
             $totalEnrollments = null; // Hidden untuk instructor
             $pendingPayments = null; // Hidden untuk instructor

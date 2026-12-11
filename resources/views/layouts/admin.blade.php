@@ -88,7 +88,6 @@
                 <div class="space-y-1">
                     <p class="{{ $heading }}">Kelas</p>
                     @can('view course categories')
-                    <p class="px-4 pb-1 text-xs text-gray-400">Urutannya: sekolah, lalu program, lalu kelas.</p>
                     <a href="{{ route('admin.course-categories.index') }}" class="{{ $link(request()->routeIs('admin.course-categories.*') && ! request()->route('course_category')?->parent_id) }}">
                         <i class="fas fa-school mr-3 text-base" aria-hidden="true"></i> Sekolah
                     </a>
@@ -100,8 +99,11 @@
                         <i class="fas fa-book-open mr-3 text-base" aria-hidden="true"></i> Kelas
                     </a>
                     @can('view users')
-                    <a href="{{ route('admin.users.index', ['role' => 'pakar,mentor']) }}" class="{{ $link($people('pakar,mentor')) }}">
-                        <i class="fas fa-chalkboard-user mr-3 text-base" aria-hidden="true"></i> Pakar &amp; Mentor
+                    <a href="{{ route('admin.users.index', ['role' => 'pakar']) }}" class="{{ $link($people('pakar')) }}">
+                        <i class="fas fa-chalkboard-user mr-3 text-base" aria-hidden="true"></i> Pakar
+                    </a>
+                    <a href="{{ route('admin.users.index', ['role' => 'mentor']) }}" class="{{ $link($people('mentor')) }}">
+                        <i class="fas fa-user-group mr-3 text-base" aria-hidden="true"></i> Mentor
                     </a>
                     @endcan
                 </div>

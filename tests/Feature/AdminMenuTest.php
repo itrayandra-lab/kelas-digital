@@ -21,7 +21,7 @@ class AdminMenuTest extends TestCase
 
         // Sekolah, program and kelas come in that order, with pakar & mentor in the same group.
         $this->get(route('admin.dashboard'))->assertOk()
-            ->assertSeeInOrder(['Sekolah', 'Program', 'Kelas', 'Pakar &amp; Mentor', 'Assessment', 'Kelola Assessment',
+            ->assertSeeInOrder(['Sekolah', 'Program', 'Kelas', 'Pakar', 'Mentor', 'Assessment', 'Kelola Assessment',
                 'Event', 'Petugas Event', 'Konten', 'Penulis &amp; Pengelola', 'Peserta', 'Pembayaran', 'Sistem', 'Semua Pengguna'], false);
 
         // Opened from Event, the list holds only event staff and no other role tabs.

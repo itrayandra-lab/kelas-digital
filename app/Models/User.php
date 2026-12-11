@@ -50,7 +50,8 @@ class User extends Authenticatable
      * Event, ...). Key: the ?role= filter of that menu item; value: page title and the tabs shown on it.
      */
     public const ROLE_GROUPS = [
-        'pakar,mentor' => ['Pakar & Mentor', ['pakar,mentor' => 'Per sekolah', 'pakar' => 'Pakar', 'mentor' => 'Mentor']],
+        'pakar' => ['Pakar', []],
+        'mentor' => ['Mentor', []],
         'event-staff' => ['Petugas Event', []],
         'penulis,content-manager' => ['Penulis & Pengelola Artikel', ['penulis,content-manager' => 'Semua', 'penulis' => 'Penulis', 'content-manager' => 'Pengelola Artikel']],
         'student' => ['Peserta', []],

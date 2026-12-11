@@ -40,7 +40,7 @@
         </div>
         <p class="sm:col-span-2 -mt-2 text-xs text-gray-500">
             Pakar tampil sebagai pengajar di halaman kelas. Mentor membantu pakar: bisa mengubah kelas ini dan melihat pesertanya.
-            Pakar atau mentor belum ada? <a href="{{ route('admin.users.create', ['role' => 'pakar']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah di Kelola Pengguna</a>, lalu muat ulang halaman ini.
+            Pakar atau mentor belum ada? <a href="{{ route('admin.users.create', ['role' => 'pakar']) }}" target="_blank" class="text-primary-600 hover:underline">Tambah lewat menu Pakar atau Mentor</a>, lalu muat ulang halaman ini.
         </p>
     </div>
 @else
