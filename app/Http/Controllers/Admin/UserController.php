@@ -97,7 +97,7 @@ class UserController extends Controller
      */
     public function show(string $id)
     {
-        $user = User::with('roles')->findOrFail($id);
+        $user = User::with(['roles', 'enrollments.course:id,title'])->findOrFail($id);
 
         return view('admin.users.show', compact('user'));
     }
@@ -111,7 +111,7 @@ class UserController extends Controller
 
         // Prevent editing Super Admin users
         if ($user->hasRole('Super-Admin')) {
-            return redirect()->route('admin.users.index')->with('error', 'Super Admin users cannot be edited.');
+            return redirect()->route('admin.users.index')->with('error', 'Akun Super Admin tidak bisa diubah dari sini.');
         }
 
         $roles = Role::whereIn('name', self::ASSIGNABLE_ROLES)->get();
@@ -128,7 +128,7 @@ class UserController extends Controller
 
         // Prevent updating Super Admin users
         if ($user->hasRole('Super-Admin')) {
-            return redirect()->route('admin.users.index')->with('error', 'Super Admin users cannot be updated.');
+            return redirect()->route('admin.users.index')->with('error', 'Akun Super Admin tidak bisa diubah dari sini.');
         }
 
         $request->validate([
@@ -174,12 +174,12 @@ class UserController extends Controller
 
         // Prevent deleting Super Admin users
         if ($user->hasRole('Super-Admin')) {
-            return redirect()->back()->with('error', 'Super Admin users cannot be deleted.');
+            return redirect()->back()->with('error', 'Akun Super Admin tidak bisa dihapus.');
         }
 
         // Prevent deleting the current admin user
         if ($user->id == auth()->id()) {
-            return redirect()->back()->with('error', 'You cannot delete yourself.');
+            return redirect()->back()->with('error', 'Kamu tidak bisa menghapus akunmu sendiri.');
         }
 
         if ($user->expertProfile?->courses()->exists()) {
@@ -190,7 +190,7 @@ class UserController extends Controller
         $user->syncRoles([]);
         $user->delete();
 
-        return redirect()->route('admin.users.index')->with('success', 'User deleted successfully.');
+        return redirect()->route('admin.users.index')->with('success', "Akun {$user->name} dihapus.");
     }
 
     /** The Pakar & Mentor tab: each school with its pakars, every mentor under their pakar. */

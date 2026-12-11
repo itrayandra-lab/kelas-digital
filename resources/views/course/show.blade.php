@@ -162,6 +162,12 @@
 
 @section('content')
 
+@unless($course->is_published || $course->is_assessment)
+    <div role="status" style="background:#fffbeb;border-bottom:1px solid #fde68a;color:#92400e;padding:.75rem 1rem;text-align:center;font-size:.95rem;">
+        Kelas ini masih <strong>draf</strong>: hanya terlihat oleh tim pengajar dan peserta yang sudah terdaftar, dan belum tampil di katalog.
+    </div>
+@endunless
+
 {{-- ═════ HERO ═════ --}}
 <section class="cd-hero">
     <div class="cd-wrap">
@@ -179,7 +185,7 @@
                     @if($course->isFreeClass())<span class="cd-badge free">Gratis</span>@endif
                     @if($partlyFree)<span class="cd-badge part">Sebagian Gratis</span>@endif
                     <span class="cd-badge">{{ \App\Models\Course::LEVELS[$course->level] ?? $course->level }}</span>
-                    @if($questionCount)<span class="cd-badge">Pre &amp; Post Test</span>@endif
+                    @if($questionCount)<span class="cd-badge">{{ $isAssessment ? 'Tes online' : 'Pre & Post Test' }}</span>@endif
                 </div>
                 <div class="cd-meta">
                     <span><i class="fas fa-chalkboard-teacher"></i>{{ $course->instructor }}</span>
@@ -188,7 +194,7 @@
                     @else
                         <span><i class="fas fa-bolt"></i>{{ $isAssessment ? 'Assessment baru' : 'Kelas baru' }}</span>
                     @endif
-                    <span><i class="fas fa-layer-group"></i>{{ $sections->count() }} modul · {{ $lessons->count() }} materi</span>
+                    <span><i class="fas fa-layer-group"></i>{{ $isAssessment ? $sections->count().' bagian · '.$questionCount.' soal' : $sections->count().' modul · '.$lessons->count().' materi' }}</span>
                     @if($totalMinutes)<span><i class="fas fa-clock"></i>{{ $fmtMinutes($totalMinutes) }}</span>@endif
                     @if($course->schedule_start)<span><i class="fas fa-calendar-alt"></i>Mulai {{ $course->schedule_start->translatedFormat('d M Y') }}</span>@endif
                 </div>
@@ -250,7 +256,7 @@
                             @if($videoCount)<li><i class="fas fa-play-circle"></i>{{ $videoCount }} video pembelajaran</li>@endif
                             @if($textCount)<li><i class="fas fa-file-alt"></i>{{ $textCount }} materi bacaan</li>@endif
                             @if($totalMinutes)<li><i class="fas fa-clock"></i>Total {{ $fmtMinutes($totalMinutes) }}</li>@endif
-                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>{{ $isAssessment ? 'Tes di setiap modul' : 'Pre-test & post-test di setiap modul' }} ({{ $questionCount }} soal)</li>@endif
+                            @if($questionCount)<li><i class="fas fa-clipboard-check"></i>{{ $isAssessment ? $questionCount.' soal dalam '.$sections->count().' bagian' : 'Pre-test & post-test di setiap modul ('.$questionCount.' soal)' }}</li>@endif
                             @if($course->schedule_start)<li><i class="fas fa-video"></i>Sesi live {{ $course->meeting_platform ? 'via '.$course->meeting_platform : '' }}</li>@endif
                             <li><i class="fas fa-mobile-alt"></i>Akses dari HP dan laptop</li>
                             <li><i class="fas fa-infinity"></i>{{ $isAssessment ? 'Kerjakan sesuai waktu yang ditetapkan' : 'Belajar kapan saja, sesuai kecepatanmu' }}</li>
@@ -306,14 +312,14 @@
             @endif
 
             {{-- Learning path --}}
-            @if($lessons->isNotEmpty())
+            @if($lessons->isNotEmpty() || ($isAssessment && $questionCount))
                 @php
                     if ($isAssessment) {
                         $steps = collect([
-                            ['fa-clipboard-list', 'Baca instruksi setiap bagian', 'Sebelum mengerjakan setiap bagian, baca petunjuk pengerjaannya terlebih dahulu.'],
-                            ['fa-pen-to-square', 'Jawab 45 soal dalam satu sesi', 'Single Choice: 20 soal, pilih 1 dari 5 pilihan, 60 detik per soal. / Multiple Choice: 20 soal, pilih tepat 3 dari 6 pilihan, 60 detik per soal. / Essay: 5 soal, 120–240 detik per soal, dijawab dengan kata-kata Anda sendiri.'],
-                            ['fa-stopwatch', 'Ikuti aturan waktu dan navigasi', 'Soal ditampilkan satu per satu dan tidak dapat dikembalikan. Anda dapat mengubah jawaban selama belum dikirim dan waktu masih tersedia. Assessment tidak dapat dijeda atau ditunda.'],
-                            ['fa-flag-checkered', 'Selesaikan Assessment', 'Refleksi di akhir bersifat opsional dan tidak dinilai. Setelah soal terakhir terkirim, Assessment selesai. Informasi berikutnya akan dikirim lewat WhatsApp atau email.'],
+                            ['fa-clipboard-list', 'Kerjakan per bagian', $sections->count().' bagian, dikerjakan berurutan. Setiap bagian hanya bisa dikerjakan sekali.'],
+                            ['fa-pen-to-square', 'Jawab '.$questionCount.' soal', $testSummary->map(fn ($t) => $t['label'].': '.$t['count'].' soal, '.$t['time'].' per soal')->implode(' / ')],
+                            ['fa-stopwatch', 'Ikuti aturan waktu', 'Soal muncul satu per satu dan tidak bisa dikembalikan. Kalau waktunya habis, jawaban yang tersimpan dikirim dan soal berikutnya muncul.'],
+                            ['fa-flag-checkered', 'Selesai', 'Setelah soal terakhir terkirim, Assessment selesai. Nilai tidak ditampilkan di layar; penyelenggara yang menyampaikan tahap berikutnya.'],
                         ]);
                     } else {
                         $steps = collect([
@@ -342,11 +348,11 @@
             <div style="margin-bottom:2rem;" x-data="{ all: false, open: { 0: true } }">
                 <h2 class="cd-h2">{{ $isAssessment ? 'Assessment' : 'Kurikulum' }}</h2>
                 @if($sections->isEmpty())
-                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isAssessment ? 'Materi Assessment akan segera ditambahkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
+                    <div class="cd-box" style="text-align:center;color:var(--muted);border-style:dashed;">{{ $isAssessment ? 'Soal Assessment sedang disiapkan.' : 'Materi kelas akan segera ditambahkan.' }}</div>
                 @else
                     <div class="cd-cur-head">
-                        <span>{{ $sections->count() }} modul · {{ $lessons->count() }} materi{{ $totalMinutes ? ' · '.$fmtMinutes($totalMinutes) : '' }}</span>
-                        <button type="button" @click="all = !all; open = {}; if (all) { @foreach($sections as $s) open[{{ $loop->index }}] = true; @endforeach }" x-text="all ? 'Tutup semua modul' : 'Buka semua modul'"></button>
+                        <span>{{ $isAssessment ? $sections->count().' bagian · '.$questionCount.' soal' : $sections->count().' modul · '.$lessons->count().' materi'.($totalMinutes ? ' · '.$fmtMinutes($totalMinutes) : '') }}</span>
+                        <button type="button" @click="all = !all; open = {}; if (all) { @foreach($sections as $s) open[{{ $loop->index }}] = true; @endforeach }" x-text="all ? @js('Tutup semua '.($isAssessment ? 'bagian' : 'modul')) : @js('Buka semua '.($isAssessment ? 'bagian' : 'modul'))"></button>
                     </div>
 
                     @foreach($sections as $section)
@@ -356,7 +362,7 @@
                                 <i class="fas fa-chevron-down" style="font-size:.75rem;color:var(--muted);transition:transform .2s;" :style="open[{{ $loop->index }}] ? '' : 'transform:rotate(-90deg)'"></i>
                                 <strong>{{ $section->title }}</strong>
                                 @if($section->is_free && $partlyFree)<span class="cd-free">Gratis</span>@endif
-                                <small>{{ $section->lessons->count() }} materi{{ $mins ? ' · '.$fmtMinutes($mins) : '' }}</small>
+                                <small>{{ $isAssessment ? $section->post_count.' soal' : $section->lessons->count().' materi'.($mins ? ' · '.$fmtMinutes($mins) : '') }}</small>
                             </div>
                             <div x-show="open[{{ $loop->index }}]" x-collapse>
                                 @foreach($section->lessons as $lesson)
@@ -400,6 +406,7 @@
             @endif
 
             {{-- Instructor --}}
+            @unless($isAssessment)
             <div style="margin-bottom:2rem;">
                 <h2 class="cd-h2">Instruktur</h2>
                 <div class="cd-inst">
@@ -412,10 +419,11 @@
                     @endif
                     <div>
                         <div style="font-family:'Sora',sans-serif;font-weight:700;color:var(--ink);font-size:1.05rem;">{{ $course->instructor }}</div>
-                        <div style="font-size:.85rem;color:var(--muted);">Instruktur {{ $course->category?->name ?? 'Kelas Digital' }}</div>
+                        <div style="font-size:.85rem;color:var(--muted);">Instruktur {{ $course->category?->name ?? 'RayAcademy' }}</div>
                     </div>
                 </div>
             </div>
+            @endunless
 
             {{-- Related --}}
             @if($relatedCourses->isNotEmpty())

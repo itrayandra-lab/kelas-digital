@@ -8,44 +8,44 @@
     <div class="flex-1">
         <form method="GET" action="{{ route('admin.users.index') }}" class="flex gap-2">
             <div class="flex-1">
-                <input type="text" name="search" placeholder="Search by name, email, or username..." 
+                <input type="text" name="search" placeholder="Cari nama, email, atau username" aria-label="Cari pengguna"
                        value="{{ request('search') }}" 
                        class="w-full px-4 py-2.5 border border-gray-300 rounded-lg shadow-sm text-sm focus:ring-2 focus:ring-primary-500 focus:border-transparent">
             </div>
             <button type="submit" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                 <i class="fas fa-search mr-2"></i>
-                Search
+                Cari
             </button>
             @if($role)<input type="hidden" name="role" value="{{ $role }}">@endif
             @if(request('search'))
                 <a href="{{ route('admin.users.index', ['role' => $role]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                     <i class="fas fa-times mr-2"></i>
-                    Clear
+                    Hapus pencarian
                 </a>
             @endif
         </form>
     </div>
     <a href="{{ route('admin.users.create', ['role' => $role]) }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors duration-300">
         <i class="fas fa-user-plus mr-2 -ml-1 text-base"></i>
-        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis' => 'Tambah Penulis', 'event-staff' => 'Tambah Petugas Event'][$role] ?? 'Add New User' }}
+        {{ ['mentor' => 'Tambah Mentor', 'pakar' => 'Tambah Pakar', 'penulis' => 'Tambah Penulis', 'event-staff' => 'Tambah Petugas Event'][$role] ?? 'Tambah Pengguna' }}
     </a>
 </div>
 
 {{-- Role tabs: a mentor is added from the Mentor tab, so the role and its pakar fields are already open. --}}
 <nav class="flex flex-wrap gap-2 mb-6 text-sm" aria-label="Filter role">
-    @foreach (['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'penulis' => 'Penulis', 'event-staff' => 'Petugas Event', 'content-manager' => 'Content Manager', 'admin' => 'Admin', 'student' => 'Siswa'] as $value => $label)
+    @foreach (['' => 'Semua', 'pakar,mentor' => 'Pakar & Mentor', 'pakar' => 'Pakar', 'mentor' => 'Mentor', 'penulis' => 'Penulis', 'event-staff' => 'Petugas Event', 'content-manager' => 'Pengelola Artikel', 'admin' => 'Admin', 'student' => 'Peserta'] as $value => $label)
         <a href="{{ route('admin.users.index', array_filter(['role' => $value])) }}"
             class="px-3 py-1.5 rounded-full border {{ $role === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
     @endforeach
 </nav>
 
 @if(session('success'))
-    <div class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">
+    <div role="status" class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">
         {{ session('success') }}
     </div>
 @endif
 @if(session('error'))
-    <div class="bg-red-50 border border-red-200 text-sm text-red-700 px-4 py-3 rounded-lg mb-6">
+    <div role="alert" class="bg-red-50 border border-red-200 text-sm text-red-700 px-4 py-3 rounded-lg mb-6">
         {{ session('error') }}
     </div>
 @endif
@@ -58,10 +58,10 @@
         <table class="min-w-full">
             <thead class="bg-gray-50 border-b border-gray-200">
                 <tr>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Name</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Role</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Registered</th>
-                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Actions</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Nama</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Peran</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Terdaftar</th>
+                    <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Aksi</th>
                 </tr>
             </thead>
             <tbody class="bg-white divide-y divide-gray-200">
@@ -70,7 +70,7 @@
                         <td class="px-6 py-4 whitespace-nowrap">
                             <div class="flex items-center">
                                 <div class="flex-shrink-0 h-10 w-10">
-                                    <img class="h-10 w-10 rounded-full" src="https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&background=1474bc&color=ffffff" alt="Avatar">
+                                    <span class="h-10 w-10 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center" aria-hidden="true">{{ mb_strtoupper(mb_substr($user->name, 0, 1)) }}</span>
                                 </div>
                                 <div class="ml-4">
                                     <div class="text-sm font-medium text-gray-900">{{ $user->name }}</div>
@@ -90,7 +90,7 @@
                                            (in_array($role->name, ['pakar', 'mentor']) ? 'bg-blue-100 text-blue-800' :
                                            ($role->name === 'content-manager' ? 'bg-yellow-100 text-yellow-800' : 
                                            'bg-green-100 text-green-800'))) }}">
-                                        {{ ucfirst(str_replace('-', ' ', $role->name)) }}
+                                        {{ \App\Models\User::ROLE_LABELS[$role->name] ?? $role->name }}
                                     </span>
                                 @endforeach
                                 @if(! $user->canLogIn())
@@ -109,20 +109,20 @@
                                 @endif
                             @else
                                 <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                    No Role
+                                    Belum ada peran
                                 </span>
                             @endif
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm text-gray-700">{{ $user->created_at->format('d M Y') }}</div>
+                            <div class="text-sm text-gray-700">{{ $user->created_at->translatedFormat('d M Y') }}</div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-4">
-                            <a href="{{ route('admin.users.show', $user->id) }}" class="text-gray-500 hover:text-gray-800">View</a>
-                            <a href="{{ route('admin.users.edit', $user->id) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
-                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="inline" onsubmit="return confirm('Are you sure you want to delete this user? This action cannot be undone.');">
+                            <a href="{{ route('admin.users.show', $user->id) }}" class="text-gray-500 hover:text-gray-800">Lihat</a>
+                            <a href="{{ route('admin.users.edit', $user->id) }}" class="text-primary-600 hover:text-primary-800">Ubah</a>
+                            <form action="{{ route('admin.users.destroy', $user->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus akun {{ e($user->name) }}? Akun yang dihapus tidak bisa dikembalikan.');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-800">Delete</button>
+                                <button type="submit" class="text-red-600 hover:text-red-800">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -130,9 +130,9 @@
                     <tr>
                         <td colspan="4" class="px-6 py-12 text-center text-sm text-gray-500">
                             @if(request('search'))
-                                No users found matching "{{ request('search') }}".
+                                Tidak ada pengguna yang cocok dengan "{{ request('search') }}".
                             @else
-                                No users found.
+                                Belum ada pengguna.
                             @endif
                         </td>
                     </tr>

@@ -89,7 +89,7 @@ class ChatService
     private function catalog(): string
     {
         return Cache::remember('raya:catalog', 600, function () {
-            $lines = Course::classes()->with('category.parent')->latest()->limit(60)->get()->map(function (Course $c) {
+            $lines = Course::listed()->with('category.parent')->latest()->limit(60)->get()->map(function (Course $c) {
                 $meta = collect([$c->category?->parent?->name, $c->category?->name, $c->level, $c->price > 0 ? 'Rp'.number_format($c->price, 0, ',', '.') : 'gratis'])->filter()->implode(', ');
 
                 return "- [{$c->title}](/course/{$c->slug}) ({$meta})";

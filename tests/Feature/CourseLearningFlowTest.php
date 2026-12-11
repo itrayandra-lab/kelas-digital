@@ -436,6 +436,14 @@ class CourseLearningFlowTest extends TestCase
         $this->put(route('admin.attempts.review', $pending), ['marks' => [$essayId => '1']])->assertSessionHasNoErrors();
         $this->assertSame(100, $pending->fresh()->score);
 
+        // A finer AI mark is offered as its own choice, so saving the form doesn't round it to a level.
+        $pending->forceFill(['essay_marks' => [$essayId => 0.7]])->save();
+        $this->get(route('admin.curriculum.show', $this->course).'?tab=jawaban')->assertSee('Pakai nilai AI (70)');
+        $this->put(route('admin.attempts.review', $pending), ['marks' => [$essayId => 'keep']])->assertSessionHasNoErrors();
+        $this->assertSame(70, $pending->fresh()->score);
+        $pending->forceFill(['essay_marks' => null])->save();
+        $this->put(route('admin.attempts.review', $pending), ['marks' => [$essayId => 'keep']])->assertSessionHasErrors('marks');
+
         $this->actingAs($student)->get(route('course.completed', $slug))->assertOk();
     }
 

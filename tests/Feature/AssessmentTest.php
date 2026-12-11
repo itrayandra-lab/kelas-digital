@@ -105,7 +105,11 @@ class AssessmentTest extends TestCase
         // Assessments stay out of the catalog and Kelola Kelas; pakar and mentor can't open them.
         $this->get(route('course.index'))->assertDontSee('Assessment Magang Batch 2');
         $this->get(route('admin.courses.index'))->assertDontSee('Assessment Magang Batch 2');
-        $this->get(route('course.show', $course->slug))->assertOk()->assertSee('noindex', false);
+        $this->get(route('course.show', $course->slug))->assertOk()->assertSee('noindex', false)
+            ->assertSee('Pilihan sikap, tidak ada jawaban yang salah')->assertDontSee('Candidate Portal');
+        $this->actingAs($outgoing)->get(route('course.intro', $course->slug))->assertOk()
+            ->assertSee('Jawab 2 soal')->assertDontSee('45 soal')->assertDontSee('Candidate Portal');
+        $this->actingAs($admin);
         $pakar = User::factory()->create(['username' => 'u5'])->assignRole('pakar');
         $this->actingAs($pakar)->get(route('admin.assessments.index'))->assertForbidden();
         $this->get(route('admin.curriculum.show', $course))->assertForbidden();

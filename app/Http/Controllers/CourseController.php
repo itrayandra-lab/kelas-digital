@@ -26,7 +26,7 @@ class CourseController extends Controller
         $level = $filters['level'] ?? null;
         $sort = $filters['sort'] ?? null;
 
-        $query = Course::classes()->with('category')
+        $query = Course::listed()->with('category')
             ->withCount(['lessons', 'freeSections', 'enrollments as students_count' => fn ($q) => $q->where('payment_status', 'completed')])
             // A school (top category) shows the classes of all its programs too.
             ->when($categorySlug, fn ($q) => $q->whereHas('category', fn ($c) => $c->where('slug', $categorySlug)
@@ -49,7 +49,7 @@ class CourseController extends Controller
 
         // Schools first, their programs only once a school is picked, so the list stays short as programs grow.
         // The category table is small (a few dozen rows), so it is read whole and grouped here.
-        $categories = CourseCategory::withCount(['courses', 'courses as free_courses_count' => fn ($q) => $q->where(fn ($w) => $w->where('course_type', 'free')->orWhereHas('freeSections'))])
+        $categories = CourseCategory::withCount(['courses' => fn ($q) => $q->listed(), 'courses as free_courses_count' => fn ($q) => $q->listed()->where(fn ($w) => $w->where('course_type', 'free')->orWhereHas('freeSections'))])
             ->orderBy('name')
             ->get();
         $schools = $categories->whereNull('parent_id')->each(function (CourseCategory $school) use ($categories) {
@@ -70,6 +70,7 @@ class CourseController extends Controller
         $course = Course::with(['sections.lessons', 'category.parent'])->where('slug', $slug)->firstOrFail();
 
         $user = Auth::user();
+        abort_unless($course->isVisibleTo($user), 404);
 
         $userHasAccess = false;
         $userEnrollment = null;
@@ -88,14 +89,17 @@ class CourseController extends Controller
             'questions as pre_count' => fn ($q) => $q->where('kind', 'pre'),
             'questions as post_count' => fn ($q) => $q->where('kind', 'post'),
         ]);
-        $sections = $course->sections->filter(fn ($section) => $section->lessons->isNotEmpty())->values();
+        // An assessment part may be questions only, with no instruction page.
+        $sections = $course->sections->filter(fn ($section) => $section->lessons->isNotEmpty() || ($course->is_assessment && $section->post_count))->values();
         $lessons = $sections->flatMap->lessons;
         $totalMinutes = (int) $lessons->sum(fn ($lesson) => (int) $lesson->duration);
         $questionCount = $course->questions()->count();
         $enrolledStudentsCount = $course->enrollments()->where('payment_status', 'completed')->count();
 
         // Related courses from same category
-        $relatedCourses = Course::classes()->with('category')
+        $testSummary = $course->is_assessment ? $course->testSummary() : collect();
+
+        $relatedCourses = Course::listed()->with('category')
             ->where('course_category_id', $course->course_category_id)
             ->where('id', '!=', $course->id)
             ->withCount('enrollments')
@@ -103,7 +107,7 @@ class CourseController extends Controller
             ->limit(6)
             ->get();
 
-        return view('course.show', compact('course', 'userHasAccess', 'userEnrollment', 'progress', 'sections', 'lessons', 'totalMinutes', 'questionCount', 'enrolledStudentsCount', 'relatedCourses'));
+        return view('course.show', compact('course', 'userHasAccess', 'userEnrollment', 'progress', 'sections', 'lessons', 'totalMinutes', 'questionCount', 'enrolledStudentsCount', 'relatedCourses', 'testSummary'));
     }
 
     public function enroll($slug)
@@ -114,6 +118,7 @@ class CourseController extends Controller
         if (! $user) {
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu');
         }
+        abort_unless($course->isVisibleTo($user), 404);
 
         // The user's row is locked while this runs, so a double click can't make two enrollments.
         return DB::transaction(function () use ($course, $user) {

@@ -24,6 +24,7 @@
                     {{ $course->sections->count() }} modul · {{ $course->sections->sum(fn ($s) => $s->lessons->count()) }} materi · {{ $course->questions->count() }} soal tes
                 @endif
             </p>
+            @unless($assess)<div class="mt-2">@include('admin.courses._publish')</div>@endunless
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
             <a href="{{ route('admin.curriculum.monitoring', $course) }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white border border-primary-600 text-sm font-semibold rounded-lg hover:bg-primary-700">
@@ -299,11 +300,16 @@
                                     @endif
                                     @php
                                         $mark = isset($attempt->essay_marks[$q->id]) ? (float) $attempt->essay_marks[$q->id] : null;
-                                        // The admin picks one of three levels; an AI score is shown on the nearest one.
-                                        $level = $mark === null ? null : ($mark >= 0.75 ? '1' : ($mark >= 0.25 ? '0.5' : '0'));
+                                        // An AI score between the three levels stays selectable, so saving the form doesn't round it.
+                                        $levels = ['1' => ['Benar', 'border-green-500 bg-green-50'], '0.5' => ['Sebagian', 'border-amber-500 bg-amber-50'], '0' => ['Salah', 'border-red-500 bg-red-50']];
+                                        $fine = $mark !== null && ! in_array($mark, [0.0, 0.5, 1.0], true);
+                                        if ($fine) {
+                                            $levels = ['keep' => ['Pakai nilai AI ('.round($mark * 100).')', 'border-purple-500 bg-purple-50']] + $levels;
+                                        }
+                                        $level = $mark === null ? null : ($fine ? 'keep' : (string) $mark);
                                     @endphp
                                     <div class="mt-2 flex flex-wrap gap-2">
-                                        @foreach(['1' => ['Benar', 'border-green-500 bg-green-50'], '0.5' => ['Sebagian', 'border-amber-500 bg-amber-50'], '0' => ['Salah', 'border-red-500 bg-red-50']] as $value => [$text, $on])
+                                        @foreach($levels as $value => [$text, $on])
                                             <label class="flex items-center gap-2 px-3 py-1.5 border rounded-lg cursor-pointer {{ $level === (string) $value ? $on : 'border-gray-300' }}">
                                                 <input type="radio" name="marks[{{ $q->id }}]" value="{{ $value }}" required @checked($level === (string) $value)> {{ $text }}
                                             </label>

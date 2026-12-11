@@ -54,6 +54,8 @@ class PaymentController extends Controller
             return response()->json(['error' => 'login_required', 'message' => 'Silakan login terlebih dahulu.'], 401);
         }
 
+        abort_unless($course->isVisibleTo($user), 404);
+
         if ($course->isFreeClass()) {
             return response()->json(['error' => 'free_course'], 400);
         }

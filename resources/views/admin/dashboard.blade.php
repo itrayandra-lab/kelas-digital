@@ -29,7 +29,7 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total Articles</p>
+                    <p class="text-sm font-medium text-gray-500">Total artikel</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $totalArticles }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
@@ -38,7 +38,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Scheduled Articles</p>
+                    <p class="text-sm font-medium text-gray-500">Terjadwal</p>
                     <p class="text-3xl font-bold text-yellow-600">{{ $scheduledArticles ?? 0 }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-yellow-100 rounded-full">
@@ -47,7 +47,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Published Today</p>
+                    <p class="text-sm font-medium text-gray-500">Terbit hari ini</p>
                     <p class="text-3xl font-bold text-green-600">{{ $publishedToday ?? 0 }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-green-100 rounded-full">
@@ -56,7 +56,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Ready to Publish</p>
+                    <p class="text-sm font-medium text-gray-500">Siap terbit</p>
                     <p class="text-3xl font-bold text-blue-600">{{ $readyToPublish ?? 0 }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-blue-100 rounded-full">
@@ -69,8 +69,9 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total Courses</p>
+                    <p class="text-sm font-medium text-gray-500">Kelas</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $totalCourses }}</p>
+                    <p class="text-xs text-gray-500">{{ $draftCourses }} draf · {{ $totalAssessments }} assessment terpisah</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
                     <i class="fas fa-book-open text-primary-600 text-2xl"></i>
@@ -78,7 +79,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total Users</p>
+                    <p class="text-sm font-medium text-gray-500">Pengguna</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $totalUsers }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
@@ -87,7 +88,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Total Enrollments</p>
+                    <p class="text-sm font-medium text-gray-500">Pendaftaran kelas</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $totalEnrollments }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
@@ -96,7 +97,7 @@
             </div>
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>
-                    <p class="text-sm font-medium text-gray-500">Pending Payments</p>
+                    <p class="text-sm font-medium text-gray-500">Menunggu pembayaran</p>
                     <p class="text-3xl font-bold text-gray-900">{{ $pendingPayments }}</p>
                 </div>
                 <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-yellow-100 rounded-full">
@@ -108,11 +109,11 @@
         <!-- Article Statistics Section for Admin -->
         @if($totalArticles !== null)
         <div class="mt-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Article Statistics</h3>
+            <h3 class="text-lg font-semibold text-gray-800 mb-4">Artikel</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-500">Total Articles</p>
+                        <p class="text-sm font-medium text-gray-500">Total artikel</p>
                         <p class="text-3xl font-bold text-gray-900">{{ $totalArticles }}</p>
                     </div>
                     <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-primary-100 rounded-full">
@@ -121,7 +122,7 @@
                 </div>
                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-500">Scheduled Articles</p>
+                        <p class="text-sm font-medium text-gray-500">Terjadwal</p>
                         <p class="text-3xl font-bold text-yellow-600">{{ $scheduledArticles ?? 0 }}</p>
                     </div>
                     <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-yellow-100 rounded-full">
@@ -130,7 +131,7 @@
                 </div>
                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-500">Published Today</p>
+                        <p class="text-sm font-medium text-gray-500">Terbit hari ini</p>
                         <p class="text-3xl font-bold text-green-600">{{ $publishedToday ?? 0 }}</p>
                     </div>
                     <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-green-100 rounded-full">
@@ -139,7 +140,7 @@
                 </div>
                 <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                     <div>
-                        <p class="text-sm font-medium text-gray-500">Ready to Publish</p>
+                        <p class="text-sm font-medium text-gray-500">Siap terbit</p>
                         <p class="text-3xl font-bold text-blue-600">{{ $readyToPublish ?? 0 }}</p>
                     </div>
                     <div class="flex-shrink-0 h-14 w-14 flex items-center justify-center bg-blue-100 rounded-full">
@@ -156,13 +157,7 @@
     <div class="mt-8 bg-white rounded-lg shadow-sm overflow-hidden">
         <div class="px-6 py-4 border-b border-gray-200">
             <h2 class="text-xl font-bold text-gray-800">
-                @if(auth()->user()->hasAnyRole(['pakar', 'mentor']))
-                    My Course Enrollments
-                @elseif(auth()->user()->hasRole('content-manager'))
-                    Recent Articles
-                @else
-                    Recent Enrollments
-                @endif
+                {{ auth()->user()->hasRole('content-manager') ? 'Artikel terbaru' : 'Pendaftaran terbaru' }}
             </h2>
         </div>
         <div class="overflow-x-auto">
@@ -171,11 +166,11 @@
                 <table class="min-w-full">
                     <thead class="bg-gray-50">
                         <tr>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Title</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Author</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Created</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Judul</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Penulis</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Terbit</th>
                             <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Status</th>
-                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Scheduled</th>
+                            <th scope="col" class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Jadwal</th>
                         </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
@@ -186,31 +181,31 @@
                                     <div class="text-sm text-gray-500">{{ Str::limit($article->excerpt ?? '', 50) }}</div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm text-gray-900">{{ $article->author ?? 'Unknown' }}</div>
+                                    <div class="text-sm text-gray-900">{{ $article->author ?? '-' }}</div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                    {{ $article->published_at ? $article->published_at->format('d M Y') : '-' }}
+                                    {{ $article->published_at ? $article->published_at->translatedFormat('d M Y') : '-' }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @if($article->isPublished())
                                         <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                            Published
+                                            Terbit
                                         </span>
                                     @elseif($article->isScheduled())
                                         <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                            Scheduled
+                                            Terjadwal
                                         </span>
                                     @else
                                         <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                            Draft
+                                            Draf
                                         </span>
                                     @endif
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
                                     @if($article->isScheduled() && $article->scheduled_at)
-                                        {{ $article->scheduled_at->format('d M Y H:i') }}
+                                        {{ $article->scheduled_at->translatedFormat('d M Y H:i') }}
                                     @elseif($article->isPublished() && $article->published_at)
-                                        {{ $article->published_at->format('d M Y H:i') }}
+                                        {{ $article->published_at->translatedFormat('d M Y H:i') }}
                                     @else
                                         -
                                     @endif
@@ -219,7 +214,7 @@
                         @empty
                             <tr>
                                 <td colspan="5" class="px-6 py-12 text-center text-sm text-gray-500">
-                                    No recent articles found.
+                                    Belum ada artikel.
                                 </td>
                             </tr>
                         @endforelse
@@ -231,11 +226,11 @@
                     <thead class="bg-gray-50">
                         <tr>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">User</th>
+                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Peserta</th>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Course</th>
+                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Kelas</th>
                             <th scope="col"
-                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Date</th>
+                                class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Tanggal</th>
                             <th scope="col"
                                 class="px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider">Status</th>
                         </tr>
@@ -246,33 +241,31 @@
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     <div class="flex items-center">
                                         <div class="flex-shrink-0 h-10 w-10">
-                                            <img class="h-10 w-10 rounded-full"
-                                                src="https://ui-avatars.com/api/?name={{ urlencode($enrollment->user->name) }}&background=1474bc&color=ffffff"
-                                                alt="">
+                                            <span class="h-10 w-10 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center" aria-hidden="true">{{ mb_strtoupper(mb_substr($enrollment->user?->name ?? '?', 0, 1)) }}</span>
                                         </div>
                                         <div class="ml-4">
-                                            <div class="text-sm font-medium text-gray-900">{{ $enrollment->user->name }}</div>
-                                            <div class="text-sm text-gray-500">{{ $enrollment->user->email }}</div>
+                                            <div class="text-sm font-medium text-gray-900">{{ $enrollment->user?->name ?? 'Akun sudah dihapus' }}</div>
+                                            <div class="text-sm text-gray-500">{{ $enrollment->user?->email }}</div>
                                         </div>
                                     </div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
-                                    <div class="text-sm font-medium text-gray-900">{{ $enrollment->course->title }}</div>
-                                    <div class="text-sm text-gray-500">by {{ $enrollment->course->instructor }}</div>
+                                    <div class="text-sm font-medium text-gray-900">{{ $enrollment->course?->title ?? 'Kelas sudah dihapus' }}</div>
+                                    <div class="text-sm text-gray-500">{{ $enrollment->course?->instructor }}</div>
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                                    {{ $enrollment->enrolled_at->format('d M Y') }}
+                                    {{ ($enrollment->enrolled_at ?? $enrollment->created_at)->translatedFormat('d M Y') }}
                                 </td>
                                 <td class="px-6 py-4 whitespace-nowrap">
                                     @if ($enrollment->payment_status === 'completed')
                                         <span
                                             class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                            Completed
+                                            Lunas
                                         </span>
                                     @else
                                         <span
                                             class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                            Pending
+                                            Menunggu
                                         </span>
                                     @endif
                                 </td>
@@ -280,7 +273,7 @@
                         @empty
                             <tr>
                                 <td colspan="4" class="px-6 py-12 text-center text-sm text-gray-500">
-                                    No recent enrollments found.
+                                    Belum ada pendaftaran.
                                 </td>
                             </tr>
                         @endforelse

@@ -70,7 +70,8 @@
                     @forelse($courses as $course)
                         <tr class="hover:bg-gray-50 transition-colors">
                             <td class="px-4 py-4">
-                                <div class="text-sm font-medium text-gray-900">{{ $course->title }}</div>
+                                <div class="text-sm font-medium text-gray-900 mb-1">{{ $course->title }}</div>
+                                @include('admin.courses._publish')
                             </td>
                             <td class="px-4 py-4 whitespace-nowrap">
                                 <div class="text-sm text-gray-700">{{ $course->instructor }}</div>

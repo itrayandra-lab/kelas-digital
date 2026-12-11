@@ -54,7 +54,7 @@
                 </button>
             </div>
             <nav class="flex-1 px-4 py-4 space-y-6 overflow-y-auto">
-                <!-- Dashboard -->
+                @can('view dashboard')
                 <div>
                     <a href="{{ route('admin.dashboard') }}"
                         class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.dashboard') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
@@ -62,6 +62,7 @@
                         Dashboard
                     </a>
                 </div>
+                @endcan
 
                 <!-- Profil Saya -->
                 <div>
@@ -237,7 +238,7 @@
                         <a href="{{ route('admin.share-domains.index') }}"
                             class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 {{ request()->routeIs('admin.share-domains.*') ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100' }}">
                             <i class="fas fa-network-wired mr-3 text-base"></i>
-                            Share Domains
+                            Domain Berbagi
                         </a>
                         @endcan
                     </div>
@@ -257,9 +258,7 @@
                     </h1>
                     <div class="relative" x-data="{ open: false }" @click.away="open = false">
                         <button @click="open = !open" class="flex items-center space-x-2 text-left" aria-label="Menu akun">
-                            <img class="h-10 w-10 rounded-full object-cover"
-                                src="https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=1474bc&color=ffffff"
-                                alt="">
+                            <span class="h-10 w-10 rounded-full bg-primary-600 text-white font-semibold flex items-center justify-center" aria-hidden="true">{{ mb_strtoupper(mb_substr(Auth::user()->name, 0, 1)) }}</span>
                             <div class="hidden md:block">
                                 <span class="font-semibold text-gray-800 text-sm">{{ Auth::user()->name }}</span>
                                 <p class="text-xs text-gray-500">{{ Auth::user()->email }}</p>
@@ -278,14 +277,14 @@
                             <a href="{{ route('home') }}"
                                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 hover:text-gray-900 transition-colors duration-150">
                                 <div class="flex items-center">
-                                    View Site
+                                    Lihat Situs
                                 </div>
                             </a>
                             <a href="#"
                                 @click.prevent="document.getElementById('logout-form').submit()"
                                 class="block px-4 py-2 text-sm text-gray-700 hover:bg-red-50 hover:text-red-600 transition-colors duration-150">
                                 <div class="flex items-center">
-                                    Logout
+                                    Keluar
                                 </div>
                             </a>
                             <form id="logout-form" action="{{ route('logout') }}" method="POST" class="hidden">

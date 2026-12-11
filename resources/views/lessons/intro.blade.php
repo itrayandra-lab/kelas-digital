@@ -41,7 +41,7 @@
         <div style="display:flex;gap:1.25rem;flex-wrap:wrap;margin-top:1rem;font-size:.85rem;color:var(--muted);">
             <span><i class="fas fa-chalkboard-teacher" style="color:var(--blue);"></i> {{ $course->instructor }}</span>
             <span><i class="fas fa-signal" style="color:var(--blue);"></i> {{ \App\Models\Course::LEVELS[$course->level] ?? $course->level }}</span>
-            <span><i class="fas fa-layer-group" style="color:var(--blue);"></i> {{ $progress->sections->count() }} modul · {{ $progress->lessons->count() }} materi</span>
+            <span><i class="fas fa-layer-group" style="color:var(--blue);"></i> {{ $isAssessment ? $progress->sections->count().' bagian · '.$testSummary->sum('count').' soal' : $progress->sections->count().' modul · '.$progress->lessons->count().' materi' }}</span>
         </div>
     </div>
 
@@ -55,7 +55,7 @@
     @endif
 
     <div class="ci-card">
-        <h2 class="ci-h2">Materi yang akan dibahas</h2>
+        <h2 class="ci-h2">{{ $isAssessment ? 'Bagian yang akan dikerjakan' : 'Materi yang akan dibahas' }}</h2>
         @foreach($progress->sections as $section)
             <div class="ci-bab">
                 <span class="n">{{ $loop->iteration }}</span>
@@ -65,7 +65,7 @@
                 </div>
                 <div style="display:flex;gap:.35rem;flex-wrap:wrap;justify-content:flex-end;">
                     @if($section->pre_count)<span class="ci-chip">Pre-test</span>@endif
-                    <span class="ci-chip">{{ $section->lessons->count() }} materi</span>
+                    @if($section->lessons->isNotEmpty() || ! $isAssessment)<span class="ci-chip">{{ $section->lessons->count() }} {{ $isAssessment ? 'halaman instruksi' : 'materi' }}</span>@endif
                     @if($section->post_count)<span class="ci-chip">{{ $isAssessment ? 'Assessment' : 'Post-test' }}</span>@endif
                 </div>
             </div>
@@ -76,10 +76,10 @@
     <div class="ci-card">
         <h2 class="ci-h2">Mekanisme Assessment</h2>
         <div class="ci-steps">
-            <div class="ci-step"><span class="ci-step-n">1</span><div><strong>Kerjakan latihan terlebih dahulu</strong><p>Setiap bagian dibuka dengan latihan untuk memahami cara pengerjaan. Jawaban latihan tidak dinilai dan tidak memengaruhi hasil Assessment.</p></div></div>
-            <div class="ci-step"><span class="ci-step-n">2</span><div><strong>Jawab 45 soal dalam satu sesi</strong><p>Single Choice: 20 soal, pilih 1 dari 5 pilihan, 60 detik per soal.<br>Multiple Choice: 20 soal, pilih tepat 3 dari 6 pilihan, 60 detik per soal.<br>Essay: 5 soal, 120–240 detik per soal, dijawab dengan kata-kata Anda sendiri.</p></div></div>
-            <div class="ci-step"><span class="ci-step-n">3</span><div><strong>Ikuti aturan waktu dan navigasi</strong><p>Soal ditampilkan satu per satu dan tidak dapat dikembalikan. Anda dapat mengubah jawaban selama belum dikirim dan waktu masih tersedia. Assessment tidak dapat dijeda atau ditunda. Tersedia dua jeda istirahat, masing-masing maksimal 5 menit.</p></div></div>
-            <div class="ci-step"><span class="ci-step-n">4</span><div><strong>Selesaikan Assessment</strong><p>Setelah seluruh soal utama terkirim, Assessment selesai. Refleksi di akhir bersifat opsional dan tidak dinilai. Informasi tahap berikutnya tersedia di Candidate Portal.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">1</span><div><strong>Kerjakan per bagian</strong><p>Ada {{ $progress->sections->count() }} bagian yang dikerjakan berurutan. Baca petunjuk di awal bagian kalau ada. Setiap bagian hanya bisa dikerjakan sekali.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">2</span><div><strong>Jawab {{ $testSummary->sum('count') }} soal</strong><p>@foreach($testSummary as $t){{ $t['label'] }}: {{ $t['count'] }} soal, {{ $t['time'] }} per soal.@unless($loop->last)<br>@endunless @endforeach</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">3</span><div><strong>Ikuti aturan waktu</strong><p>Soal muncul satu per satu dan tidak bisa dikembalikan. Jawaban masih bisa diubah selama belum dikirim dan waktunya masih ada. Assessment tidak bisa dijeda.</p></div></div>
+            <div class="ci-step"><span class="ci-step-n">4</span><div><strong>Selesaikan Assessment</strong><p>Setelah soal terakhir terkirim, Assessment selesai. Nilai tidak ditampilkan di layar; penyelenggara yang menyampaikan tahap berikutnya.</p></div></div>
         </div>
     </div>
 
@@ -87,10 +87,10 @@
         <h2 class="ci-h2">Aturan Assessment</h2>
         <ul style="font-size:.88rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
             <li>Soal muncul satu per satu, dan Anda tidak dapat kembali ke soal sebelumnya.</li>
-            <li>Setiap soal Single Choice dan Multiple Choice memiliki waktu 60 detik. Setiap soal Essay memiliki waktu 120–240 detik sesuai yang ditampilkan di layar.</li>
+            <li>Setiap soal punya batas waktu sendiri yang tampil di layar, sesuai daftar di atas.</li>
             <li>Jika waktu habis, jawaban yang sudah tersimpan dikirim otomatis dan Anda lanjut ke soal berikutnya. Soal yang belum dijawab tercatat sebagai kosong.</li>
             <li>Me-refresh atau menutup halaman tidak menghentikan waktu. Jika terjadi gangguan teknis, ikuti prosedur pemulihan yang ditampilkan di layar.</li>
-            <li>Assessment ini berisi pilihan ganda dan essay, tanpa soal benar atau salah. Essay dinilai dari substansi jawaban, bukan dari panjang, tata bahasa, atau kecepatan menjawab.</li>
+            @if($testSummary->contains('label', \App\Models\Course::TEST_TYPE_LABELS['essay']))<li>Essay dinilai dari isi jawaban dibandingkan dengan kunci jawaban penyelenggara, bukan dari panjang tulisan, tata bahasa, atau kecepatan menjawab.</li>@endif
         </ul>
     </div>
     @else
@@ -109,9 +109,10 @@
         <h2 class="ci-h2">Aturan pre-test dan post-test</h2>
         <ul style="font-size:.88rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
             <li>Soal muncul satu per satu, dan kamu tidak bisa kembali ke soal sebelumnya.</li>
-            <li>Setiap soal pilihan punya waktu {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik dan setiap soal essay {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit. Kalau waktunya habis, soal dianggap kosong dan langsung lanjut.</li>
+            <li>Setiap soal punya batas waktu yang tampil di layar, biasanya {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik untuk soal pilihan dan {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit untuk essay. Kalau waktunya habis, soal dianggap kosong dan langsung lanjut.</li>
             <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
-            <li>Pre-test berisi soal pilihan dan benar/salah. Post-test bisa berisi essay yang dinilai dari ketepatan konsep dan kualitas argumenmu.</li>
+            <li>Pre-test berisi soal pilihan dan benar/salah. Post-test bisa berisi essay. Essay dinilai dari isi jawabanmu dibandingkan dengan kunci jawaban pengajar, bukan dari panjang tulisan atau tata bahasa. Salah ketik dan bahasa sehari-hari tidak mengurangi nilai.</li>
+            <li>Kalau post-test berisi essay, nilainya gabungan: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%.</li>
         </ul>
     </div>
     @endif

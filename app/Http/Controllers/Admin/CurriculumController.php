@@ -41,7 +41,8 @@ class CurriculumController extends Controller
     }
 
     /**
-     * Admin marks each essay right, partly right or wrong (1, 0.5, 0); the attempt is then scored like any other.
+     * Admin marks each essay right, partly right or wrong (1, 0.5, 0), or keeps the AI's finer mark ("keep");
+     * the attempt is then scored like any other.
      */
     public function reviewAttempt(Request $request, QuizAttempt $attempt)
     {
@@ -51,14 +52,19 @@ class CurriculumController extends Controller
 
         $data = $request->validate([
             'marks' => 'required|array',
-            'marks.*' => 'required|in:0,0.5,1',
+            'marks.*' => 'required|in:0,0.5,1,keep',
         ], ['marks.required' => 'Nilai semua jawaban essay dulu.']);
 
         if ($essayIds->diff(array_keys($data['marks']))->isNotEmpty()) {
             return $this->back($course, null, 'jawaban')->withErrors(['marks' => 'Nilai semua jawaban essay dulu.']);
         }
 
-        $attempt->essay_marks = $essayIds->mapWithKeys(fn ($id) => [$id => (float) $data['marks'][$id]])->all();
+        $old = $attempt->essay_marks ?? [];
+        if ($essayIds->contains(fn ($id) => $data['marks'][$id] === 'keep' && ! isset($old[$id]))) {
+            return $this->back($course, null, 'jawaban')->withErrors(['marks' => 'Nilai semua jawaban essay dulu.']);
+        }
+
+        $attempt->essay_marks = $essayIds->mapWithKeys(fn ($id) => [$id => $data['marks'][$id] === 'keep' ? (float) $old[$id] : (float) $data['marks'][$id]])->all();
         $attempt->reviewed_at = now();
         $attempt->grade($questions, $course);
         $attempt->save();

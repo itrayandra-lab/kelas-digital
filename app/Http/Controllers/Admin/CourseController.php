@@ -75,6 +75,8 @@ class CourseController extends Controller
             // Shown when the pakar has no website profile; a chosen profile's name replaces it (see Course::booted).
             'instructor' => ($user->isMentor() ? $user->supervisor : null)?->name ?? $user->name,
             'created_by' => $user->id,
+            // A new class starts as a draft so it can be filled before visitors see it.
+            'is_published' => false,
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? 0),
@@ -94,7 +96,18 @@ class CourseController extends Controller
 
         // Next step after creating a course is building its curriculum, so go straight there.
         return redirect()->route('admin.curriculum.show', $course)
-            ->with('success', 'Kelas dibuat. Sekarang susun modul, materi, serta soal pre-test dan post-test-nya.');
+            ->with('success', 'Kelas dibuat sebagai draf. Susun modul, materi, serta soal pre-test dan post-test-nya, lalu terbitkan supaya tampil di katalog.');
+    }
+
+    /** Publish a draft class or take it back to draft. Learners already enrolled keep their access either way. */
+    public function publish(Request $request, Course $course)
+    {
+        abort_if($course->is_assessment, 404);
+        $course->update(['is_published' => $request->boolean('is_published')]);
+
+        return back()->with('success', $course->is_published
+            ? "{$course->title} diterbitkan dan sekarang tampil di katalog."
+            : "{$course->title} dijadikan draf. Kelas ini tidak tampil di katalog, tetapi peserta yang sudah terdaftar tetap bisa belajar.");
     }
 
     /**

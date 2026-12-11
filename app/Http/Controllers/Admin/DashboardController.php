@@ -19,6 +19,8 @@ class DashboardController extends Controller
             return redirect()->route('admin.events.index');
         }
 
+        $draftCourses = $totalAssessments = null;
+
         if ($user->hasAnyRole(['pakar', 'mentor'])) {
             // Only the classes this pakar or mentor manages.
             $totalCourses = Course::classes()->manageableBy($user)->count();
@@ -41,12 +43,14 @@ class DashboardController extends Controller
         } else {
             // Dashboard untuk admin (data lengkap)
             $totalCourses = Course::classes()->count();
+            $draftCourses = Course::classes()->where('is_published', false)->count();
+            $totalAssessments = Course::assessments()->count();
             $totalUsers = User::count();
             $totalEnrollments = Enrollment::count();
             $pendingPayments = Enrollment::where('payment_status', 'pending')->count();
 
             // Get recent enrollments
-            $recentEnrollments = Enrollment::with(['user', 'course'])
+            $recentEnrollments = Enrollment::with(['user:id,name,email', 'course:id,title,instructor'])
                 ->latest()
                 ->take(5)
                 ->get();
@@ -71,6 +75,8 @@ class DashboardController extends Controller
 
         return view('admin.dashboard', compact(
             'totalCourses',
+            'draftCourses',
+            'totalAssessments',
             'totalUsers',
             'totalEnrollments',
             'pendingPayments',

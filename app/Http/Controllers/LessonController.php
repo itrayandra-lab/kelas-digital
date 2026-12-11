@@ -64,7 +64,9 @@ class LessonController extends Controller
         session()->put("intro_seen.{$course->id}", true);
         $progress = new CourseProgress($course, auth()->user());
 
-        return view('lessons.intro', compact('course', 'progress'));
+        $testSummary = $course->is_assessment ? $course->testSummary() : collect();
+
+        return view('lessons.intro', compact('course', 'progress', 'testSummary'));
     }
 
     public function show(string $slug, Lesson $lesson)

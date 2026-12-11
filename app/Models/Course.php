@@ -5,6 +5,7 @@ namespace App\Models;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use RalphJSmit\Laravel\SEO\Support\HasSEO;
 use RalphJSmit\Laravel\SEO\Support\SEOData;
 
@@ -67,6 +68,7 @@ class Course extends Model
         'assessment_start_datetime',
         'assessment_end_datetime',
         'is_assessment',
+        'is_published',
     ];
 
     /**
@@ -94,6 +96,7 @@ class Course extends Model
         'assessment_start_datetime' => 'datetime',
         'assessment_end_datetime' => 'datetime',
         'is_assessment' => 'boolean',
+        'is_published' => 'boolean',
         'essay_weight' => 'integer',
     ];
 
@@ -150,15 +153,64 @@ class Course extends Model
         return $query->where('is_assessment', false);
     }
 
+    /** Classes visitors may find: not assessments, not drafts. */
+    public function scopeListed($query)
+    {
+        return $query->classes()->where('is_published', true);
+    }
+
     public function scopeAssessments($query)
     {
         return $query->where('is_assessment', true);
+    }
+
+    /**
+     * A draft class is only open to its staff and to learners already enrolled (it may have been taken back to draft
+     * to fix something). Assessments are reached by link only, so drafts don't apply to them.
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        return $this->is_published || $this->is_assessment
+            || ($user && ($this->isManageableBy($user) || $this->enrollments()->where('user_id', $user->id)->exists()));
     }
 
     /** What an assessment measures, each with its share of the final score. */
     public function dimensions()
     {
         return $this->hasMany(AssessmentDimension::class)->orderBy('order')->orderBy('id');
+    }
+
+    /** Participant-facing names of the question types, for the assessment's how-it-works text. */
+    public const TEST_TYPE_LABELS = [
+        'single' => 'Pilihan ganda, pilih 1 jawaban',
+        'multiple' => 'Pilihan ganda, bisa lebih dari 1 jawaban',
+        'true_false' => 'Benar atau salah',
+        'scale' => 'Pilihan sikap, tidak ada jawaban yang salah',
+        'essay' => 'Essay, dijawab dengan kata-kata sendiri',
+    ];
+
+    /**
+     * What the test holds, per question type: how many and how long each may take. Read from the questions, so the
+     * text shown to participants always matches the test that was built.
+     *
+     * @return Collection<int, array{label: string, count: int, time: string}>
+     */
+    public function testSummary(): Collection
+    {
+        $seconds = fn (int $s) => $s % 60 ? "{$s} detik" : ($s / 60).' menit';
+
+        return CourseQuestion::where('course_id', $this->id)->where('kind', 'post')->get(['type', 'duration_seconds'])
+            ->groupBy('type')
+            ->sortBy(fn ($questions, $type) => array_search($type, array_keys(self::TEST_TYPE_LABELS)))
+            ->map(function ($questions, $type) use ($seconds) {
+                $times = $questions->map(fn ($q) => QuizAttempt::secondsFor($q));
+
+                return [
+                    'label' => self::TEST_TYPE_LABELS[$type] ?? $type,
+                    'count' => $questions->count(),
+                    'time' => $times->min() === $times->max() ? $seconds($times->min()) : $seconds($times->min()).' sampai '.$seconds($times->max()),
+                ];
+            })->values();
     }
 
     /** An assessment can only be started between its opening and closing time (either may be empty). */

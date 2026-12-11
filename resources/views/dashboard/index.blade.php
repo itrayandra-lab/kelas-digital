@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('seo')
-    <title>Kursus Saya - Ray Academy</title>
+    <title>Kelas Saya - Ray Academy</title>
     <meta name="robots" content="noindex">
 @endsection
 
@@ -312,7 +312,7 @@
                 </div>
             @endif
 
-            <h2 class="db-h2">{{ $user->internship_position ? 'ASSESSMENT' : 'Kursus saya' }}</h2>
+            <h2 class="db-h2">{{ $user->internship_position ? 'ASSESSMENT' : 'Kelas saya' }}</h2>
             @if(! $total && $unpaid->isEmpty())
                 <div class="db-empty">
                     <div class="db-empty-icon"><i class="fas fa-clipboard-check" aria-hidden="true"></i></div>
@@ -459,7 +459,7 @@
 @include('partials.tour-assets')
 <script>
 KATour.page('student-dashboard', [
-  { popover: { title: 'Selamat datang di Ray Academy!', description: 'Ini halaman Kursus Saya, tempat semua kelas yang kamu ikuti.' } },
+  { popover: { title: 'Selamat datang di Ray Academy!', description: 'Ini halaman Kelas Saya, tempat semua kelas yang kamu ikuti.' } },
   { element: '[data-tour="stats"]', popover: { title: 'Ringkasan belajar', description: 'Jumlah kelas, materi yang sudah dipelajari, modul yang sudah lulus post-test, dan kelas yang selesai.', side: 'bottom' } },
   { element: '[data-tour="resume"]', popover: { title: 'Lanjutkan belajar', description: 'Kelas yang sedang kamu pelajari dan langkah berikutnya. Garis berwarna menunjukkan modul yang sudah selesai. Klik tombolnya untuk langsung lanjut.', side: 'bottom' } },
   { element: '[data-tour="tabs"]', popover: { title: 'Semua kelasmu', description: 'Lihat kelas yang sedang dipelajari, yang sudah selesai, atau yang masih menunggu pembayaran.', side: 'bottom' } },

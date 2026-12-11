@@ -77,7 +77,9 @@
 
         return $item;
     });
-    $doneCount = $items->where('done', true)->count();
+    // The intro page isn't a study step, so it stays out of the count the same way it stays out of percent().
+    $steps = $items->whereNotNull('group');
+    $doneCount = $steps->where('done', true)->count();
 
     $position = $items->search(fn ($i) => $i['key'] === $current);
     $prev = $position > 0 ? $items->get($position - 1) : null;
@@ -145,7 +147,7 @@
                 <div class="cr-side-title">{{ $course->title }}</div>
                 @if($progress)
                     <div class="cr-bar {{ $percent === 100 ? 'is-done' : '' }}" role="progressbar" aria-valuenow="{{ $percent }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progres belajar"><div style="width:{{ $percent }}%"></div></div>
-                    <div class="cr-active-meta"><span>{{ $doneCount }} / {{ $items->count() }} langkah</span><strong>{{ $percent }}%</strong></div>
+                    <div class="cr-active-meta"><span>{{ $doneCount }} / {{ $steps->count() }} langkah</span><strong>{{ $percent }}%</strong></div>
                 @endif
             </div>
         </div>

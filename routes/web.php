@@ -163,6 +163,7 @@ Route::prefix('admin')
         Route::middleware(['can:view courses', 'course.access'])->group(function () {
             Route::resource('courses', AdminCourseController::class);
             Route::get('courses/{course}/learners.csv', [AdminCourseController::class, 'exportLearners'])->name('courses.learners.export');
+            Route::put('courses/{course}/publish', [AdminCourseController::class, 'publish'])->middleware('can:publish courses')->name('courses.publish');
         });
 
         // Course category management

@@ -33,6 +33,18 @@ class User extends Authenticatable
         'supervisor_id',
     ];
 
+    /** How each role is named on admin pages. */
+    public const ROLE_LABELS = [
+        'student' => 'Peserta',
+        'mentor' => 'Mentor',
+        'pakar' => 'Pakar',
+        'penulis' => 'Penulis',
+        'event-staff' => 'Petugas Event',
+        'content-manager' => 'Pengelola Artikel',
+        'admin' => 'Admin',
+        'Super-Admin' => 'Super Admin',
+    ];
+
     /** Where a learner comes from; the institution name is asked for everyone except the general public. */
     public const ORIGINS = [
         'mahasiswa' => 'Mahasiswa / Universitas',
