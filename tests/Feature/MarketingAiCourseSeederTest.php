@@ -64,12 +64,31 @@ class MarketingAiCourseSeederTest extends TestCase
         $this->seed(MarketingAiCourseSeeder::class);
         $this->seed(MarketingAiCourseSeeder::class);
 
-        foreach ($modules->zip([[7, 'Lesson 05.6: AI-Assisted Product Concept & Innovation Decisions', 3], [5, 'Lesson 06.4: Discounts, Bundling & Responsible AI-Assisted Pricing', 5]]) as [$modul, [$lessons, $last, $essays]]) {
+        foreach ($modules->zip([[10, 'M05 – Summary & Key Takeaways: Strategi Produk & Sains', 3], [5, 'Lesson 06.4: Discounts, Bundling & Responsible AI-Assisted Pricing', 5]]) as [$modul, [$lessons, $last, $essays]]) {
             $this->assertSame($lessons, $modul->lessons()->count());
             $this->assertSame($last, $modul->lessons()->orderBy('order')->get()->last()->title);
             $this->assertSame(15, $modul->testQuestions('pre')->count());
             $this->assertSame(15 + $essays, $modul->testQuestions('post')->count());
             $this->assertSame($essays, $modul->testQuestions('post')->where('type', 'essay')->whereNotNull('answer_key')->count());
         }
+    }
+
+    public function test_modul_05_videos_join_the_readings_already_on_the_server(): void
+    {
+        Storage::fake('local');
+        $this->seed(MarketingAiCourseSeeder::class);
+        $modul = Course::where('slug', 'marketing-strategy-in-the-ai-era')->firstOrFail()->sections()->where('order', 5)->firstOrFail();
+
+        // The server has the readings and tests from before, with the pre-test at the start of the module.
+        $modul->lessons()->where('type', 'video')->delete();
+        $modul->update(['pretest_after' => 0]);
+        $this->seed(MarketingAiCourseSeeder::class);
+
+        $lessons = $modul->lessons()->orderBy('order')->get();
+        $this->assertSame(['M05 – Product & Science Strategy', 'M05 – Peta Belajar Modul 05', 'Pengantar Modul 05: Product, Science & Innovation Strategy'],
+            $lessons->take(3)->pluck('title')->all());
+        $this->assertSame(['TVxEBzwIbQ0', 'JlwUvnxaqrc', '8rMP9i9U4rs'], $lessons->where('type', 'video')->pluck('youtube_video_id')->values()->all());
+        $this->assertSame(1, $modul->fresh()->pretest_after);
+        $this->assertSame(15, $modul->testQuestions('pre')->count());
     }
 }
