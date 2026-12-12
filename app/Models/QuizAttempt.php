@@ -12,8 +12,8 @@ use Illuminate\Support\Collection;
  */
 class QuizAttempt extends Model
 {
-    /** Set by the course owner: 30 seconds per choice question, 3 minutes per essay. */
-    public const SECONDS_PER_CHOICE = 30;
+    /** Set by the course owner: 1 minute per choice question, 3 minutes per essay. */
+    public const SECONDS_PER_CHOICE = 60;
 
     public const SECONDS_PER_ESSAY = 180;
 
@@ -74,7 +74,6 @@ class QuizAttempt extends Model
 
     public static function secondsFor(CourseQuestion $question): int
     {
-        // Durasi per-soal dari database (default 30 detik untuk pilihan ganda, 180 untuk essay)
         return (int) ($question->duration_seconds ?? ($question->type === 'essay' ? self::SECONDS_PER_ESSAY : self::SECONDS_PER_CHOICE));
     }
 

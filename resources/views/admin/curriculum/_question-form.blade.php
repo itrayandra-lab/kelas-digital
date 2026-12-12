@@ -130,9 +130,9 @@
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Durasi menjawab (detik)</label>
         <input type="number" name="duration_seconds" x-model="durationSeconds" :value="durationSeconds"
-            min="5" max="600" :placeholder="type === 'essay' ? 'otomatis 180' : 'otomatis 30'"
+            min="5" max="600" :placeholder="type === 'essay' ? 'otomatis {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY }}' : 'otomatis {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }}'"
             class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-        <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: 30 detik untuk pilihan ganda dan benar/salah, 180 detik (3 menit) untuk essay.</p>
+        <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik untuk pilihan ganda dan benar/salah, {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit untuk essay.</p>
     </div>
 
     <div class="flex gap-2">

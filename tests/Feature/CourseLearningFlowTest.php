@@ -265,9 +265,9 @@ class CourseLearningFlowTest extends TestCase
         $this->seed(RolePermissionSeeder::class);
         $this->actingAs(User::factory()->create(['username' => 'admin1'])->assignRole('admin'));
 
-        // No duration typed: an essay gets three minutes, a choice question thirty seconds.
+        // No duration typed: an essay gets three minutes, a choice question one minute.
         $this->post(route('admin.questions.store', [$this->bab1, 'post']), ['type' => 'essay', 'question' => 'Uraikan.', 'answer_key' => 'Kunci']);
-        $this->assertSame(180, CourseQuestion::where('question', 'Uraikan.')->value('duration_seconds'));
+        $this->assertSame(180, QuizAttempt::secondsFor(CourseQuestion::where('question', 'Uraikan.')->firstOrFail()));
 
         // The post-test is not empty, so copying the pre-test into it is refused.
         $this->post(route('admin.questions.copy', [$this->bab1, 'pre']))->assertSessionHasErrors('copy');
@@ -303,12 +303,12 @@ class CourseLearningFlowTest extends TestCase
         $this->post(route('course.test.start', [$slug, $this->bab1, 'pre']));
         $attempt = QuizAttempt::firstOrFail();
 
-        // Refreshing doesn't reset the clock (choice questions get 30 seconds).
+        // Refreshing doesn't reset the clock (choice questions get a minute).
         $this->travel(20)->seconds();
-        $this->get(route('course.test', [$slug, $this->bab1, 'pre']))->assertOk()->assertSee('id="q-seconds" >10</span>', false)->assertSee('data-no-copy', false);
+        $this->get(route('course.test', [$slug, $this->bab1, 'pre']))->assertOk()->assertSee('id="q-seconds"', false)->assertSee('>0:40</span>', false)->assertSee('data-no-copy', false);
 
         // An answer that arrives after the time limit (plus grace) counts as empty.
-        $this->travel(21)->seconds(); // 41 s: past 30 s plus the 10 s grace
+        $this->travel(51)->seconds(); // 71 s: past 60 s plus the 10 s grace
         $right = $this->answersFor($this->bab1, 'pre', true)[0];
         $this->post(route('course.test.answer', [$slug, $this->bab1, 'pre']), ['index' => 0, 'answer' => $right]);
 
@@ -327,7 +327,7 @@ class CourseLearningFlowTest extends TestCase
         $this->post(route('course.test.start', [$slug, $this->bab1, 'pre']));
 
         // Sent at 0 seconds, handled 6 seconds later.
-        $this->travel(36)->seconds();
+        $this->travel(66)->seconds();
         $right = $this->answersFor($this->bab1, 'pre', true)[0];
         $this->post(route('course.test.answer', [$slug, $this->bab1, 'pre']), ['index' => 0, 'answer' => $right]);
         $this->assertNotNull(array_values(QuizAttempt::firstOrFail()->answers)[0]);

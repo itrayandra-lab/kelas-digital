@@ -29,7 +29,7 @@
                         </form>
                     </div>
                     <div class="flex-1 min-w-0">
-                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ $question->duration_seconds ?? 30 }} detik
+                        <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ \App\Models\QuizAttempt::secondsFor($question) }} detik
                             @if($question->dimension)<span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ $question->dimension->name }}</span>@endif
                         </div>
                         <div class="text-sm text-gray-900 whitespace-pre-line">{{ $question->question }}</div>

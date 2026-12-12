@@ -223,7 +223,6 @@ class CurriculumController extends Controller
                 $question = $section->questions()->create([
                     'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'],
                     'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'order' => $i + 1,
-                    'duration_seconds' => self::defaultSeconds($q['type']),
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
@@ -417,7 +416,7 @@ class CurriculumController extends Controller
                 'question_total' => $total,
                 'question' => $q?->question,
                 'question_type' => $q?->type,
-                'duration_seconds' => $q?->duration_seconds ?? 30,
+                'duration_seconds' => $q ? QuizAttempt::secondsFor($q) : null,
                 'answered' => count((array) $current->answers),
                 'question_started_at' => $current->question_started_at?->toIso8601String(),
                 'status' => 'in_progress',
@@ -563,7 +562,7 @@ class CurriculumController extends Controller
             'question' => $data['question'],
             'answer_key' => $data['answer_key'] ?? null,
             'dimension_id' => $data['dimension_id'] ?? null,
-            'duration_seconds' => $data['duration_seconds'] ?? self::defaultSeconds($data['type']),
+            'duration_seconds' => $data['duration_seconds'] ?? null,
         ];
     }
 
@@ -580,12 +579,6 @@ class CurriculumController extends Controller
         if ($taking) {
             throw ValidationException::withMessages(['question' => "Ada {$taking} peserta yang sedang mengerjakan tes ini. Tambah, hapus, atau pindahkan soal setelah mereka selesai. Memperbaiki isi soal tetap bisa."]);
         }
-    }
-
-    /** Answer time when none is typed: longer for an essay. */
-    private static function defaultSeconds(string $type): int
-    {
-        return $type === 'essay' ? QuizAttempt::SECONDS_PER_ESSAY : QuizAttempt::SECONDS_PER_CHOICE;
     }
 
     /**
