@@ -8,7 +8,9 @@
         <p class="flex-1 text-sm text-gray-600">
             Kode potongan harga yang dimasukkan peserta di halaman pembayaran kelas berbayar. Voucher 100% langsung membuka kelas tanpa Midtrans.
             @if($admin)
-                Voucher buatan pakar atau mentor baru bisa dipakai setelah kamu setujui.
+                Voucher buatan pakar langsung bisa dipakai; voucher buatan mentor baru bisa dipakai setelah kamu setujui.
+            @elseif($trusted)
+                Voucher yang kamu buat langsung bisa dipakai peserta. Voucher buatan mentormu menunggu persetujuan admin.
             @else
                 Voucher yang kamu buat baru bisa dipakai peserta setelah disetujui admin.
             @endif

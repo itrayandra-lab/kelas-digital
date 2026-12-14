@@ -94,7 +94,7 @@
         <p class="text-sm text-gray-600">Sudah dipakai <strong>{{ $voucher->used_count }}</strong> kali.</p>
     @endif
 
-    @unless($admin)
+    @unless($trusted)
         <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">Setelah disimpan, voucher menunggu persetujuan admin. Kalau voucher yang sudah disetujui diubah, voucher itu perlu disetujui lagi.</p>
     @endunless
 

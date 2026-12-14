@@ -11,52 +11,54 @@ use Illuminate\Validation\Rule;
 
 /**
  * Admins (manage enrollments) see every voucher, make ones for all classes and approve the rest. A pakar or mentor
- * makes vouchers for the classes they manage; theirs can't be used until an admin approves, again after each edit.
+ * makes vouchers for the classes they manage. A pakar's work straight away (the pakar is chosen by us); a mentor's
+ * can't be used until an admin approves, again after each edit.
  */
 class VoucherController extends Controller
 {
     public function index(Request $request)
     {
         $admin = $this->isAdmin();
+        $trusted = $this->isTrusted();
         $pending = $admin ? Voucher::whereNull('approved_at')->count() : 0;
         $vouchers = $this->visible()->with(['course:id,title', 'creator:id,name'])
             ->when($admin && $request->query('status') === 'menunggu', fn ($q) => $q->whereNull('approved_at'))
             ->latest()->paginate(15)->withQueryString();
 
-        return view('admin.vouchers.index', compact('vouchers', 'admin', 'pending'));
+        return view('admin.vouchers.index', compact('vouchers', 'admin', 'trusted', 'pending'));
     }
 
     public function create()
     {
-        return view('admin.vouchers.form', ['voucher' => new Voucher(['discount_type' => 'percent', 'is_active' => true]), 'courses' => $this->paidCourses(), 'admin' => $this->isAdmin()]);
+        return view('admin.vouchers.form', ['voucher' => new Voucher(['discount_type' => 'percent', 'is_active' => true]), 'courses' => $this->paidCourses(), 'admin' => $this->isAdmin(), 'trusted' => $this->isTrusted()]);
     }
 
     public function store(Request $request)
     {
         Voucher::create($this->validated($request) + [
             'created_by' => $request->user()->id,
-            'approved_at' => $this->isAdmin() ? now() : null,
+            'approved_at' => $this->isTrusted() ? now() : null,
         ]);
 
         return redirect()->route('admin.vouchers.index')
-            ->with('success', $this->isAdmin() ? 'Voucher dibuat.' : 'Voucher dibuat dan menunggu persetujuan admin. Peserta belum bisa memakainya sampai disetujui.');
+            ->with('success', $this->isTrusted() ? 'Voucher dibuat dan langsung bisa dipakai.' : 'Voucher dibuat dan menunggu persetujuan admin. Peserta belum bisa memakainya sampai disetujui.');
     }
 
     public function edit(Voucher $voucher)
     {
         $this->authorizeFor($voucher);
 
-        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses($voucher->course_id), 'admin' => $this->isAdmin()]);
+        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses($voucher->course_id), 'admin' => $this->isAdmin(), 'trusted' => $this->isTrusted()]);
     }
 
     public function update(Request $request, Voucher $voucher)
     {
         $this->authorizeFor($voucher);
-        // An admin's save counts as approval; a change by anyone else goes back to the admin.
-        $voucher->update($this->validated($request, $voucher) + ['approved_at' => $this->isAdmin() ? ($voucher->approved_at ?? now()) : null]);
+        // An admin's or pakar's save counts as approval; a mentor's change goes back to the admin.
+        $voucher->update($this->validated($request, $voucher) + ['approved_at' => $this->isTrusted() ? ($voucher->approved_at ?? now()) : null]);
 
         return redirect()->route('admin.vouchers.index')
-            ->with('success', $this->isAdmin() ? 'Voucher disimpan.' : 'Voucher disimpan dan menunggu persetujuan admin lagi.');
+            ->with('success', $this->isTrusted() ? 'Voucher disimpan.' : 'Voucher disimpan dan menunggu persetujuan admin lagi.');
     }
 
     public function approve(Voucher $voucher)
@@ -81,6 +83,12 @@ class VoucherController extends Controller
     private function isAdmin(): bool
     {
         return auth()->user()->can('manage enrollments');
+    }
+
+    /** Whose vouchers need no approval. */
+    private function isTrusted(): bool
+    {
+        return $this->isAdmin() || auth()->user()->isPakar();
     }
 
     /** Every voucher for an admin, otherwise those of the classes this user manages. */

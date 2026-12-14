@@ -102,6 +102,11 @@ class StaffRequestsTest extends TestCase
         $made->update(['used_count' => 1]);
         $this->delete(route('admin.vouchers.destroy', $made))->assertSessionHas('error');
         $this->assertModelExists($made);
+
+        // The pakar is chosen by us: their vouchers work straight away.
+        $this->actingAs($this->pakar)->post(route('admin.vouchers.store'), ['code' => 'PAKAR20', 'course_id' => $course->id] + $voucher)
+            ->assertSessionHas('success', 'Voucher dibuat dan langsung bisa dipakai.');
+        $this->assertNull(Voucher::where('code', 'PAKAR20')->firstOrFail()->problemFor($course));
     }
 
     public function test_a_new_price_on_a_published_class_waits_for_an_admin(): void
