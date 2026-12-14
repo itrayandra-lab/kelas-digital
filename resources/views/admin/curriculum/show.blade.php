@@ -162,6 +162,12 @@
                         </div>
                     @endforeach
                     @if($preCount && $section->pretest_after >= $section->lessons->count())@include('admin.curriculum._pretest-marker')@endif
+                    {{-- The post-test always closes the module, after every lesson. --}}
+                    @php $postCount = $section->questions->where('kind', 'post')->count(); @endphp
+                    <div class="flex items-center gap-3 px-4 py-2 text-xs font-semibold {{ $postCount ? 'bg-purple-50 text-purple-700' : 'bg-gray-50 text-gray-500' }}">
+                        <i class="fas fa-flag-checkered" aria-hidden="true"></i>
+                        Post-test dikerjakan di sini, setelah semua materi · {{ $postCount ? $postCount.' soal' : 'belum ada soal' }}
+                    </div>
                 </div>
 
                 @if($preCount && $section->lessons->isNotEmpty())
