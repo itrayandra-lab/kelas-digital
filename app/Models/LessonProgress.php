@@ -63,9 +63,15 @@ class LessonProgress extends Model
      */
     public function readLongEnough(Lesson $lesson): bool
     {
+        return $this->readSecondsLeft($lesson) === 0;
+    }
+
+    public function readSecondsLeft(Lesson $lesson): int
+    {
         $words = str_word_count(strip_tags((string) $lesson->content));
         $required = $lesson->isPdf() ? 120 : min(120, max(10, (int) ($words / 200 * 60 * 0.3)));
+        $open = $this->started_at ? (int) $this->started_at->diffInSeconds(now(), true) : 0;
 
-        return $this->started_at && $this->started_at->diffInSeconds(now(), true) >= $required;
+        return max(0, $required - $open);
     }
 }

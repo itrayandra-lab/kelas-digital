@@ -157,7 +157,7 @@ class LessonController extends Controller
             if (! $ok) {
                 return response()->json(['message' => $lesson->isVideo()
                     ? 'Video belum ditonton sampai selesai. Lanjutkan menonton dulu, ya.'
-                    : 'Baca materinya dulu sampai selesai, ya.'], 422);
+                    : 'Materi ini perlu dibaca minimal '.($lesson->isPdf() ? '2 menit' : 'sebentar').'. Coba lagi dalam '.$watch->readSecondsLeft($lesson).' detik.'], 422);
             }
 
             $watch->update(['completed_at' => now()]);
