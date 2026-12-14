@@ -535,6 +535,60 @@ class CourseLearningFlowTest extends TestCase
         $this->assertStringContainsString('Skor 55/100', $attempt->ai_feedback[$essay->id]);
     }
 
+    /** The AI scores each rubric criterion; the weighting is done by the app, and an admin can correct one criterion. */
+    public function test_an_essay_with_a_rubric_is_scored_per_criterion(): void
+    {
+        $section = $this->course->sections()->create(['title' => 'Bab rubrik', 'order' => 5]);
+        $essay = $this->question($section, 'post', 'essay', 'Analisis kasus ini.', 'Model jawaban.');
+        $essay->update(['rubric' => [['name' => 'Pemahaman', 'weight' => 70, 'description' => 'Konsep'], ['name' => 'Solusi', 'weight' => 30, 'description' => '']]]);
+        $attempt = QuizAttempt::create([
+            'user_id' => $this->student()->id, 'course_id' => $this->course->id, 'section_id' => $section->id,
+            'kind' => 'post', 'status' => 'in_progress', 'passed' => false, 'answers' => [$essay->id => 'Analisis saya.'],
+        ]);
+        $criteria = [['skor' => 80, 'alasan' => 'Tepat.']];
+        Http::fake(function () use (&$criteria) {
+            return Http::response(['choices' => [['message' => ['content' => json_encode(['kriteria' => $criteria, 'alasan' => 'Cukup.'])]]]]);
+        });
+
+        // A reply that skips a criterion is refused by both providers: an admin marks it.
+        $attempt->finish($attempt->questions(), $this->course, app(\App\Support\EssayGrader::class));
+        $this->assertSame('pending', $attempt->status);
+
+        $criteria[] = ['skor' => 50, 'alasan' => 'Kurang konkret.'];
+        $attempt->finish($attempt->questions(), $this->course, app(\App\Support\EssayGrader::class));
+        $attempt->save();
+        Http::assertSent(fn ($request) => str_contains($request->body(), 'Pemahaman'));
+        $this->assertSame(71, $attempt->score); // 80 × 70% + 50 × 30%
+        $this->assertSame([80, 50], array_column($attempt->essay_rubric[$essay->id], 'score'));
+
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'rubrikadmin'])->assignRole('admin');
+        $this->actingAs($admin)->get(route('admin.curriculum.show', $this->course).'?tab=jawaban')->assertOk()->assertSee('bobot 70%')->assertSee('Kurang konkret.');
+        $this->put(route('admin.attempts.review', $attempt), ['marks' => [$essay->id => 'rubric'], 'criteria' => [$essay->id => [100]]])->assertSessionHasErrors('marks');
+        $this->put(route('admin.attempts.review', $attempt), ['marks' => [$essay->id => 'rubric'], 'criteria' => [$essay->id => [100, 0]]])->assertSessionHasNoErrors();
+        $attempt->refresh();
+        $this->assertSame(70, $attempt->score);
+        $this->assertSame('Tepat.', $attempt->essay_rubric[$essay->id][0]['reason']);
+
+        // The admin form refuses weights that don't add up to 100%.
+        $this->post(route('admin.questions.store', [$section, 'post']), [
+            'type' => 'essay', 'question' => 'Soal baru', 'answer_key' => 'Kunci',
+            'rubric' => [['name' => 'Isi', 'weight' => 60], ['name' => 'Bahasa', 'weight' => 30]],
+        ])->assertSessionHasErrors('rubric');
+    }
+
+    public function test_rubric_tables_are_read_from_the_test_document(): void
+    {
+        // Four columns: criterion, weight, a "good" and a "needs work" descriptor.
+        $rubric = \App\Support\QuestionImport::rubric([
+            'RUBRIK PENILAIAN', 'DIMENSI', 'BOBOT', 'BAIK', 'KURANG',
+            '1. Akurasi', '60%', 'Tepat.', 'Meleset.',
+            '2. Bahasa', '40%', 'Rapi.', 'Berantakan.',
+        ]);
+        $this->assertSame([['name' => 'Akurasi', 'weight' => 60, 'description' => 'Tepat. Meleset.'], ['name' => 'Bahasa', 'weight' => 40, 'description' => 'Rapi. Berantakan.']], $rubric);
+        $this->assertNull(\App\Support\QuestionImport::rubric(['Rubrik', 'Akurasi', '60%', 'Tepat.']));
+    }
+
     /** As in a school exam: choices and essays are scored apart and combined by the class's essay weight. */
     public function test_essays_carry_the_class_essay_weight(): void
     {

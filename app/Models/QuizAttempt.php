@@ -26,13 +26,14 @@ class QuizAttempt extends Model
 
     protected $fillable = [
         'user_id', 'course_id', 'section_id', 'kind', 'status', 'current_index', 'question_started_at',
-        'score', 'passed', 'answers', 'essay_marks', 'ai_feedback', 'reviewed_at',
+        'score', 'passed', 'answers', 'essay_marks', 'essay_rubric', 'ai_feedback', 'reviewed_at',
     ];
 
     protected $casts = [
         'passed' => 'boolean',
         'answers' => 'array',
         'essay_marks' => 'array',
+        'essay_rubric' => 'array',
         'ai_feedback' => 'array',
         'question_started_at' => 'datetime',
         'reviewed_at' => 'datetime',
@@ -123,6 +124,7 @@ class QuizAttempt extends Model
     {
         $marks = (array) $this->essay_marks;
         $feedback = (array) $this->ai_feedback;
+        $rubrics = (array) $this->essay_rubric;
 
         foreach ($questions->where('type', 'essay') as $q) {
             $answer = trim((string) ($this->answers[$q->id] ?? ''));
@@ -139,14 +141,18 @@ class QuizAttempt extends Model
                 continue;
             }
 
-            if ($result = $grader->grade($q->question, (string) $q->answer_key, $answer)) {
+            if ($result = $grader->grade($q->question, (string) $q->answer_key, $answer, $q->rubric)) {
                 $marks[$q->id] = $result['score'];
+                if (isset($result['criteria'])) {
+                    $rubrics[$q->id] = $result['criteria'];
+                }
                 $feedback[$q->id] = 'Skor '.round($result['score'] * 100).'/100. '.$result['reason'].' (dinilai AI via '.$result['provider'].')';
             }
         }
 
         $this->essay_marks = $marks;
         $this->ai_feedback = $feedback;
+        $this->essay_rubric = $rubrics ?: null;
         $this->grade($questions, $course);
     }
 

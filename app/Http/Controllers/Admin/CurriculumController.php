@@ -9,6 +9,7 @@ use App\Models\CourseSection;
 use App\Models\Lesson;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Support\EssayGrader;
 use App\Support\QuestionImport;
 use App\Support\WordDocument;
 use Illuminate\Http\Request;
@@ -41,8 +42,9 @@ class CurriculumController extends Controller
     }
 
     /**
-     * Admin marks each essay right, partly right or wrong (1, 0.5, 0), or keeps the AI's finer mark ("keep");
-     * the attempt is then scored like any other.
+     * Admin marks each essay right, partly right or wrong (1, 0.5, 0), or keeps the AI's finer mark ("keep").
+     * An essay with a rubric is marked per criterion (0-100 each) and weighted like the AI's marks.
+     * The attempt is then scored like any other.
      */
     public function reviewAttempt(Request $request, QuizAttempt $attempt)
     {
@@ -52,19 +54,46 @@ class CurriculumController extends Controller
 
         $data = $request->validate([
             'marks' => 'required|array',
-            'marks.*' => 'required|in:0,0.5,1,keep',
-        ], ['marks.required' => 'Nilai semua jawaban essay dulu.']);
+            'marks.*' => 'required|in:0,0.5,1,keep,rubric',
+            'criteria' => 'nullable|array',
+            'criteria.*' => 'array',
+            'criteria.*.*' => 'required|integer|min:0|max:100',
+        ], ['marks.required' => 'Nilai semua jawaban essay dulu.', 'criteria.*.*' => 'Nilai setiap kriteria rubrik dengan angka 0 sampai 100.']);
+        $unmarked = fn () => $this->back($course, null, 'jawaban')->withErrors(['marks' => 'Nilai semua jawaban essay dulu.']);
 
         if ($essayIds->diff(array_keys($data['marks']))->isNotEmpty()) {
-            return $this->back($course, null, 'jawaban')->withErrors(['marks' => 'Nilai semua jawaban essay dulu.']);
+            return $unmarked();
         }
 
         $old = $attempt->essay_marks ?? [];
-        if ($essayIds->contains(fn ($id) => $data['marks'][$id] === 'keep' && ! isset($old[$id]))) {
-            return $this->back($course, null, 'jawaban')->withErrors(['marks' => 'Nilai semua jawaban essay dulu.']);
+        $rubrics = (array) $attempt->essay_rubric;
+        $marks = [];
+        foreach ($essayIds as $id) {
+            $mark = $data['marks'][$id];
+            $rubric = (array) $questions->firstWhere('id', (int) $id)->rubric;
+            $scores = array_values($data['criteria'][$id] ?? []);
+
+            if ($mark === 'rubric') {
+                if (! $rubric || count($scores) !== count($rubric)) {
+                    return $unmarked();
+                }
+                // The AI's reason stays with its criterion; it explains the AI's score, which the admin can see was changed.
+                $reasons = collect($rubrics[$id] ?? [])->pluck('reason', 'name');
+                $rubrics[$id] = array_map(fn ($c, $score) => ['name' => $c['name'], 'weight' => (int) $c['weight'], 'score' => (int) $score, 'reason' => (string) ($reasons[$c['name']] ?? '')], $rubric, $scores);
+                $marks[$id] = EssayGrader::total($rubrics[$id]);
+            } elseif ($mark === 'keep') {
+                if (! isset($old[$id])) {
+                    return $unmarked();
+                }
+                $marks[$id] = (float) $old[$id];
+            } else {
+                $marks[$id] = (float) $mark;
+                unset($rubrics[$id]);
+            }
         }
 
-        $attempt->essay_marks = $essayIds->mapWithKeys(fn ($id) => [$id => $data['marks'][$id] === 'keep' ? (float) $old[$id] : (float) $data['marks'][$id]])->all();
+        $attempt->essay_marks = $marks;
+        $attempt->essay_rubric = $rubrics ?: null;
         $attempt->reviewed_at = now();
         $attempt->grade($questions, $course);
         $attempt->save();
@@ -222,7 +251,7 @@ class CurriculumController extends Controller
             foreach ($questions as $i => $q) {
                 $question = $section->questions()->create([
                     'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'],
-                    'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'order' => $i + 1,
+                    'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'rubric' => $q['rubric'] ?? null, 'order' => $i + 1,
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
@@ -249,7 +278,7 @@ class CurriculumController extends Controller
             ->when($to === 'pre', fn ($qs) => $qs->whereIn('type', CourseQuestion::PRE_TYPES));
         DB::transaction(function () use ($questions, $section, $to) {
             foreach ($questions->values() as $i => $q) {
-                $copy = $section->questions()->create($q->only(['course_id', 'type', 'question', 'answer_key', 'duration_seconds']) + ['kind' => $to, 'order' => $i + 1]);
+                $copy = $section->questions()->create($q->only(['course_id', 'type', 'question', 'answer_key', 'rubric', 'duration_seconds']) + ['kind' => $to, 'order' => $i + 1]);
                 $copy->options()->createMany($q->options->map->only(['text', 'is_correct'])->all());
             }
         });
@@ -535,6 +564,10 @@ class CurriculumController extends Controller
             'question' => 'required|string|max:5000',
             'answer_key' => 'exclude_unless:type,essay|required|string|max:5000',
             'duration_seconds' => 'nullable|integer|min:5|max:600',
+            'rubric' => 'exclude_unless:type,essay|nullable|array|max:10',
+            'rubric.*.name' => 'exclude_unless:type,essay|required|string|max:100',
+            'rubric.*.weight' => 'exclude_unless:type,essay|required|integer|min:1|max:100',
+            'rubric.*.description' => 'exclude_unless:type,essay|nullable|string|max:500',
             'options' => 'exclude_if:type,essay|exclude_if:type,true_false|required|array|min:2',
             'options.*.text' => 'exclude_if:type,essay|exclude_if:type,true_false|required|string|max:500',
             'options.*.score' => 'exclude_unless:type,scale|required|integer|min:-100|max:100',
@@ -551,7 +584,15 @@ class CurriculumController extends Controller
             'duration_seconds.integer' => 'Durasi harus berupa angka detik.',
             'duration_seconds.min' => 'Durasi minimal 5 detik.',
             'duration_seconds.max' => 'Durasi maksimal 600 detik (10 menit).',
+            'rubric.*.name.required' => 'Isi nama setiap kriteria rubrik, atau hapus barisnya.',
+            'rubric.*.weight.required' => 'Isi bobot setiap kriteria rubrik.',
+            'rubric.*.weight.min' => 'Bobot kriteria rubrik minimal 1%.',
         ]);
+
+        $rubric = array_values(array_map(fn ($c) => ['name' => $c['name'], 'weight' => (int) $c['weight'], 'description' => (string) ($c['description'] ?? '')], $data['rubric'] ?? []));
+        if ($rubric && array_sum(array_column($rubric, 'weight')) !== 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['rubric' => 'Total bobot rubrik harus 100%.']);
+        }
 
         if (in_array($data['type'], ['single', 'true_false']) && count($data['correct']) !== 1) {
             throw \Illuminate\Validation\ValidationException::withMessages(['correct' => 'Soal ini hanya boleh punya satu jawaban benar.']);
@@ -561,6 +602,7 @@ class CurriculumController extends Controller
             'type' => $data['type'],
             'question' => $data['question'],
             'answer_key' => $data['answer_key'] ?? null,
+            'rubric' => $rubric ?: null,
             'dimension_id' => $data['dimension_id'] ?? null,
             'duration_seconds' => $data['duration_seconds'] ?? null,
         ];

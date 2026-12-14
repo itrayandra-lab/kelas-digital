@@ -304,6 +304,31 @@
                                     @if($feedback = $attempt->ai_feedback[$q->id] ?? null)
                                         <div class="mt-1 text-xs text-purple-700"><i class="fas fa-robot"></i> {{ $feedback }}</div>
                                     @endif
+                                    @if($q->rubric)
+                                        @php $given = collect($attempt->essay_rubric[$q->id] ?? [])->keyBy('name'); @endphp
+                                        <input type="hidden" name="marks[{{ $q->id }}]" value="rubric">
+                                        <div class="mt-2 border border-gray-200 rounded-lg divide-y divide-gray-100">
+                                            @foreach($q->rubric as $i => $criterion)
+                                                @php $row = $given->get($criterion['name']); @endphp
+                                                <div class="flex flex-wrap items-center gap-3 px-3 py-2">
+                                                    <label for="criteria-{{ $attempt->id }}-{{ $q->id }}-{{ $i }}" class="flex-1 min-w-[12rem]">
+                                                        <span class="font-medium text-gray-800">{{ $criterion['name'] }}</span>
+                                                        <span class="text-xs text-gray-500">· bobot {{ $criterion['weight'] }}%</span>
+                                                        @if($row['reason'] ?? null)
+                                                            <span class="block text-xs text-purple-700"><i class="fas fa-robot" aria-hidden="true"></i> {{ $row['reason'] }}</span>
+                                                        @endif
+                                                    </label>
+                                                    <input type="number" id="criteria-{{ $attempt->id }}-{{ $q->id }}-{{ $i }}" name="criteria[{{ $q->id }}][{{ $i }}]"
+                                                        value="{{ $row['score'] ?? '' }}" min="0" max="100" step="1" required inputmode="numeric"
+                                                        class="w-20 px-2 py-1.5 border border-gray-300 rounded-lg text-right focus:outline-none focus:ring-2 focus:ring-primary-500">
+                                                    <span class="text-xs text-gray-500">/100</span>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                        @if(isset($attempt->essay_marks[$q->id]))
+                                            <div class="mt-1 text-xs text-gray-600">Nilai essay setelah dibobot: <strong>{{ round($attempt->essay_marks[$q->id] * 100) }}</strong>/100</div>
+                                        @endif
+                                    @else
                                     @php
                                         $mark = isset($attempt->essay_marks[$q->id]) ? (float) $attempt->essay_marks[$q->id] : null;
                                         // An AI score between the three levels stays selectable, so saving the form doesn't round it.
@@ -321,6 +346,7 @@
                                             </label>
                                         @endforeach
                                     </div>
+                                    @endif
                                 @elseif($q->type === 'scale')
                                     @php $picked = $q->options->firstWhere('id', (int) collect((array) $answer)->first()); @endphp
                                     <div class="mt-1 text-gray-700"><i class="fas fa-sliders-h mr-1 text-primary-600"></i>

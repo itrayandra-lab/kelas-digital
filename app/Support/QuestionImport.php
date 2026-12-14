@@ -163,7 +163,37 @@ class QuestionImport
             $guides[$no] = array_merge($lines, $rubric);
         }
 
-        return self::build($choices, $keys, $essays, $guides, $kind);
+        $criteria = self::rubric($rubric);
+
+        return array_map(fn ($q) => $q['type'] === 'essay' && $criteria ? $q + ['rubric' => $criteria] : $q,
+            self::build($choices, $keys, $essays, $guides, $kind));
+    }
+
+    /**
+     * Reads the criteria of a rubric table whose cells come one per line: a name, then its weight ("35%"), then one
+     * or more descriptor cells (the 2026 packages have one, or a "good" and a "needs work" one). Gives null when no
+     * criteria are found or the weights don't add up to 100, so the rubric then stays plain text in the answer key.
+     *
+     * @return array<int, array{name: string, weight: int, description: string}>|null
+     */
+    public static function rubric(array $lines): ?array
+    {
+        $lines = array_values(array_map('trim', $lines));
+        $weights = array_keys(array_filter($lines, fn ($line) => preg_match('/^\d{1,3}\s*%$/', $line)));
+
+        if (! $weights || $weights[0] === 0) {
+            return null;
+        }
+
+        // Descriptor cells per row, taken from the first two rows; the last row has no next name to stop at.
+        $cells = isset($weights[1]) ? $weights[1] - $weights[0] - 2 : 1;
+        $criteria = array_map(fn ($at) => [
+            'name' => preg_replace('/^\d+\.\s*/', '', $lines[$at - 1]),
+            'weight' => (int) $lines[$at],
+            'description' => mb_substr(implode(' ', array_slice($lines, $at + 1, max(0, $cells))), 0, 500),
+        ], $weights);
+
+        return array_sum(array_column($criteria, 'weight')) === 100 ? $criteria : null;
     }
 
     private static function readChoiceLine(string $text, array &$choices, ?int &$current): void

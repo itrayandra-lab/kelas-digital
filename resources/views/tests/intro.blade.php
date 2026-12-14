@@ -166,6 +166,24 @@
                         @endif
                     @endif
 
+                    {{-- Scores only: the AI's reasons quote the answer key, and the test can be retaken. --}}
+                    @if(! $isAssessment && ! $lastAttempt->isPending() && $lastAttempt->essay_rubric)
+                        <div style="margin-top:1rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
+                            <div style="padding:.6rem 1rem;background:var(--surf);font-size:.8rem;font-weight:700;color:var(--ink);">Rincian nilai essay, percobaan terakhir</div>
+                            @foreach(array_values($lastAttempt->essay_rubric) as $criteria)
+                                <div style="padding:.6rem 1rem;border-top:1px solid var(--border);font-size:.85rem;">
+                                    <div style="font-weight:700;color:var(--ink);margin-bottom:.3rem;">Essay {{ $loop->iteration }} · {{ round(\App\Support\EssayGrader::total($criteria) * 100) }}/100</div>
+                                    @foreach($criteria as $c)
+                                        <div style="display:flex;gap:.75rem;color:var(--ink-2);padding:.1rem 0;">
+                                            <span style="flex:1;">{{ $c['name'] }} <span style="color:var(--muted);">({{ $c['weight'] }}%)</span></span>
+                                            <strong style="font-variant-numeric:tabular-nums;">{{ $c['score'] }}</strong>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+
                     @if(!$isAssessment && $history->isNotEmpty())
                         <div style="margin-top:1rem;border:1px solid var(--border);border-radius:12px;overflow:hidden;">
                             <div style="padding:.6rem 1rem;background:var(--surf);font-size:.8rem;font-weight:700;color:var(--ink);">Riwayat percobaan</div>

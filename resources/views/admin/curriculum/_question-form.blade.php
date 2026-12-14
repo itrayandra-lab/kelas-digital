@@ -14,6 +14,7 @@
                 : $question->options->values()->filter->is_correct->keys()->map(fn ($k) => (string) $k)->values())
             : [],
         'durationSeconds' => $question?->duration_seconds ?? '',
+        'rubric' => $question?->rubric ?? [],
     ];
     if ($keep) {
         $state = [
@@ -21,6 +22,7 @@
             'options' => old('options') ? array_values(array_map(fn ($o) => ['text' => $o['text'] ?? '', 'score' => $o['score'] ?? ''], old('options'))) : $state['options'],
             'correct' => array_map('strval', (array) old('correct', [])),
             'durationSeconds' => old('duration_seconds', ''),
+            'rubric' => array_values((array) old('rubric', [])),
         ];
     }
 @endphp
@@ -124,6 +126,33 @@
             placeholder="Tulis jawaban yang benar. AI menilai jawaban peserta benar kalau maknanya mendekati kunci ini."
             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">{{ $keep ? old('answer_key') : $question?->answer_key }}</textarea>
         <p class="mt-1 text-xs text-gray-500">Gaya bahasa peserta boleh berbeda; yang dinilai adalah kesamaan maknanya.</p>
+
+        <div class="mt-4">
+            <span class="block text-sm font-medium text-gray-700">Rubrik penilaian <span class="font-normal text-gray-500">(boleh dikosongkan)</span></span>
+            <p class="mb-2 text-xs text-gray-500">Kalau diisi, AI memberi nilai 0–100 untuk setiap kriteria, lalu nilai essay dihitung dari bobotnya. Total bobot harus 100%.</p>
+            <template x-for="(row, i) in rubric" :key="i">
+                <div class="flex flex-wrap md:flex-nowrap items-start gap-2 mb-2">
+                    <input type="text" :name="'rubric[' + i + '][name]'" x-model="row.name" :disabled="type !== 'essay'" required maxlength="100"
+                        placeholder="Kriteria, mis. Pemahaman Konsep" aria-label="Nama kriteria"
+                        class="flex-1 min-w-[12rem] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <div class="flex items-center gap-1">
+                        <input type="number" :name="'rubric[' + i + '][weight]'" x-model.number="row.weight" :disabled="type !== 'essay'" required min="1" max="100"
+                            aria-label="Bobot kriteria (persen)" class="w-20 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        <span class="text-sm text-gray-500">%</span>
+                    </div>
+                    <input type="text" :name="'rubric[' + i + '][description]'" x-model="row.description" :disabled="type !== 'essay'" maxlength="500"
+                        placeholder="Apa yang dinilai (opsional)" aria-label="Deskripsi kriteria"
+                        class="flex-[2] min-w-[12rem] px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <button type="button" @click="rubric.splice(i, 1)" class="text-red-500 hover:text-red-700 px-2 py-2" aria-label="Hapus kriteria"><i class="fas fa-times" aria-hidden="true"></i></button>
+                </div>
+            </template>
+            <div class="flex flex-wrap items-center gap-4">
+                <button type="button" @click="rubric.push({ name: '', weight: '', description: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1" aria-hidden="true"></i> Tambah kriteria</button>
+                <span x-show="rubric.length" class="text-sm" aria-live="polite"
+                    :class="rubric.reduce((t, r) => t + (Number(r.weight) || 0), 0) === 100 ? 'text-green-700' : 'text-red-600'"
+                    x-text="'Total bobot: ' + rubric.reduce((t, r) => t + (Number(r.weight) || 0), 0) + '%'"></span>
+            </div>
+        </div>
     </div>
 
     {{-- Durasi menjawab soal --}}
