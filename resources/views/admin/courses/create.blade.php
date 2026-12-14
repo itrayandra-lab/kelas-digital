@@ -33,7 +33,7 @@
 <script>
 KATour.page('admin-course-form', [
   { element: '#title', popover: { title: 'Judul kelas', description: 'Nama kelas yang tampil di katalog dan halaman kelas.', side: 'bottom' } },
-  { element: '#price', popover: { title: 'Harga', description: 'Pilih Berbayar atau Gratis. Untuk kelas berbayar, tulis harganya, boleh pakai titik seperti 150.000.', side: 'bottom' } },
+  { element: '#price', popover: { title: 'Harga', description: 'Pilih Gratis, Sebagian gratis, atau Berbayar penuh. Untuk kelas berbayar, tulis harganya, boleh pakai titik seperti 150.000.', side: 'bottom' } },
   { element: '#trailer_video_id', popover: { title: 'Video perkenalan', description: 'Tempel link YouTube. Gambarnya otomatis jadi sampul kalau gambar sampul tidak diisi.', side: 'top' } },
   { popover: { title: 'Langkah berikutnya', description: 'Tekan "Simpan & lanjut isi materi". Kamu langsung dibawa ke halaman untuk mengisi modul, materi, dan soal.' } }
 ]);

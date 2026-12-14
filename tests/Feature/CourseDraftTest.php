@@ -14,7 +14,7 @@ class CourseDraftTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_new_class_stays_a_draft_until_an_admin_publishes_it(): void
+    public function test_a_class_saved_as_a_draft_stays_hidden_until_it_is_published(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $program = CourseCategory::create(['name' => 'SEO', 'parent_id' => CourseCategory::where('slug', 'amaizing-class')->value('id')]);
@@ -22,17 +22,25 @@ class CourseDraftTest extends TestCase
         $pakar->schools()->attach($program->parent_id);
 
         $this->actingAs($pakar)->post(route('admin.courses.store'), [
-            'title' => 'Kelas Draf', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id,
+            'title' => 'Kelas Draf', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 0,
         ])->assertSessionHasNoErrors();
         $course = Course::where('title', 'Kelas Draf')->firstOrFail();
         $this->assertFalse($course->is_published);
 
-        // The pakar can open it but not publish it.
+        // The pakar can open it.
         $this->get(route('course.show', $course->slug))->assertOk()->assertSee('Draf');
         // The school page tells them why the program still says "coming soon" to visitors.
         $this->get(route('school.show', 'amaizing-class'))->assertSee('1 kelas masih draf');
-        $this->get(route('admin.courses.index'))->assertSee('Admin yang menerbitkan');
-        $this->put(route('admin.courses.publish', $course), ['is_published' => 1])->assertForbidden();
+        // A mentor's class is always a draft, and a mentor can't publish one.
+        $mentor = User::factory()->create(['username' => 'mentorseo', 'supervisor_id' => $pakar->id])->assignRole('mentor');
+        $this->actingAs($mentor)->post(route('admin.courses.store'), [
+            'title' => 'Kelas Mentor', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 1,
+        ])->assertSessionHasNoErrors();
+        $mine = Course::where('title', 'Kelas Mentor')->firstOrFail();
+        $this->assertFalse($mine->is_published);
+        $this->get(route('admin.courses.index'))->assertSee('Pakar atau admin yang menerbitkan');
+        $this->put(route('admin.courses.publish', $mine), ['is_published' => 1])->assertForbidden();
+        $this->actingAs($pakar);
 
         // Visitors and other learners get a 404 and don't find it in the catalog; an enrolled learner keeps access.
         auth()->logout();
@@ -46,8 +54,12 @@ class CourseDraftTest extends TestCase
         Enrollment::create(['user_id' => $enrolled->id, 'course_id' => $course->id, 'status' => 'active', 'enrolled_at' => now(), 'payment_status' => 'completed']);
         $this->actingAs($enrolled)->get(route('course.show', $course->slug))->assertOk();
 
-        $admin = User::factory()->create(['username' => 'adminterbit'])->assignRole('admin');
-        $this->actingAs($admin)->put(route('admin.courses.publish', $course), ['is_published' => 1])->assertSessionHasNoErrors();
+        // The pakar publishes it, and can choose "Tampilkan sekarang" straight away for the next one.
+        $this->actingAs($pakar)->put(route('admin.courses.publish', $course), ['is_published' => 1])->assertSessionHasNoErrors();
+        $this->post(route('admin.courses.store'), [
+            'title' => 'Kelas Langsung', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 1,
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(Course::where('title', 'Kelas Langsung')->value('is_published'));
         $this->assertTrue($course->fresh()->is_published);
         auth()->logout();
         $this->get(route('course.show', $course->slug))->assertOk();

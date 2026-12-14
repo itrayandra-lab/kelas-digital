@@ -40,6 +40,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::define('manage assessments', fn ($user) => $user->managesAllCourses());
         // A pakar adds programs to their own schools; schools themselves stay with the admin.
         Gate::define('manage programs', fn ($user) => $user->can('create course categories') || $user->isPakar());
+        // Admins and pakar show a class in the catalog (a pakar only their own, see course.access); a mentor's waits for them.
+        // Prices stay with "publish courses" (admins).
+        Gate::define('publish classes', fn ($user) => $user->can('publish courses') || $user->isPakar());
         // Pakar and mentors make vouchers for their own classes; an admin (manage enrollments) approves them.
         Gate::define('manage vouchers', fn ($user) => $user->can('manage enrollments') || $user->isPakar() || $user->isMentor());
 

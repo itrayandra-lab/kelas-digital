@@ -5,7 +5,7 @@
     @else
         <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">Draf · belum tampil di katalog</span>
     @endif
-    @can('publish courses')
+    @can('publish classes')
         <form method="POST" action="{{ route('admin.courses.publish', $course) }}"
             @if($course->is_published) onsubmit="return confirm(@js('Jadikan '.$course->title.' draf? Kelas hilang dari katalog, tetapi peserta yang sudah terdaftar tetap bisa belajar.'));" @endif>
             @csrf @method('PUT')
@@ -15,7 +15,7 @@
             </button>
         </form>
     @elseif(! $course->is_published)
-        <span class="text-gray-500">Admin yang menerbitkan</span>
+        <span class="text-gray-500">Pakar atau admin yang menerbitkan</span>
     @endif
     @if($course->pending_price !== null)
         <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">Harga baru {{ \App\Models\Course::priceLabel($course->pending_price) }} menunggu persetujuan</span>

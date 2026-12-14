@@ -218,4 +218,23 @@
             </div>
         </div>
     </details>
+
+    {{-- 5. Tampil di katalog --}}
+    @can('publish classes')
+        @php $show = (string) old('is_published', $course ? (int) $course->is_published : 1); @endphp
+        <fieldset class="bg-white rounded-lg shadow-sm p-6 md:p-8" x-data="{ show: @js($show) }">
+            <legend class="sr-only">Tampil di katalog</legend>
+            <h2 class="text-lg font-bold text-gray-900 mb-5" aria-hidden="true"><span class="inline-flex w-8 h-8 mr-2 items-center justify-center rounded-full bg-primary-600 text-white text-sm">5</span> Tampil di katalog</h2>
+            <div class="grid sm:grid-cols-2 gap-3 max-w-2xl">
+                @foreach(['1' => ['Tampilkan sekarang', 'Kelas langsung terlihat di katalog dan halaman sekolah.'], '0' => ['Simpan sebagai draf', 'Belum terlihat pengunjung. Tampilkan nanti dari daftar Kelas.']] as $value => [$label, $hint])
+                    <label class="flex items-start gap-3 cursor-pointer p-4 border-2 rounded-lg" :class="show === '{{ $value }}' ? 'border-primary-500 bg-primary-50' : 'border-gray-200'">
+                        <input type="radio" name="is_published" value="{{ $value }}" x-model="show" @checked($show === (string) $value) class="mt-1 h-5 w-5 text-primary-600">
+                        <span><span class="block font-semibold text-gray-900">{{ $label }}</span><span class="text-sm text-gray-600">{{ $hint }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+    @elseif(! $course?->is_published)
+        <p class="text-sm text-gray-600"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i> Kelas disimpan sebagai draf. Pakar atau admin yang menampilkannya di katalog.</p>
+    @endcan
 </div>

@@ -76,8 +76,8 @@ class CourseController extends Controller
             // Shown when the pakar has no website profile; a chosen profile's name replaces it (see Course::booted).
             'instructor' => ($user->isMentor() ? $user->supervisor : null)?->name ?? $user->name,
             'created_by' => $user->id,
-            // A new class starts as a draft so it can be filled before visitors see it.
-            'is_published' => false,
+            // Admins and pakar choose to show it now or keep it a draft while it is filled; a mentor's starts as a draft.
+            'is_published' => $user->can('publish classes') && $request->boolean('is_published'),
             'description' => $data['description'],
             'course_type' => $data['course_type'],
             'price' => $data['course_type'] === 'free' ? 0 : ($data['price'] ?? 0),
@@ -99,8 +99,8 @@ class CourseController extends Controller
 
         // Next step after creating a course is building its curriculum, so go straight there.
         return redirect()->route('admin.curriculum.show', $course)
-            ->with('success', 'Kelas dibuat sebagai draf. '.($data['access'] === 'partial' ? '"Modul 1" sudah dibuat dan ditandai gratis; ganti namanya lewat tombol pensil. ' : '')
-                .'Susun modul, materi, serta soal pre-test dan post-test-nya, lalu terbitkan supaya tampil di katalog.');
+            ->with('success', ($course->is_published ? 'Kelas dibuat dan sudah tampil di katalog. ' : 'Kelas dibuat sebagai draf. ').($data['access'] === 'partial' ? '"Modul 1" sudah dibuat dan ditandai gratis; ganti namanya lewat tombol pensil. ' : '')
+                .'Susun modul, materi, serta soal pre-test dan post-test-nya'.($course->is_published ? '.' : ', lalu terbitkan supaya tampil di katalog.'));
     }
 
     /** Approves or turns down the price a pakar or mentor asked for on a published class. */
@@ -265,6 +265,10 @@ class CourseController extends Controller
             $payload['thumbnail'] = 'default-course.jpg'; // falls back to the trailer's cover
         }
 
+        if ($request->has('is_published') && $request->user()->can('publish classes')) {
+            $payload['is_published'] = $request->boolean('is_published');
+        }
+
         $oldThumbnail = $course->thumbnail;
         $course->update($payload);
         if ($oldThumbnail !== $course->thumbnail) {
@@ -417,6 +421,7 @@ class CourseController extends Controller
             ...$this->peopleRules($request),
             'description' => 'required',
             'course_type' => 'required|in:paid,partial,free',
+            'is_published' => 'nullable|boolean',
             'price' => 'exclude_if:course_type,free|required|integer|min:1000|max:100000000',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'trailer_video_id' => 'nullable|string',
