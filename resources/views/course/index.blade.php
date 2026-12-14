@@ -70,11 +70,20 @@
     <div class="ct-wrap ct-layout">
         <aside class="ct-side" :class="showFilters && 'open'">
             <div class="ct-box">
-                <div class="ct-box-head">Sekolah @if($filters)<a href="{{ route('course.index') }}">Reset</a>@endif</div>
+                <div class="ct-box-head">Sekolah &amp; Program @if($filters)<a href="{{ route('course.index') }}">Reset</a>@endif</div>
                 <div class="ct-box-body">
                     <a href="{{ $link('category', null) }}" class="ct-chip {{ $activeSchool ? '' : 'on' }}"><i class="fas fa-th-large" aria-hidden="true"></i> Semua sekolah <em>{{ $schools->sum('total_count') }}</em></a>
                     @foreach($schools as $school)
-                        <a href="{{ $link('category', $school->slug) }}" class="ct-chip {{ $activeSchool?->is($school) ? 'on' : '' }}"><i class="fas {{ $school->icon }}" aria-hidden="true"></i> {{ $school->name }} <em>{{ $school->total_count }}</em></a>
+                        @php $current = $school->is($activeCategory); @endphp
+                        <a href="{{ $link('category', $school->slug) }}" class="ct-chip {{ $current ? 'on' : ($activeSchool?->is($school) ? 'parent' : '') }}" @if($current) aria-current="page" @endif><i class="fas {{ $school->icon }}" aria-hidden="true"></i> {{ $school->name }} <em>{{ $school->total_count }}</em></a>
+                        {{-- Programs only under the picked school, so the list stays short as programs grow. --}}
+                        @if($activeSchool?->is($school) && $school->programs->isNotEmpty())
+                            <div class="ct-sub">
+                                @foreach($school->programs as $program)
+                                    <a href="{{ $link('category', $program->slug) }}" class="ct-chip {{ $program->is($activeCategory) ? 'on' : '' }}" @if($program->is($activeCategory)) aria-current="page" @endif>{{ $program->name }} <em>{{ $program->courses_count }}</em></a>
+                                @endforeach
+                            </div>
+                        @endif
                     @endforeach
                 </div>
             </div>
@@ -116,14 +125,6 @@
                 </div>
             </div>
 
-            @if($activeSchool && $activeSchool->programs->isNotEmpty())
-                <nav class="ct-programs" aria-label="Program di {{ $activeSchool->name }}">
-                    <a href="{{ $link('category', $activeSchool->slug) }}" class="ct-pill {{ $activeSchool->is($activeCategory) ? 'on' : '' }}" @if($activeSchool->is($activeCategory)) aria-current="page" @endif>Semua program <em>{{ $activeSchool->total_count }}</em></a>
-                    @foreach($activeSchool->programs as $program)
-                        <a href="{{ $link('category', $program->slug) }}" class="ct-pill {{ $program->is($activeCategory) ? 'on' : '' }}" @if($program->is($activeCategory)) aria-current="page" @endif>{{ $program->name }} <em>{{ $program->courses_count }}</em></a>
-                    @endforeach
-                </nav>
-            @endif
 
             @if($search !== '' || isset($types[$type]) || isset($levels[$level]))
             <div class="ct-tags">
