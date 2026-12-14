@@ -33,7 +33,7 @@ class CourseCategory extends Model
     /** Every school in its homepage order. Cached: the homepage, school pages and RAYA read it on every visit. */
     public static function families(): Collection
     {
-        return Cache::rememberForever('school-families', fn () => static::roots()->orderBy('sort_order')->orderBy('name')->get());
+        return Cache::rememberForever('school-families', fn () => static::roots()->inSchoolOrder()->get());
     }
 
     /** The school's own page; read as $family['href'] by the homepage cards. */
@@ -65,6 +65,12 @@ class CourseCategory extends Model
     public function scopeRoots($query)
     {
         return $query->whereNull('parent_id');
+    }
+
+    /** The sekolah utama is the homepage's big card, so it is always number 1; the rest follow their place. */
+    public function scopeInSchoolOrder($query)
+    {
+        return $query->orderByDesc('featured')->orderBy('sort_order')->orderBy('name');
     }
 
     /** This category's id plus its sub categories', for "every class in this school". */

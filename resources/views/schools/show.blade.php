@@ -47,6 +47,8 @@
                         <span class="sc-prog-meta">
                             @if($program->courses_count)
                                 {{ $program->courses_count }} kelas <i class="fas fa-arrow-right" aria-hidden="true"></i>
+                            @elseif($program->drafts_count && auth()->user()?->can('create courses'))
+                                {{ $program->drafts_count }} kelas masih draf, belum tampil untuk pengunjung
                             @else
                                 Kelas segera hadir
                             @endif

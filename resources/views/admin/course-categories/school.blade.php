@@ -64,7 +64,7 @@
                             @change="const f = $event.target.files[0]; file = f ? f.name : ''; if (f) preview = URL.createObjectURL(f)">
                     </label>
                     @error('image')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WebP, paling besar 2 MB. Ukuran ideal 1290 × 450 (melebar). Tampil di kartu sekolah di homepage dan di halaman sekolahnya.</p>
+                    <p class="mt-1 text-xs text-gray-500">JPG, PNG, atau WebP, paling besar 2 MB. Ukuran ideal 1290 × 450 (melebar), dengan wajah atau objek utama di bagian atas gambar supaya tidak terpotong di HP. Tampil di kartu sekolah di homepage dan di halaman sekolahnya.</p>
                 </div>
 
                 <fieldset>

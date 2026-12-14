@@ -12,7 +12,7 @@
     border-left:5px solid #d9a441;padding-left:.9rem;margin:0 0 .9rem;}
 .lf-flag p{font-size:.95rem;line-height:1.5;color:#33415c;margin:0 0 1.4rem;max-width:560px;}
 .lf-flag-photo{position:relative;min-height:240px;}
-.lf-flag-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% center;
+.lf-flag-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 20%;
     -webkit-mask-image:linear-gradient(to right,transparent,#000 28%);mask-image:linear-gradient(to right,transparent,#000 28%);}
 .lf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:clamp(1rem,2vw,1.5rem);}
 .lf-more{text-align:center;margin-top:2rem;}

@@ -18,7 +18,7 @@ class SchoolController extends Controller
         // The school's programs as cards; each opens the catalog with every class of that program.
         return view('schools.show', [
             'school' => $school,
-            'programs' => $school->children()->withCount(['courses' => fn ($q) => $q->listed()])->get(),
+            'programs' => $school->children()->withCount(['courses' => fn ($q) => $q->listed(), 'courses as drafts_count' => fn ($q) => $q->classes()->where('is_published', false)])->get(),
             'classCount' => Course::listed()->whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id]))->count(),
             'experts' => $this->expertList()->filter(fn (Expert $e) => $e->schools->contains('slug', $slug))->values(),
             'otherSchools' => $schools->where('on_homepage', true)->where('slug', '!=', $slug)->values(),

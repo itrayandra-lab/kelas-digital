@@ -20,7 +20,7 @@ class CourseCategoryController extends Controller
         // shortcut: every school on one page; fine for a few dozen schools, paginate past that.
         $schools = CourseCategory::roots()->withCount(['courses', 'children'])
             ->with(['children' => fn ($q) => $q->select('id', 'parent_id')->withCount('courses')])
-            ->orderBy('sort_order')->orderBy('name')->get();
+            ->inSchoolOrder()->get();
 
         return view('admin.course-categories.index', compact('schools'));
     }
@@ -95,15 +95,22 @@ class CourseCategoryController extends Controller
         return redirect()->route('admin.course-categories.index')->with('success', "Sekolah {$courseCategory->name} disimpan.");
     }
 
-    /** Moves a school one place up or down, then numbers every school 1, 2, 3 so no two share a place. */
+    /**
+     * Moves a school one place up or down, then numbers every school 1, 2, 3 so no two share a place.
+     * The sekolah utama stays number 1 and nothing moves above it.
+     */
     public function move(CourseCategory $courseCategory, string $direction)
     {
         abort_if((bool) $courseCategory->parent_id, 404);
+        if ($courseCategory->featured) {
+            return redirect()->route('admin.course-categories.index')
+                ->with('error', "{$courseCategory->name} adalah sekolah utama, jadi selalu di urutan 1. Untuk memindahkannya, hilangkan dulu centang Sekolah utama di Edit sekolah.");
+        }
 
-        $schools = CourseCategory::roots()->orderBy('sort_order')->orderBy('name')->get()->all();
+        $schools = CourseCategory::roots()->inSchoolOrder()->get()->all();
         $at = collect($schools)->search(fn ($s) => $s->is($courseCategory));
         $to = $direction === 'up' ? $at - 1 : $at + 1;
-        if (isset($schools[$to])) {
+        if (isset($schools[$to]) && ! $schools[$to]->featured) {
             [$schools[$at], $schools[$to]] = [$schools[$to], $schools[$at]];
         }
         foreach ($schools as $i => $school) {
@@ -140,7 +147,7 @@ class CourseCategoryController extends Controller
 
     private function schools()
     {
-        return CourseCategory::roots()->orderBy('sort_order')->orderBy('name')->get(['id', 'name']);
+        return CourseCategory::roots()->inSchoolOrder()->get(['id', 'name']);
     }
 
     private function programRules(?CourseCategory $program = null): array

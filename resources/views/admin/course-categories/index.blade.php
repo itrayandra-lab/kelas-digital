@@ -7,7 +7,7 @@
 <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
     <div class="text-sm text-gray-600 max-w-2xl space-y-1">
         <p>Setiap sekolah punya halaman sendiri dan bisa tampil di homepage. Program di dalam tiap sekolah diatur di menu <a href="{{ route('admin.programs.index') }}" class="font-medium text-primary-600 hover:underline">Program</a>.</p>
-        <p><strong>Urutan</strong> di daftar ini sama dengan urutan sekolah di homepage dan di halaman Kelas. Pakai tombol <i class="fas fa-arrow-up text-xs" aria-hidden="true"></i><span class="sr-only">naik</span> dan <i class="fas fa-arrow-down text-xs" aria-hidden="true"></i><span class="sr-only">turun</span> untuk memindahkan; nomornya menyesuaikan sendiri. Sekolah utama selalu tampil paling atas di homepage sebagai kartu besar.</p>
+        <p><strong>Urutan</strong> di daftar ini sama dengan urutan sekolah di homepage dan di halaman Kelas. Pakai tombol <i class="fas fa-arrow-up text-xs" aria-hidden="true"></i><span class="sr-only">naik</span> dan <i class="fas fa-arrow-down text-xs" aria-hidden="true"></i><span class="sr-only">turun</span> untuk memindahkan; nomornya menyesuaikan sendiri. Sekolah utama selalu di urutan 1 dan tampil sebagai kartu besar di homepage. Untuk memindahkannya, hilangkan dulu centang Sekolah utama di Edit sekolah.</p>
     </div>
     @can('create course categories')
         <a href="{{ route('admin.course-categories.create') }}" class="inline-flex items-center justify-center px-5 py-2.5 bg-primary-600 text-white font-semibold text-sm rounded-lg shadow-sm hover:bg-primary-700 transition-colors">
@@ -58,7 +58,8 @@
                 <div class="flex flex-wrap md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
                     @can('edit course categories')
                         <div class="flex gap-2">
-                            @foreach (['up' => ['fa-arrow-up', 'Naikkan', $loop->first], 'down' => ['fa-arrow-down', 'Turunkan', $loop->last]] as $direction => [$icon, $text, $edge])
+                            @php $locked = $school->featured; $belowLocked = $loop->index === 1 && $schools->first()->featured; @endphp
+                            @foreach (['up' => ['fa-arrow-up', 'Naikkan', $loop->first || $locked || $belowLocked], 'down' => ['fa-arrow-down', 'Turunkan', $loop->last || $locked]] as $direction => [$icon, $text, $edge])
                                 <form action="{{ route('admin.course-categories.move', [$school, $direction]) }}" method="POST">
                                     @csrf @method('PUT')
                                     <button type="submit" @disabled($edge) aria-label="{{ $text }} {{ $school->name }}"

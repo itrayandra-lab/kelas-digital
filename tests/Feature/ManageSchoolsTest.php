@@ -87,12 +87,21 @@ class ManageSchoolsTest extends TestCase
         $names = CourseCategory::roots()->orderBy('sort_order')->pluck('name')->all();
         $this->assertSame([1, 2, 3, 4, 5], CourseCategory::roots()->orderBy('sort_order')->pluck('sort_order')->all());
         $this->assertSame('Sekolah Kuliner', $names[3]);
-        // Already first: nothing moves.
-        $this->put(route('admin.course-categories.move', [CourseCategory::where('name', $names[0])->firstOrFail(), 'up']))
-            ->assertSessionHas('success', "{$names[0]} sekarang di urutan 1.");
+        // The sekolah utama is pinned at 1: it can't move, and nothing moves above it.
+        $flagship = CourseCategory::where('name', $names[0])->firstOrFail();
+        $this->assertTrue($flagship->featured);
+        $this->put(route('admin.course-categories.move', [$flagship, 'down']))->assertSessionHas('error');
+        $this->put(route('admin.course-categories.move', [CourseCategory::where('name', $names[1])->firstOrFail(), 'up']))
+            ->assertSessionHas('success', "{$names[1]} sekarang di urutan 2.");
+        $this->assertSame($names, CourseCategory::roots()->inSchoolOrder()->pluck('name')->all());
         // The homepage and the admin list follow the same order.
         $this->get(route('home'))->assertSeeInOrder([$names[2], 'Sekolah Kuliner']);
         $this->get(route('admin.course-categories.index'))->assertSeeInOrder($names);
+        // Making Kuliner the sekolah utama puts it at 1 straight away.
+        $this->put(route('admin.course-categories.update', $kuliner), ['name' => 'Sekolah Kuliner', 'description' => 'Masak.', 'theme' => 'teal', 'on_homepage' => '1', 'featured' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->get(route('admin.course-categories.index'))->assertSeeInOrder(['Sekolah Kuliner', $names[0]]);
+        $this->assertSame('Sekolah Kuliner', CourseCategory::families()->first()->name);
         // A program has no place of its own.
         $program = CourseCategory::whereNotNull('parent_id')->firstOrFail();
         $this->put(route('admin.course-categories.move', [$program, 'up']))->assertNotFound();

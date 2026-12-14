@@ -29,12 +29,15 @@ class CourseDraftTest extends TestCase
 
         // The pakar can open it but not publish it.
         $this->get(route('course.show', $course->slug))->assertOk()->assertSee('Draf');
+        // The school page tells them why the program still says "coming soon" to visitors.
+        $this->get(route('school.show', 'amaizing-class'))->assertSee('1 kelas masih draf');
         $this->get(route('admin.courses.index'))->assertSee('Admin yang menerbitkan');
         $this->put(route('admin.courses.publish', $course), ['is_published' => 1])->assertForbidden();
 
         // Visitors and other learners get a 404 and don't find it in the catalog; an enrolled learner keeps access.
         auth()->logout();
         $this->get(route('course.show', $course->slug))->assertNotFound();
+        $this->get(route('school.show', 'amaizing-class'))->assertDontSee('masih draf');
         $this->assertFalse(Course::listed()->whereKey($course->id)->exists());
         $learner = User::factory()->create(['username' => 'pesertadraf']);
         $this->actingAs($learner)->get(route('course.show', $course->slug))->assertNotFound();
