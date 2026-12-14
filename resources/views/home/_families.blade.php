@@ -1,6 +1,7 @@
 {{-- Explore Our Learning Families: the schools ticked "Tampilkan di homepage" in Kelola Sekolah. The school marked
-     "sekolah utama" gets the wide card, the others a card in the grid below. --}}
-@php $shownFamilies = $otherFamilies->take(6); @endphp
+     "sekolah utama" gets the wide card, the next ones in the admin order a card below: four schools in all, the rest
+     behind the button. --}}
+@php $shownFamilies = $otherFamilies->take($flagship ? 3 : 4); @endphp
 @push('styles')
 <style>
 .lf{background:#eaf2fc;}
