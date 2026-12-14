@@ -112,19 +112,23 @@ class VoucherController extends Controller
             // Only an admin makes a voucher for every class.
             'course_id' => [$this->isAdmin() ? 'nullable' : 'required', Rule::in(Course::manageableBy($request->user())->pluck('id'))],
             'max_uses' => 'nullable|integer|min:1',
-            'starts_at' => 'nullable|date',
-            'expires_at' => 'nullable|date|after_or_equal:starts_at',
+            'berlaku' => 'required|in:selamanya,tanggal',
+            'starts_at' => 'exclude_unless:berlaku,tanggal|nullable|date',
+            'expires_at' => 'exclude_unless:berlaku,tanggal|required|date|after_or_equal:starts_at|after_or_equal:today',
         ], [
             'code.regex' => 'Kode hanya boleh huruf, angka, strip, dan garis bawah.',
             'course_id.required' => 'Pilih kelas yang mendapat voucher ini.',
+            'expires_at.required' => 'Isi tanggal berakhir, atau pilih Selamanya.',
+            'expires_at.after_or_equal' => 'Tanggal berakhir tidak boleh sebelum tanggal mulai atau sebelum hari ini.',
             'course_id.in' => 'Pilih salah satu kelas di daftar.',
             'discount_value.max' => 'Potongan persen maksimal 100.',
         ]);
 
-        // The end date the admin picks still counts, so the voucher runs until that day's last second.
-        if (! empty($data['expires_at'])) {
-            $data['expires_at'] = Carbon::parse($data['expires_at'])->endOfDay();
-        }
+        // "Selamanya" clears both dates. The end date picked still counts, so the voucher runs until that day's last second.
+        $forever = $data['berlaku'] === 'selamanya';
+        $data['starts_at'] = $forever ? null : ($data['starts_at'] ?? null);
+        $data['expires_at'] = $forever ? null : Carbon::parse($data['expires_at'])->endOfDay();
+        unset($data['berlaku']);
 
         return $data + ['is_active' => $request->boolean('is_active')];
     }

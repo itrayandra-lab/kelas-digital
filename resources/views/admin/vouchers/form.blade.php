@@ -6,7 +6,7 @@
 @php $field = 'w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500'; @endphp
 
 <form method="POST" action="{{ $voucher->exists ? route('admin.vouchers.update', $voucher) : route('admin.vouchers.store') }}"
-      class="bg-white rounded-lg shadow-sm p-6 max-w-2xl space-y-5" x-data="{ type: '{{ old('discount_type', $voucher->discount_type) }}' }">
+      class="bg-white rounded-lg shadow-sm p-6 max-w-2xl space-y-5" x-data="{ type: '{{ old('discount_type', $voucher->discount_type) }}', period: '{{ old('berlaku', $voucher->starts_at || $voucher->expires_at ? 'tanggal' : 'selamanya') }}' }">
     @csrf
     @if($voucher->exists) @method('PUT') @endif
 
@@ -57,21 +57,33 @@
         @endif
     </div>
 
-    <div class="grid sm:grid-cols-3 gap-4">
-        <div>
-            <label for="max_uses" class="block text-sm font-medium text-gray-700 mb-1">Kuota pemakaian</label>
-            <input type="number" name="max_uses" id="max_uses" min="1" value="{{ old('max_uses', $voucher->max_uses) }}" placeholder="Tanpa batas" class="{{ $field }}">
-        </div>
-        <div>
-            <label for="starts_at" class="block text-sm font-medium text-gray-700 mb-1">Mulai berlaku</label>
-            <input type="date" name="starts_at" id="starts_at" value="{{ old('starts_at', $voucher->starts_at?->format('Y-m-d')) }}" class="{{ $field }}">
-        </div>
-        <div>
-            <label for="expires_at" class="block text-sm font-medium text-gray-700 mb-1">Berakhir</label>
-            <input type="date" name="expires_at" id="expires_at" value="{{ old('expires_at', $voucher->expires_at?->format('Y-m-d')) }}" class="{{ $field }}">
-            <p class="mt-1 text-xs text-gray-500">Masih berlaku sampai akhir hari itu.</p>
-        </div>
+    <div class="max-w-xs">
+        <label for="max_uses" class="block text-sm font-medium text-gray-700 mb-1">Kuota pemakaian</label>
+        <input type="number" name="max_uses" id="max_uses" min="1" value="{{ old('max_uses', $voucher->max_uses) }}" placeholder="Tanpa batas" class="{{ $field }}">
     </div>
+
+    <fieldset>
+        <legend class="block text-sm font-medium text-gray-700 mb-1">Masa berlaku</legend>
+        <div class="grid sm:grid-cols-2 gap-2">
+            @foreach(['selamanya' => ['Selamanya', 'Berlaku terus selama kelasnya ada. Tidak perlu diperpanjang.'], 'tanggal' => ['Pakai tanggal', 'Untuk promo terbatas, misalnya diskon akhir tahun.']] as $value => [$label, $hint])
+                <label class="flex items-start gap-2 px-3 py-2.5 border rounded-lg cursor-pointer text-sm" :class="period === '{{ $value }}' ? 'border-primary-500 bg-primary-50' : 'border-gray-300'">
+                    <input type="radio" name="berlaku" value="{{ $value }}" x-model="period" class="mt-0.5">
+                    <span><span class="block font-semibold text-gray-900">{{ $label }}</span><span class="text-gray-600">{{ $hint }}</span></span>
+                </label>
+            @endforeach
+        </div>
+        <div x-show="period === 'tanggal'" class="mt-3 grid sm:grid-cols-2 gap-4">
+            <div>
+                <label for="starts_at" class="block text-sm font-medium text-gray-700 mb-1">Mulai berlaku <span class="font-normal text-gray-500">(kosongkan untuk mulai sekarang)</span></label>
+                <input type="date" name="starts_at" id="starts_at" value="{{ old('starts_at', $voucher->starts_at?->format('Y-m-d')) }}" :disabled="period !== 'tanggal'" class="{{ $field }}">
+            </div>
+            <div>
+                <label for="expires_at" class="block text-sm font-medium text-gray-700 mb-1">Berakhir</label>
+                <input type="date" name="expires_at" id="expires_at" value="{{ old('expires_at', $voucher->expires_at?->format('Y-m-d')) }}" :disabled="period !== 'tanggal'" :required="period === 'tanggal'" class="{{ $field }}">
+                <p class="mt-1 text-xs text-gray-500">Masih berlaku sampai akhir hari itu.</p>
+            </div>
+        </div>
+    </fieldset>
 
     <label class="flex items-center gap-2 text-sm text-gray-700">
         <input type="checkbox" name="is_active" value="1" @checked(old('is_active', $voucher->is_active)) class="h-4 w-4 rounded border-gray-300">

@@ -67,7 +67,7 @@ class StaffRequestsTest extends TestCase
         $course = $this->course(200000);
         $mentor = User::factory()->create(['username' => 'mentorkuliner', 'supervisor_id' => $this->pakar->id])->assignRole('mentor');
         $course->update(['mentor_id' => $mentor->id]);
-        $voucher = ['code' => 'roti50', 'discount_type' => 'percent', 'discount_value' => 50, 'is_active' => 1];
+        $voucher = ['code' => 'roti50', 'discount_type' => 'percent', 'discount_value' => 50, 'is_active' => 1, 'berlaku' => 'selamanya'];
         $this->actingAs($mentor);
 
         // Only for a class of their own, never for every class.
@@ -87,6 +87,18 @@ class StaffRequestsTest extends TestCase
         // Changing an approved voucher sends it back to the admin; a used one can't be deleted by the mentor.
         $this->actingAs($mentor)->put(route('admin.vouchers.update', $made), ['course_id' => $course->id, 'discount_value' => 90] + $voucher)->assertSessionHasNoErrors();
         $this->assertNull($made->fresh()->approved_at);
+
+        // A dated voucher needs an end date; switching back to "selamanya" clears both dates.
+        $dated = ['course_id' => $course->id, 'berlaku' => 'tanggal'] + $voucher;
+        $this->put(route('admin.vouchers.update', $made), $dated)->assertSessionHasErrors('expires_at');
+        $this->put(route('admin.vouchers.update', $made), ['expires_at' => now()->addWeek()->toDateString()] + $dated)->assertSessionHasNoErrors();
+        $this->assertTrue($made->fresh()->expires_at->isSameDay(now()->addWeek()));
+        $this->put(route('admin.vouchers.update', $made), ['course_id' => $course->id, 'starts_at' => '2030-01-01'] + $voucher)->assertSessionHasNoErrors();
+        $this->assertNull($made->fresh()->starts_at);
+        $this->assertNull($made->fresh()->expires_at);
+        $this->actingAs($this->admin)->get(route('admin.vouchers.index'))->assertSee('Selamanya');
+
+        $this->actingAs($mentor);
         $made->update(['used_count' => 1]);
         $this->delete(route('admin.vouchers.destroy', $made))->assertSessionHas('error');
         $this->assertModelExists($made);

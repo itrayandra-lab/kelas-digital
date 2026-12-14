@@ -60,7 +60,11 @@
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">{{ $voucher->used_count }}{{ $voucher->max_uses ? ' / '.$voucher->max_uses : '' }}</td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                                {{ $voucher->starts_at?->format('d M Y') ?? 'Sekarang' }} – {{ $voucher->expires_at?->format('d M Y') ?? 'tanpa batas' }}
+                                @if(! $voucher->starts_at && ! $voucher->expires_at)
+                                    Selamanya
+                                @else
+                                    {{ $voucher->starts_at?->format('d M Y') ?? 'Sekarang' }} – {{ $voucher->expires_at?->format('d M Y') ?? 'tanpa batas' }}
+                                @endif
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm">
                                 @php $problem = $voucher->problemFor($voucher->course ?? new \App\Models\Course); @endphp
