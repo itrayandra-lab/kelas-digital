@@ -6,7 +6,8 @@
         ['image' => 'exp-ai', 'icon' => 'fa-laptop', 'label' => 'AI-Enhanced Learning', 'title' => 'Teknologi AI untuk Mendukung Pembelajaran.',
          'text' => 'AI membantu peserta mengeksplorasi materi, mengembangkan pertanyaan, dan memperdalam pemahaman terhadap konsep yang dipelajari.'],
         ['image' => 'exp-smartbook', 'icon' => 'fa-book-open', 'label' => 'Baleide AI Smart Book', 'title' => 'Ketika Buku Menjadi Pengalaman Belajar Interaktif.',
-         'text' => 'AI Smart Book dari Baleide memungkinkan pembaca berinteraksi dengan isi buku, mengeksplorasi konsep, dan memperluas pemahaman melalui bantuan AI.'],
+         'text' => 'AI Smart Book dari Baleide memungkinkan pembaca berinteraksi dengan isi buku, mengeksplorasi konsep, dan memperluas pemahaman melalui bantuan AI.',
+         'link' => [$links['smart_book'], 'Lihat AI Smart Book di Baleide']],
     ];
 @endphp
 @push('styles')
@@ -27,7 +28,8 @@
     border-left:3px solid #d9a441;padding-left:.6rem;}
 .lx-card h3{font-family:'Sora',sans-serif;font-size:1.02rem;font-weight:700;line-height:1.35;color:#0b1f4d;margin:0 0 .5rem;}
 .lx-card p{font-size:.88rem;line-height:1.45;color:#4a5878;margin:0;}
-.lx-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:1rem;margin-top:clamp(1.75rem,3vw,2.5rem);}
+.lx-link{display:inline-flex;align-items:center;gap:.4rem;margin-top:.9rem;font-size:.88rem;font-weight:700;color:#1f5fc0;text-decoration:none;}
+.lx-link:hover{text-decoration:underline;}
 @media (max-width:900px){ .lx-grid{grid-template-columns:1fr;max-width:520px;margin-inline:auto;} }
 </style>
 @endpush
@@ -50,12 +52,12 @@
                         </div>
                         <h3>{{ $pillar['title'] }}</h3>
                         <p>{{ $pillar['text'] }}</p>
+                        @isset($pillar['link'])
+                            <a href="{{ $pillar['link'][0] }}" class="lx-link" target="_blank" rel="noopener">{{ $pillar['link'][1] }} <i class="fas fa-arrow-up-right-from-square" aria-hidden="true"></i><span class="sr-only">(buka di tab baru)</span></a>
+                        @endisset
                     </div>
                 </article>
             @endforeach
-        </div>
-        <div class="lx-actions rv">
-            <a href="{{ $links['smart_book'] }}" class="hb hb-navy" target="_blank" rel="noopener">Kenali AI Smart Book di Baleide <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </section>
