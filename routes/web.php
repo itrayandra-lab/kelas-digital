@@ -103,6 +103,7 @@ Route::get('/articles', [ArticleController::class, 'index'])->name('article.inde
 Route::get('/articles/category/{slug}', [ArticleController::class, 'showByCategory'])->name('article.category');
 Route::get('/recommendations', [RecommendationController::class, 'index'])->name('recommendations.index');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::get('/schools', [SchoolController::class, 'index'])->name('school.index');
 Route::get('/schools/{slug}', [SchoolController::class, 'show'])->name('school.show');
 Route::get('/experts', [SchoolController::class, 'experts'])->name('experts.index');
 Route::post('/raya/chat', [RayaChatController::class, 'chat'])->middleware('throttle:raya')->name('raya.chat');
@@ -165,6 +166,7 @@ Route::prefix('admin')
             Route::get('courses/{course}/learners.csv', [AdminCourseController::class, 'exportLearners'])->name('courses.learners.export');
             Route::put('courses/{course}/publish', [AdminCourseController::class, 'publish'])->middleware('can:publish classes')->name('courses.publish');
             Route::put('courses/{course}/price', [AdminCourseController::class, 'decidePrice'])->middleware('can:publish courses')->name('courses.price');
+            Route::put('courses/{course}/feature', [AdminCourseController::class, 'feature'])->middleware('can:publish courses')->name('courses.feature');
         });
 
         // Schools are the admin's; programs also a pakar's, inside their own schools (checked in the controller).

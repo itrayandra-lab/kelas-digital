@@ -100,6 +100,7 @@ class Course extends Model
         'is_assessment' => 'boolean',
         'is_published' => 'boolean',
         'essay_weight' => 'integer',
+        'is_featured' => 'boolean',
         'pending_price' => 'integer',
     ];
 

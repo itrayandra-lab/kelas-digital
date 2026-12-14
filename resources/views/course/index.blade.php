@@ -39,7 +39,8 @@
 </x-page-hero>
 
 @if(! $filters)
-{{-- The catalog opens on its categories; picking one (or searching) shows the classes. --}}
+{{-- The catalog opens on its schools; like on the homepage a school opens its page with the programs first,
+     and a program (or a search) shows the classes. --}}
 <section class="ct-body">
     <div class="ct-wrap">
         <div class="ct-head">
@@ -48,7 +49,7 @@
         </div>
         <div class="cg-grid">
             @foreach($schools as $school)
-                <a href="{{ route('course.index', ['category' => $school->slug]) }}" class="cg-card">
+                <a href="{{ route('school.show', $school->slug) }}" class="cg-card">
                     <span class="cg-icon"><i class="fas {{ $school->icon }}" aria-hidden="true"></i></span>
                     <span class="cg-name">{{ $school->name }}</span>
                     @if($school->description && $school->description !== $school->name)<span class="cg-desc">{{ $school->description }}</span>@endif

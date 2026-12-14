@@ -103,6 +103,18 @@ class CourseController extends Controller
                 .'Susun modul, materi, serta soal pre-test dan post-test-nya'.($course->is_published ? '.' : ', lalu terbitkan supaya tampil di katalog.'));
     }
 
+    /** "Discover your next class" on the homepage shows the four classes featured last, topped up with the newest. */
+    public function feature(Course $course)
+    {
+        abort_if($course->is_assessment, 404);
+        $course->update(['is_featured' => ! $course->is_featured, 'featured_at' => $course->is_featured ? null : now()]);
+        $featured = Course::listed()->where('is_featured', true)->count();
+
+        return back()->with('success', $course->is_featured
+            ? "{$course->title} tampil di beranda.".($featured > 4 ? " Beranda hanya memuat 4 kelas unggulan terbaru; sekarang ada {$featured}." : '')
+            : "{$course->title} tidak lagi jadi kelas unggulan di beranda.");
+    }
+
     /** Approves or turns down the price a pakar or mentor asked for on a published class. */
     public function decidePrice(Request $request, Course $course)
     {

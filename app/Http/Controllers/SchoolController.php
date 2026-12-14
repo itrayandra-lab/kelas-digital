@@ -10,6 +10,11 @@ use Illuminate\Support\Collection;
 /** School pages and the experts page. Schools are the top course categories, managed in Admin > Kelola Sekolah. */
 class SchoolController extends Controller
 {
+    public function index()
+    {
+        return view('schools.index', ['schools' => CourseCategory::families()->where('on_homepage', true)->values()]);
+    }
+
     public function show(string $slug)
     {
         $schools = CourseCategory::families();

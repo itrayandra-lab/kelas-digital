@@ -17,6 +17,17 @@
     @elseif(! $course->is_published)
         <span class="text-gray-500">Pakar atau admin yang menerbitkan</span>
     @endif
+    @can('publish courses')
+        @if($course->is_published)
+            <form method="POST" action="{{ route('admin.courses.feature', $course) }}">
+                @csrf @method('PUT')
+                <button type="submit" class="py-1 font-semibold {{ $course->is_featured ? 'text-amber-700 hover:text-amber-900' : 'text-gray-600 hover:text-gray-900' }}"
+                    title="{{ $course->is_featured ? 'Klik untuk menurunkan dari beranda' : 'Klik untuk menampilkan di bagian Discover your next class di beranda' }}">
+                    <i class="{{ $course->is_featured ? 'fas' : 'far' }} fa-star mr-0.5" aria-hidden="true"></i>{{ $course->is_featured ? 'Unggulan di beranda' : 'Jadikan unggulan' }}
+                </button>
+            </form>
+        @endif
+    @endcan
     @if($course->pending_price !== null)
         <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">Harga baru {{ \App\Models\Course::priceLabel($course->pending_price) }} menunggu persetujuan</span>
         @can('publish courses')

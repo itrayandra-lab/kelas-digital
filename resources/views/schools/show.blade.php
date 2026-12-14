@@ -10,7 +10,7 @@
 @section('content')
 
 <x-page-hero pill="RayAcademy School" keep-case :image="$school['image_url']">
-    <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('home') }}#learning-families">Bidang Belajar</a> › {{ $school['name'] }}</x-slot:crumbs>
+    <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › <a href="{{ route('school.index') }}">Semua Sekolah</a> › {{ $school['name'] }}</x-slot:crumbs>
     <x-slot:title>{{ $school['name'] }}</x-slot:title>
     {{ $school['description'] }}
     <x-slot:after>

@@ -53,7 +53,7 @@
         </div>
 
         @if($otherFamilies->count() > $shownFamilies->count())
-            <div class="lf-more"><a href="{{ route('course.index') }}" class="hb hb-navy">Jelajahi Semua Program RayAcademy <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+            <div class="lf-more"><a href="{{ route('school.index') }}" class="hb hb-navy">Jelajahi Semua Sekolah <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
         @endif
     </div>
 </section>

@@ -36,9 +36,10 @@ class CourseCatalogTest extends TestCase
         $this->course($tech, 'Belajar Laravel', 'paid');
         $programLink = fn (string $slug) => 'href="'.route('course.index', ['category' => $slug]).'"';
 
-        // The catalog opens on its schools, each counting the classes of all its programs; classes show once one is picked.
+        // The catalog opens on its schools, each counting the classes of all its programs. Like on the homepage, a school
+        // opens its page with the programs first.
         $this->get(route('course.index'))->assertOk()->assertSee('Pilih sekolah')
-            ->assertSee($programLink('sekolah-pemasaran'), false)->assertSeeText('3 kelas · 1 bisa dicoba gratis')
+            ->assertSee('href="'.route('school.show', 'sekolah-pemasaran').'"', false)->assertSeeText('3 kelas · 1 bisa dicoba gratis')
             ->assertSeeText('2 program: Digital Marketing, Personal Branding')
             ->assertDontSee($programLink('digital-marketing'), false)->assertDontSee('Iklan Instagram');
         // A school shows its own programs to pick from, not those of other schools.

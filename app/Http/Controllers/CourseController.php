@@ -49,8 +49,9 @@ class CourseController extends Controller
 
         // Schools first, their programs only once a school is picked, so the list stays short as programs grow.
         // The category table is small (a few dozen rows), so it is read whole and grouped here.
+        // Schools in the order set in Kelola Sekolah, as on the homepage; programs by name.
         $categories = CourseCategory::withCount(['courses' => fn ($q) => $q->listed(), 'courses as free_courses_count' => fn ($q) => $q->listed()->where(fn ($w) => $w->where('course_type', 'free')->orWhereHas('freeSections'))])
-            ->orderBy('name')
+            ->inSchoolOrder()
             ->get();
         $schools = $categories->whereNull('parent_id')->each(function (CourseCategory $school) use ($categories) {
             $programs = $categories->where('parent_id', $school->id);

@@ -61,6 +61,6 @@
             @endforeach
         </div>
         <p class="bc-close rv">Because Knowledge Matters Most When You Can Use It.</p>
-        <div class="bc-cta"><a href="{{ route('course.index') }}" class="hb hb-navy">Jelajahi Program Pembelajaran <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
+        <div class="bc-cta"><a href="{{ route('school.index') }}" class="hb hb-navy">Jelajahi Program Pembelajaran <i class="fas fa-arrow-right" aria-hidden="true"></i></a></div>
     </div>
 </section>

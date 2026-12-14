@@ -55,8 +55,7 @@
             @endforeach
         </div>
         <div class="lx-actions rv">
-            <a href="#praktik" class="hb hb-navy">Jelajahi Pengalaman Belajar <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
-            <a href="{{ $links['smart_book'] }}" class="hb hb-outline" target="_blank" rel="noopener">Kenali AI Smart Book di Baleide <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="{{ $links['smart_book'] }}" class="hb hb-navy" target="_blank" rel="noopener">Kenali AI Smart Book di Baleide <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </div>
 </section>
