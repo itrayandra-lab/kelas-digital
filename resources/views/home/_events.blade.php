@@ -16,7 +16,10 @@
 .eh-cards.one .ev-seats{margin-top:.9rem;}
 .eh-cards .ev-card{border-radius:20px;box-shadow:0 16px 36px rgba(31,77,140,.12);}
 @media (max-width:1024px){ .eh-grid{grid-template-columns:1fr;} .eh-cards.one{grid-template-columns:minmax(0,640px);} }
-@media (max-width:600px){ .eh-cards.one .ev-card{display:flex;} .eh-cards.one .ev-body{padding:1rem 1.1rem 1.15rem;} }
+/* On phones two or three tall cards would stack into several screens, so they sit in a row the visitor swipes. */
+@media (max-width:600px){ .eh-cards.one .ev-card{display:flex;} .eh-cards.one .ev-body{padding:1rem 1.1rem 1.15rem;}
+    .eh-cards:not(.one){grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:82%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;padding-bottom:.75rem;}
+    .eh-cards:not(.one) > *{scroll-snap-align:start;} }
 </style>
 @endpush
 <section class="hs eh" id="event" aria-labelledby="eh-title">
