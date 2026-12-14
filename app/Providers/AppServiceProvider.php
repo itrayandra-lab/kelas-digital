@@ -5,9 +5,13 @@ namespace App\Providers;
 use App\Http\View\Composers\CategoryComposer;
 use App\Http\View\Composers\SettingsComposer;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 
@@ -26,6 +30,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Links and redirects stay on https even if Cloudflare's "Always Use HTTPS" is ever switched off.
+        if ($this->app->isProduction()) {
+            URL::forceScheme('https');
+        }
+        // /up also answers "down" when the database is unreachable, so an uptime monitor catches it.
+        Event::listen(DiagnosingHealth::class, fn () => DB::select('select 1'));
+
         // Daftarkan composer untuk layout app
         View::composer('layouts.app', CategoryComposer::class);
         View::composer('layouts.app', SettingsComposer::class);

@@ -296,10 +296,10 @@ Route::prefix('admin')
                 ->middlewareFor('destroy', 'can:delete share domains');
 
             Route::patch('share-domains/{id}/activate', [ShareDomainController::class, 'activate'])
-                ->name('share-domains.activate');
+                ->middleware('can:edit share domains')->name('share-domains.activate');
 
             Route::patch('share-domains/{id}/deactivate', [ShareDomainController::class, 'deactivate'])
-                ->name('share-domains.deactivate');
+                ->middleware('can:edit share domains')->name('share-domains.deactivate');
         });
 
         // Role and permission management

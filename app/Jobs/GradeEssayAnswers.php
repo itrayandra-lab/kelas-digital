@@ -18,6 +18,9 @@ class GradeEssayAnswers implements ShouldQueue
 
     public int $timeout = 170;
 
+    // Wait before retrying after an unexpected error (e.g. the database blinked) instead of failing all tries at once.
+    public int $backoff = 60;
+
     public function __construct(public int $attemptId)
     {
     }
