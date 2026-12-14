@@ -95,9 +95,12 @@ class CourseController extends Controller
             'assessment_end_datetime' => $data['assessment_end_datetime'] ?? null,
         ]);
 
+        $this->syncFreeModules($course, $data['access']);
+
         // Next step after creating a course is building its curriculum, so go straight there.
         return redirect()->route('admin.curriculum.show', $course)
-            ->with('success', 'Kelas dibuat sebagai draf. Susun modul, materi, serta soal pre-test dan post-test-nya, lalu terbitkan supaya tampil di katalog.');
+            ->with('success', 'Kelas dibuat sebagai draf. '.($data['access'] === 'partial' ? '"Modul 1" sudah dibuat dan ditandai gratis; ganti namanya lewat tombol pensil. ' : '')
+                .'Susun modul, materi, serta soal pre-test dan post-test-nya, lalu terbitkan supaya tampil di katalog.');
     }
 
     /** Approves or turns down the price a pakar or mentor asked for on a published class. */
@@ -267,6 +270,7 @@ class CourseController extends Controller
         if ($oldThumbnail !== $course->thumbnail) {
             $this->deleteThumbnail($oldThumbnail);
         }
+        $this->syncFreeModules($course, $data['access']);
 
         // By id: the admin class routes look a class up by id, not by its slug.
         return redirect()->route('admin.courses.edit', $course->id)->with('success', $priceWaits
@@ -374,13 +378,33 @@ class CourseController extends Controller
             $request->merge(['price' => preg_replace(['/[.,]\d{1,2}\s*$/', '/[^0-9]/'], '', trim($request->input('price')))]);
         }
 
-        return $request->validate($this->rules($request), [
+        $data = $request->validate($this->rules($request), [
             'price.min' => 'Harga kelas berbayar minimal Rp1.000. Kalau kelasnya gratis, pilih Gratis.',
             'price.max' => 'Harga kelas paling tinggi Rp100.000.000. Cek lagi jumlah nolnya.',
             'expert_id.required' => 'Pilih pakar kelas ini.',
             'mentor_id.in' => 'Mentor ini bukan mentor dari pakar yang dipilih.',
             'course_category_id.required' => 'Pilih sekolah dan program kelas ini.',
         ]);
+
+        // The form's three choices; "sebagian gratis" is stored as a paid class with free modules.
+        $data['access'] = $data['course_type'];
+        $data['course_type'] = $data['access'] === 'free' ? 'free' : 'paid';
+
+        return $data;
+    }
+
+    /**
+     * "Sebagian gratis" is a paid class with free modules: the first one is opened when none is (made as "Modul 1"
+     * if the class has no module yet); more are marked in Kurikulum & Tes. "Berbayar penuh" closes every free module.
+     */
+    private function syncFreeModules(Course $course, string $access): void
+    {
+        if ($access === 'paid') {
+            $course->sections()->where('is_free', true)->update(['is_free' => false]);
+        } elseif ($access === 'partial' && ! $course->freeSections()->exists()) {
+            ($course->sections()->orderBy('order')->first() ?? $course->sections()->create(['title' => 'Modul 1', 'order' => 1]))
+                ->update(['is_free' => true]);
+        }
     }
 
     private function rules(Request $request): array
@@ -392,7 +416,7 @@ class CourseController extends Controller
             'title' => 'required|string|max:255',
             ...$this->peopleRules($request),
             'description' => 'required',
-            'course_type' => 'required|in:paid,free',
+            'course_type' => 'required|in:paid,partial,free',
             'price' => 'exclude_if:course_type,free|required|integer|min:1000|max:100000000',
             'thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
             'trailer_video_id' => 'nullable|string',

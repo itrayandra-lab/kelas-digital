@@ -12,6 +12,10 @@
     $asked = $course?->pending_price !== null && ! $isAdmin ? $course->pending_price : null;
     $shownPrice = $asked ?? $course?->price;
     $shownType = $asked === null ? ($course->course_type ?? 'paid') : ($asked ? 'paid' : 'free');
+    $hasFreeModules = $course?->freeSections()->exists() ?? false;
+    if ($shownType === 'paid' && $hasFreeModules) {
+        $shownType = 'partial';
+    }
     $price = old('price', $shownPrice > 0 ? number_format($shownPrice, 0, ',', '.') : '');
 @endphp
 
@@ -71,15 +75,17 @@
     {{-- 2. Harga --}}
     <section class="bg-white rounded-lg shadow-sm p-6 md:p-8">
         <h2 class="text-lg font-bold text-gray-900 mb-5"><span class="inline-flex w-8 h-8 mr-2 items-center justify-center rounded-full bg-primary-600 text-white text-sm">2</span> Harga <span class="text-red-600">*</span></h2>
-        <div class="grid sm:grid-cols-2 gap-3 max-w-2xl">
-            <label class="flex items-start gap-3 cursor-pointer p-4 border-2 rounded-lg" :class="courseType === 'paid' ? 'border-primary-500 bg-primary-50' : 'border-gray-200'">
-                <input type="radio" name="course_type" value="paid" x-model="courseType" class="mt-1 h-5 w-5 text-primary-600">
-                <span><span class="block font-semibold text-gray-900">Berbayar</span><span class="text-sm text-gray-600">Peserta membayar dulu sebelum belajar.</span></span>
-            </label>
-            <label class="flex items-start gap-3 cursor-pointer p-4 border-2 rounded-lg" :class="courseType === 'free' ? 'border-green-500 bg-green-50' : 'border-gray-200'">
-                <input type="radio" name="course_type" value="free" x-model="courseType" class="mt-1 h-5 w-5 text-green-600">
-                <span><span class="block font-semibold text-gray-900">Gratis</span><span class="text-sm text-gray-600">Siapa saja bisa langsung ikut.</span></span>
-            </label>
+        <div class="grid sm:grid-cols-3 gap-3 max-w-3xl">
+            @foreach([
+                'free' => ['Gratis', 'Siapa saja bisa langsung ikut dari awal sampai akhir.', 'border-green-500 bg-green-50', 'text-green-600'],
+                'partial' => ['Sebagian gratis', 'Modul awal gratis untuk dicoba, modul berikutnya dibuka setelah membayar.', 'border-amber-500 bg-amber-50', 'text-amber-600'],
+                'paid' => ['Berbayar penuh', 'Peserta membayar dulu sebelum bisa membuka modul apa pun.', 'border-primary-500 bg-primary-50', 'text-primary-600'],
+            ] as $value => [$label, $hint, $active, $radio])
+                <label class="flex items-start gap-3 cursor-pointer p-4 border-2 rounded-lg" :class="courseType === '{{ $value }}' ? '{{ $active }}' : 'border-gray-200'">
+                    <input type="radio" name="course_type" value="{{ $value }}" x-model="courseType" class="mt-1 h-5 w-5 {{ $radio }}">
+                    <span><span class="block font-semibold text-gray-900">{{ $label }}</span><span class="text-sm text-gray-600">{{ $hint }}</span></span>
+                </label>
+            @endforeach
         </div>
         @error('course_type')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
         @if($course?->pending_price !== null)
@@ -91,7 +97,7 @@
             <p class="mt-3 text-sm text-gray-600 max-w-2xl"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i> Kelas ini sudah terbit, jadi harga baru perlu disetujui admin dulu. Sampai disetujui, harga sekarang yang berlaku.</p>
         @endif
 
-        <div x-show="courseType === 'paid'" class="mt-5 max-w-xs">
+        <div x-show="courseType !== 'free'" class="mt-5 max-w-xs">
             <label for="price" class="block text-sm font-semibold text-gray-800 mb-2">Harga <span class="text-red-600">*</span></label>
             <div class="flex items-center">
                 <span class="px-4 py-3 text-base bg-gray-100 border border-r-0 border-gray-300 rounded-l-lg text-gray-700">Rp</span>
@@ -101,7 +107,16 @@
             <p class="mt-1 text-sm text-gray-500">Boleh pakai titik, misalnya 150.000. Minimal Rp1.000.</p>
             @error('price')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
         </div>
-        <p x-show="courseType === 'paid'" class="mt-3 text-sm text-gray-600"><i class="fas fa-gift text-amber-500 mr-1" aria-hidden="true"></i> Ingin sebagian modul gratis? Pilih Berbayar, lalu tandai modulnya dengan tombol <strong>Modul gratis</strong> di halaman Kurikulum &amp; Tes.</p>
+        <p x-show="courseType === 'partial'" class="mt-3 text-sm text-gray-600 max-w-2xl"><i class="fas fa-gift text-amber-500 mr-1" aria-hidden="true"></i>
+            @if($hasFreeModules)
+                Modul yang gratis diatur di halaman Kurikulum &amp; Tes dengan tombol <strong>Modul gratis</strong>.
+            @else
+                Modul pertama otomatis dijadikan gratis{{ $course?->sections()->exists() ? '' : ' (dibuatkan "Modul 1" kalau belum ada modul)' }}. Modul lain bisa ikut digratiskan di halaman Kurikulum &amp; Tes dengan tombol <strong>Modul gratis</strong>.
+            @endif
+        </p>
+        @if($hasFreeModules)
+            <p x-show="courseType === 'paid'" class="mt-3 text-sm text-amber-800 max-w-2xl"><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i> Semua modul gratis di kelas ini akan dijadikan berbayar setelah disimpan.</p>
+        @endif
     </section>
 
     {{-- 3. Gambar & video --}}

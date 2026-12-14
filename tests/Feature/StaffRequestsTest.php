@@ -123,4 +123,26 @@ class StaffRequestsTest extends TestCase
         $this->assertSame(80000, (int) $draft->fresh()->price);
         $this->assertNull($draft->fresh()->pending_price);
     }
+
+    public function test_the_class_form_offers_free_partly_free_and_fully_paid(): void
+    {
+        $form = ['title' => 'Kelas Kue', 'description' => 'd', 'level' => 'Beginner', 'course_category_id' => $this->program->id, 'price' => '100.000'];
+        $this->actingAs($this->pakar);
+
+        // Sebagian gratis: a paid class whose first module, made for it here, is free.
+        $this->post(route('admin.courses.store'), $form + ['course_type' => 'partial'])->assertSessionHasNoErrors();
+        $course = Course::where('title', 'Kelas Kue')->firstOrFail();
+        $this->assertSame('paid', $course->course_type);
+        $this->assertSame(['Modul 1'], $course->freeSections()->pluck('title')->all());
+        $this->assertTrue($course->isPartlyFree());
+        $this->get(route('admin.courses.edit', $course->id))->assertSee("courseType: 'partial'", false);
+
+        // Berbayar penuh closes the free modules; sebagian gratis opens the first one again.
+        $course->sections()->create(['title' => 'Modul 2', 'order' => 2, 'is_free' => true]);
+        $this->put(route('admin.courses.update', $course->id), $form + ['course_type' => 'paid']);
+        $this->assertSame(0, $course->freeSections()->count());
+        $this->get(route('admin.courses.edit', $course->id))->assertSee("courseType: 'paid'", false);
+        $this->put(route('admin.courses.update', $course->id), $form + ['course_type' => 'partial']);
+        $this->assertSame(['Modul 1'], $course->freeSections()->pluck('title')->all());
+    }
 }
