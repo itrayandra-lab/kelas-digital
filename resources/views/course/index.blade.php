@@ -126,6 +126,16 @@
             </div>
 
 
+            {{-- Phones hide the filter box, so the picked school's programs sit here as a row to swipe. --}}
+            @if($activeSchool && $activeSchool->programs->isNotEmpty())
+                <nav class="ct-programs" aria-label="Program di {{ $activeSchool->name }}">
+                    <a href="{{ $link('category', $activeSchool->slug) }}" class="ct-pill {{ $activeSchool->is($activeCategory) ? 'on' : '' }}" @if($activeSchool->is($activeCategory)) aria-current="page" @endif>Semua program <em>{{ $activeSchool->total_count }}</em></a>
+                    @foreach($activeSchool->programs as $program)
+                        <a href="{{ $link('category', $program->slug) }}" class="ct-pill {{ $program->is($activeCategory) ? 'on' : '' }}" @if($program->is($activeCategory)) aria-current="page" @endif>{{ $program->name }} <em>{{ $program->courses_count }}</em></a>
+                    @endforeach
+                </nav>
+            @endif
+
             @if($search !== '' || isset($types[$type]) || isset($levels[$level]))
             <div class="ct-tags">
                 @if($search !== '')<a href="{{ $link('q', null) }}" class="ct-tag">"{{ $search }}" <i class="fas fa-times"></i></a>@endif
