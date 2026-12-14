@@ -59,8 +59,8 @@ class InstructorRoleTest extends TestCase
         $this->post(route('admin.courses.store'), $form + ['course_category_id' => $ai->id])->assertSessionHasNoErrors();
         $this->assertSame($mentor->id, Course::where('title', 'Kelas GEO')->value('created_by'));
 
-        // Everything else stays closed.
-        foreach (['admin.users.index', 'admin.payments.index', 'admin.vouchers.index', 'admin.site-settings.index', 'admin.course-categories.index', 'admin.articles.index', 'admin.events.index'] as $name) {
+        // Everything else stays closed (vouchers are open, but only for their own classes: StaffRequestsTest).
+        foreach (['admin.users.index', 'admin.payments.index', 'admin.site-settings.index', 'admin.course-categories.index', 'admin.articles.index', 'admin.events.index'] as $name) {
             $this->get(route($name))->assertForbidden();
         }
         $this->delete(route('admin.courses.destroy', $mine->id))->assertForbidden();

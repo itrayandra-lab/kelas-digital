@@ -30,7 +30,7 @@ class CourseCategoryController extends Controller
         $schools = $this->schools();
         $school = $schools->firstWhere('id', $request->integer('sekolah'));
         $programs = CourseCategory::whereNotNull('parent_id')->with('parent:id,name')->withCount('courses')
-            ->when($school, fn ($q) => $q->where('parent_id', $school->id))
+            ->whereIn('parent_id', $school ? [$school->id] : $schools->modelKeys())
             ->orderBy('parent_id')->orderBy('name')->paginate(30)->withQueryString();
 
         return view('admin.course-categories.programs', compact('schools', 'school', 'programs'));
@@ -49,6 +49,7 @@ class CourseCategoryController extends Controller
             return redirect()->route('admin.programs.index', ['sekolah' => $program->parent_id])->with('success', "Program {$program->name} ditambahkan ke {$program->parent->name}.");
         }
 
+        $this->authorize('create course categories');
         $data = $request->validate($this->schoolRules() + ['programs' => ['nullable', 'string', 'max:2000', function ($attribute, $value, $fail) {
             $taken = CourseCategory::whereIn('name', $this->lines($value))->pluck('name');
             if ($taken->isNotEmpty()) {
@@ -71,6 +72,8 @@ class CourseCategoryController extends Controller
 
     public function edit(CourseCategory $courseCategory)
     {
+        $this->authorizeFor($courseCategory);
+
         return $courseCategory->parent_id
             ? view('admin.course-categories.program', ['program' => $courseCategory, 'school' => $courseCategory->parent, 'schools' => $this->schools()])
             : view('admin.course-categories.school', ['school' => $courseCategory]);
@@ -78,6 +81,7 @@ class CourseCategoryController extends Controller
 
     public function update(Request $request, CourseCategory $courseCategory)
     {
+        $this->authorizeFor($courseCategory);
         if ($courseCategory->parent_id) {
             $courseCategory->update($request->validate($this->programRules($courseCategory)));
 
@@ -145,16 +149,29 @@ class CourseCategoryController extends Controller
         return array_values(array_unique(array_filter(array_map('trim', preg_split('/\R/', (string) $text)))));
     }
 
+    /** The schools whose programs this user manages: all of them for an admin, a pakar's own otherwise. */
     private function schools()
     {
-        return CourseCategory::roots()->inSchoolOrder()->get(['id', 'name']);
+        $user = auth()->user();
+
+        return CourseCategory::roots()->inSchoolOrder()
+            ->when(! $user->can('edit course categories'), fn ($q) => $q->whereIn('id', $user->schools()->select('course_categories.id')))
+            ->get(['id', 'name']);
+    }
+
+    /** A school is edited by an admin only; a program also by the pakar of its school. */
+    private function authorizeFor(CourseCategory $category): void
+    {
+        if (! $category->parent_id || ! $this->schools()->contains('id', $category->parent_id)) {
+            $this->authorize('edit course categories');
+        }
     }
 
     private function programRules(?CourseCategory $program = null): array
     {
         return [
             'name' => ['required', 'string', 'max:255', Rule::unique('course_categories', 'name')->ignore($program)],
-            'parent_id' => ['required', Rule::exists('course_categories', 'id')->whereNull('parent_id')],
+            'parent_id' => ['required', Rule::in($this->schools()->modelKeys())],
             'description' => 'nullable|string|max:1000',
         ];
     }

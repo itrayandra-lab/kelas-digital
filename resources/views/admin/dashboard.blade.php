@@ -92,6 +92,14 @@
         </div>
     @else
         <!-- Dashboard untuk Admin dan Super Admin -->
+        @if($waiting)
+            <div role="status" class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 bg-amber-50 border border-amber-200 text-sm text-amber-800 px-4 py-3 rounded-lg">
+                <span class="font-semibold"><i class="fas fa-clock mr-1" aria-hidden="true"></i> Menunggu persetujuanmu:</span>
+                @foreach($waiting as $what => [$count, $url])
+                    <a href="{{ $url }}" class="underline">{{ $count }} {{ $what }}</a>
+                @endforeach
+            </div>
+        @endif
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <div class="bg-white p-6 rounded-lg shadow-sm flex items-center justify-between">
                 <div>

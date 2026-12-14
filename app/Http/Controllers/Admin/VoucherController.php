@@ -9,50 +9,96 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
+/**
+ * Admins (manage enrollments) see every voucher, make ones for all classes and approve the rest. A pakar or mentor
+ * makes vouchers for the classes they manage; theirs can't be used until an admin approves, again after each edit.
+ */
 class VoucherController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $vouchers = Voucher::with('course:id,title')->latest()->paginate(15);
+        $admin = $this->isAdmin();
+        $pending = $admin ? Voucher::whereNull('approved_at')->count() : 0;
+        $vouchers = $this->visible()->with(['course:id,title', 'creator:id,name'])
+            ->when($admin && $request->query('status') === 'menunggu', fn ($q) => $q->whereNull('approved_at'))
+            ->latest()->paginate(15)->withQueryString();
 
-        return view('admin.vouchers.index', compact('vouchers'));
+        return view('admin.vouchers.index', compact('vouchers', 'admin', 'pending'));
     }
 
     public function create()
     {
-        return view('admin.vouchers.form', ['voucher' => new Voucher(['discount_type' => 'percent', 'is_active' => true]), 'courses' => $this->paidCourses()]);
+        return view('admin.vouchers.form', ['voucher' => new Voucher(['discount_type' => 'percent', 'is_active' => true]), 'courses' => $this->paidCourses(), 'admin' => $this->isAdmin()]);
     }
 
     public function store(Request $request)
     {
-        Voucher::create($this->validated($request));
+        Voucher::create($this->validated($request) + [
+            'created_by' => $request->user()->id,
+            'approved_at' => $this->isAdmin() ? now() : null,
+        ]);
 
-        return redirect()->route('admin.vouchers.index')->with('success', 'Voucher dibuat.');
+        return redirect()->route('admin.vouchers.index')
+            ->with('success', $this->isAdmin() ? 'Voucher dibuat.' : 'Voucher dibuat dan menunggu persetujuan admin. Peserta belum bisa memakainya sampai disetujui.');
     }
 
     public function edit(Voucher $voucher)
     {
-        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses($voucher->course_id)]);
+        $this->authorizeFor($voucher);
+
+        return view('admin.vouchers.form', ['voucher' => $voucher, 'courses' => $this->paidCourses($voucher->course_id), 'admin' => $this->isAdmin()]);
     }
 
     public function update(Request $request, Voucher $voucher)
     {
-        $voucher->update($this->validated($request, $voucher));
+        $this->authorizeFor($voucher);
+        // An admin's save counts as approval; a change by anyone else goes back to the admin.
+        $voucher->update($this->validated($request, $voucher) + ['approved_at' => $this->isAdmin() ? ($voucher->approved_at ?? now()) : null]);
 
-        return redirect()->route('admin.vouchers.index')->with('success', 'Voucher disimpan.');
+        return redirect()->route('admin.vouchers.index')
+            ->with('success', $this->isAdmin() ? 'Voucher disimpan.' : 'Voucher disimpan dan menunggu persetujuan admin lagi.');
+    }
+
+    public function approve(Voucher $voucher)
+    {
+        $voucher->update(['approved_at' => now()]);
+
+        return back()->with('success', "Voucher {$voucher->code} disetujui dan sekarang bisa dipakai.");
     }
 
     public function destroy(Voucher $voucher)
     {
+        $this->authorizeFor($voucher);
+        // Removing a used voucher would clear it from the payments it was used on; only an admin decides that.
+        if ($voucher->used_count && ! $this->isAdmin()) {
+            return back()->with('error', "Voucher {$voucher->code} sudah dipakai {$voucher->used_count} kali. Matikan saja lewat Edit, atau minta admin menghapusnya.");
+        }
         $voucher->delete();
 
         return redirect()->route('admin.vouchers.index')->with('success', 'Voucher dihapus.');
     }
 
+    private function isAdmin(): bool
+    {
+        return auth()->user()->can('manage enrollments');
+    }
+
+    /** Every voucher for an admin, otherwise those of the classes this user manages. */
+    private function visible()
+    {
+        return $this->isAdmin() ? Voucher::query() : Voucher::whereIn('course_id', Course::manageableBy(auth()->user())->select('id'));
+    }
+
+    private function authorizeFor(Voucher $voucher): void
+    {
+        abort_unless($this->visible()->whereKey($voucher->id)->exists(), 403);
+    }
+
     /** Paid courses, plus the voucher's own course if it has since become free, so saving the form doesn't widen the voucher to all courses. */
     private function paidCourses(?int $keep = null)
     {
-        return Course::where('course_type', 'paid')->orWhere('id', $keep)->orderBy('title')->get(['id', 'title', 'course_type']);
+        return Course::manageableBy(auth()->user())->where(fn ($q) => $q->where('course_type', 'paid')->orWhere('id', $keep))
+            ->orderBy('title')->get(['id', 'title', 'course_type']);
     }
 
     private function validated(Request $request, ?Voucher $voucher = null): array
@@ -63,12 +109,15 @@ class VoucherController extends Controller
             'code' => ['required', 'string', 'max:40', 'regex:/^[A-Z0-9_-]+$/', Rule::unique('vouchers', 'code')->ignore($voucher)],
             'discount_type' => 'required|in:percent,fixed',
             'discount_value' => ['required', 'integer', 'min:1', $request->input('discount_type') === 'percent' ? 'max:100' : 'max:100000000'],
-            'course_id' => 'nullable|exists:courses,id',
+            // Only an admin makes a voucher for every class.
+            'course_id' => [$this->isAdmin() ? 'nullable' : 'required', Rule::in(Course::manageableBy($request->user())->pluck('id'))],
             'max_uses' => 'nullable|integer|min:1',
             'starts_at' => 'nullable|date',
             'expires_at' => 'nullable|date|after_or_equal:starts_at',
         ], [
             'code.regex' => 'Kode hanya boleh huruf, angka, strip, dan garis bawah.',
+            'course_id.required' => 'Pilih kelas yang mendapat voucher ini.',
+            'course_id.in' => 'Pilih salah satu kelas di daftar.',
             'discount_value.max' => 'Potongan persen maksimal 100.',
         ]);
 

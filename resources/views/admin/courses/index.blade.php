@@ -6,6 +6,9 @@
 
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6">
         <div class="flex-1">
+            @if(request()->boolean('harga'))
+                <p class="text-sm text-amber-800">Menampilkan kelas yang harga barunya menunggu persetujuan. <a href="{{ route('admin.courses.index') }}" class="font-semibold underline">Tampilkan semua kelas</a></p>
+            @endif
         </div>
         @can('create courses')
         <a href="{{ route('admin.courses.create') }}" data-tour="add-course"

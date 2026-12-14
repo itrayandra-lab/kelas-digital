@@ -17,4 +17,16 @@
     @elseif(! $course->is_published)
         <span class="text-gray-500">Admin yang menerbitkan</span>
     @endif
+    @if($course->pending_price !== null)
+        <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 font-semibold">Harga baru {{ \App\Models\Course::priceLabel($course->pending_price) }} menunggu persetujuan</span>
+        @can('publish courses')
+            @foreach([1 => ['Setujui harga', 'text-primary-600 hover:text-primary-800'], 0 => ['Tolak harga', 'text-gray-600 hover:text-gray-900']] as $approve => [$text, $color])
+                <form method="POST" action="{{ route('admin.courses.price', $course) }}">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="approve" value="{{ $approve }}">
+                    <button type="submit" class="py-1 font-semibold underline {{ $color }}">{{ $text }}</button>
+                </form>
+            @endforeach
+        @endcan
+    @endif
 </div>

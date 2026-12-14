@@ -7,18 +7,24 @@ use Illuminate\Database\Eloquent\Model;
 class Voucher extends Model
 {
     protected $fillable = [
-        'code', 'discount_type', 'discount_value', 'course_id', 'max_uses', 'used_count', 'starts_at', 'expires_at', 'is_active',
+        'code', 'discount_type', 'discount_value', 'course_id', 'created_by', 'max_uses', 'used_count', 'starts_at', 'expires_at', 'is_active', 'approved_at',
     ];
 
     protected $casts = [
         'starts_at' => 'datetime',
         'expires_at' => 'datetime',
         'is_active' => 'boolean',
+        'approved_at' => 'datetime',
     ];
 
     public function course()
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     public function setCodeAttribute(string $value): void
@@ -38,6 +44,7 @@ class Voucher extends Model
     {
         return match (true) {
             ! $this->is_active => 'Voucher ini sudah tidak aktif.',
+            ! $this->approved_at => 'Voucher ini belum bisa dipakai.',
             $this->starts_at && $this->starts_at->isFuture() => 'Voucher ini belum bisa dipakai.',
             $this->expires_at && $this->expires_at->isPast() => 'Voucher ini sudah kedaluwarsa.',
             $this->max_uses !== null && $this->used_count >= $this->max_uses => 'Kuota voucher ini sudah habis.',

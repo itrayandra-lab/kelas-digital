@@ -164,16 +164,17 @@ Route::prefix('admin')
             Route::resource('courses', AdminCourseController::class);
             Route::get('courses/{course}/learners.csv', [AdminCourseController::class, 'exportLearners'])->name('courses.learners.export');
             Route::put('courses/{course}/publish', [AdminCourseController::class, 'publish'])->middleware('can:publish courses')->name('courses.publish');
+            Route::put('courses/{course}/price', [AdminCourseController::class, 'decidePrice'])->middleware('can:publish courses')->name('courses.price');
         });
 
-        // Course category management
-        Route::middleware('can:view course categories')->group(function () {
+        // Schools are the admin's; programs also a pakar's, inside their own schools (checked in the controller).
+        Route::middleware('can:manage programs')->group(function () {
             Route::get('programs', [AdminCourseCategoryController::class, 'programs'])->name('programs.index');
             Route::put('course-categories/{course_category}/move/{direction}', [AdminCourseCategoryController::class, 'move'])
                 ->whereIn('direction', ['up', 'down'])->middleware('can:edit course categories')->name('course-categories.move');
             Route::resource('course-categories', AdminCourseCategoryController::class)->except(['show'])
-                ->middlewareFor(['create', 'store'], 'can:create course categories')
-                ->middlewareFor(['edit', 'update'], 'can:edit course categories')
+                ->middlewareFor('index', 'can:view course categories')
+                ->middlewareFor('create', 'can:create course categories')
                 ->middlewareFor('destroy', 'can:delete course categories');
         });
 
@@ -242,8 +243,9 @@ Route::prefix('admin')
         Route::middleware('can:manage enrollments')->group(function () {
             Route::get('payments', [AdminPaymentController::class, 'index'])->name('payments.index');
             Route::post('payments/approve/{id}', [AdminPaymentController::class, 'approve'])->name('payments.approve');
-            Route::resource('vouchers', AdminVoucherController::class)->except(['show']);
+            Route::put('vouchers/{voucher}/approve', [AdminVoucherController::class, 'approve'])->name('vouchers.approve');
         });
+        Route::resource('vouchers', AdminVoucherController::class)->except(['show'])->middleware('can:manage vouchers');
 
         // Article management
         Route::middleware('can:view articles')->group(function () {

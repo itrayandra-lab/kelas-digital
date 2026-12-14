@@ -41,6 +41,7 @@ class CourseController extends Controller
         $courses = Course::classes()->manageableBy($user)->with(['category.parent', 'mentor:id,name'])->withCount('enrollments')
             ->when($school, fn ($q) => $q->whereIn('course_category_id', CourseCategory::withChildrenIds([$school->id])))
             ->when($search !== '', fn ($q) => $q->where('title', 'like', "%{$search}%"))
+            ->when($request->boolean('harga'), fn ($q) => $q->whereNotNull('pending_price'))
             ->latest()->paginate(10)->withQueryString();
 
         return view('admin.courses.index', compact('courses', 'schools', 'school', 'search'));
@@ -97,6 +98,21 @@ class CourseController extends Controller
         // Next step after creating a course is building its curriculum, so go straight there.
         return redirect()->route('admin.curriculum.show', $course)
             ->with('success', 'Kelas dibuat sebagai draf. Susun modul, materi, serta soal pre-test dan post-test-nya, lalu terbitkan supaya tampil di katalog.');
+    }
+
+    /** Approves or turns down the price a pakar or mentor asked for on a published class. */
+    public function decidePrice(Request $request, Course $course)
+    {
+        abort_if($course->pending_price === null, 404);
+        $price = $course->pending_price;
+        if ($request->boolean('approve')) {
+            $course->update(['price' => $price, 'course_type' => $price ? 'paid' : 'free', 'pending_price' => null]);
+
+            return back()->with('success', "Harga {$course->title} sekarang ".Course::priceLabel($price).'.');
+        }
+        $course->update(['pending_price' => null]);
+
+        return back()->with('success', "Harga baru untuk {$course->title} ditolak; harga ".Course::priceLabel($course->price).' tetap berlaku.');
     }
 
     /** Publish a draft class or take it back to draft. Learners already enrolled keep their access either way. */
@@ -228,6 +244,18 @@ class CourseController extends Controller
             'assessment_end_datetime' => $data['assessment_end_datetime'] ?? null,
         ];
 
+        // On a published class only an admin changes the price straight away; anyone else's new price waits for one.
+        // An admin who leaves the price alone leaves a waiting request alone too.
+        $admin = $request->user()->can('publish courses');
+        $priceChanged = $payload['price'] !== (int) $course->price || $payload['course_type'] !== $course->course_type;
+        $priceWaits = $priceChanged && $course->is_published && ! $admin;
+        if ($priceWaits) {
+            $payload['pending_price'] = $payload['price'];
+            unset($payload['price'], $payload['course_type']);
+        } elseif ($priceChanged || ! $admin) {
+            $payload['pending_price'] = null;
+        }
+
         if ($request->hasFile('thumbnail')) {
             $payload['thumbnail'] = $request->file('thumbnail')->store('courses', 'public');
         } elseif ($request->boolean('remove_thumbnail')) {
@@ -240,7 +268,10 @@ class CourseController extends Controller
             $this->deleteThumbnail($oldThumbnail);
         }
 
-        return redirect()->route('admin.courses.edit', $course)->with('success', 'Perubahan kelas disimpan.');
+        // By id: the admin class routes look a class up by id, not by its slug.
+        return redirect()->route('admin.courses.edit', $course->id)->with('success', $priceWaits
+            ? 'Perubahan kelas disimpan. Harga baru '.Course::priceLabel($course->pending_price).' menunggu persetujuan admin; sampai disetujui, harga '.Course::priceLabel($course->price).' yang berlaku.'
+            : 'Perubahan kelas disimpan.');
     }
 
     /**

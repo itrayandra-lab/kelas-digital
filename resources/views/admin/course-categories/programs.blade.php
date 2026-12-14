@@ -4,6 +4,7 @@
 
 {{-- Expects $schools (for the filter and the add form), $school (the filtered one, or null) and $programs (paginated). --}}
 @section('content')
+@php $picked = old('parent_id', $school?->id ?? ($schools->count() === 1 ? $schools->first()->id : null)); @endphp
 @php $input = 'w-full block px-4 py-2.5 text-base border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent'; @endphp
 
 <p class="text-sm text-gray-600 max-w-2xl mb-6">
@@ -18,7 +19,7 @@
     <div role="status" class="bg-green-50 border border-green-200 text-sm text-green-700 px-4 py-3 rounded-lg mb-6">{{ session('success') }}</div>
 @endif
 
-@can('create course categories')
+@can('manage programs')
     <form action="{{ route('admin.course-categories.store') }}" method="POST" class="bg-white rounded-lg shadow-sm p-5 mb-6 grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
         @csrf
         <h2 class="md:col-span-12 text-base font-bold text-gray-900">Tambah program</h2>
@@ -29,9 +30,9 @@
         <div class="md:col-span-4">
             <label for="new-program-school" class="block text-sm font-medium text-gray-700 mb-1">Masuk ke sekolah</label>
             <select name="parent_id" id="new-program-school" required class="{{ $input }}">
-                <option value="" disabled @selected(! old('parent_id', $school?->id))>Pilih sekolah</option>
+                <option value="" disabled @selected(! $picked)>Pilih sekolah</option>
                 @foreach ($schools as $option)
-                    <option value="{{ $option->id }}" @selected((string) old('parent_id', $school?->id) === (string) $option->id)>{{ $option->name }}</option>
+                    <option value="{{ $option->id }}" @selected((string) $picked === (string) $option->id)>{{ $option->name }}</option>
                 @endforeach
             </select>
         </div>
@@ -68,9 +69,7 @@
                     </div>
                 </div>
                 <span class="ml-auto flex gap-4 text-sm font-medium">
-                    @can('edit course categories')
-                        <a href="{{ route('admin.course-categories.edit', $program) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
-                    @endcan
+                    <a href="{{ route('admin.course-categories.edit', $program) }}" class="text-primary-600 hover:text-primary-800">Edit</a>
                     @can('delete course categories')
                         <form action="{{ route('admin.course-categories.destroy', $program) }}" method="POST" onsubmit="return confirm('Hapus program {{ e($program->name) }}?');">
                             @csrf @method('DELETE')

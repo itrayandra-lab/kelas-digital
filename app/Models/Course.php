@@ -50,6 +50,7 @@ class Course extends Model
         'created_by',
         'description',
         'price',
+        'pending_price',
         'thumbnail',
         'trailer_video_id',
         'course_category_id',
@@ -99,7 +100,14 @@ class Course extends Model
         'is_assessment' => 'boolean',
         'is_published' => 'boolean',
         'essay_weight' => 'integer',
+        'pending_price' => 'integer',
     ];
+
+    /** "Rp150.000", or "Gratis" for 0. */
+    public static function priceLabel(int $price): string
+    {
+        return $price ? 'Rp'.number_format($price, 0, ',', '.') : 'Gratis';
+    }
 
     /**
      * Check if this is a free class

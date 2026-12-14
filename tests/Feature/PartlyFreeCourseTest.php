@@ -117,10 +117,10 @@ class PartlyFreeCourseTest extends TestCase
         $this->actingAs($this->student());
         $other = Course::create($this->course->only(['instructor', 'description', 'course_type', 'price', 'thumbnail', 'trailer_video_id', 'course_category_id', 'level']) + ['title' => 'Kelas lain']);
 
-        Voucher::create(['code' => 'hemat50', 'discount_type' => 'percent', 'discount_value' => 50]);
-        Voucher::create(['code' => 'LEWAT', 'discount_type' => 'percent', 'discount_value' => 50, 'expires_at' => now()->subDay()]);
-        Voucher::create(['code' => 'KHUSUS', 'discount_type' => 'fixed', 'discount_value' => 20000, 'course_id' => $other->id]);
-        $gratis = Voucher::create(['code' => 'GRATIS', 'discount_type' => 'fixed', 'discount_value' => 500000, 'max_uses' => 1]);
+        Voucher::create(['code' => 'hemat50', 'discount_type' => 'percent', 'discount_value' => 50, 'approved_at' => now()]);
+        Voucher::create(['code' => 'LEWAT', 'discount_type' => 'percent', 'discount_value' => 50, 'expires_at' => now()->subDay(), 'approved_at' => now()]);
+        Voucher::create(['code' => 'KHUSUS', 'discount_type' => 'fixed', 'discount_value' => 20000, 'course_id' => $other->id, 'approved_at' => now()]);
+        $gratis = Voucher::create(['code' => 'GRATIS', 'discount_type' => 'fixed', 'discount_value' => 500000, 'max_uses' => 1, 'approved_at' => now()]);
 
         $check = fn (string $code) => $this->postJson(route('payment.voucher', $slug), ['voucher' => $code])->json();
 
@@ -142,7 +142,7 @@ class PartlyFreeCourseTest extends TestCase
 
     public function test_a_limited_voucher_counts_unpaid_orders_and_a_cheaper_old_order_does_not_unlock(): void
     {
-        $voucher = Voucher::create(['code' => 'SATU', 'discount_type' => 'percent', 'discount_value' => 50, 'max_uses' => 1]);
+        $voucher = Voucher::create(['code' => 'SATU', 'discount_type' => 'percent', 'discount_value' => 50, 'max_uses' => 1, 'approved_at' => now()]);
         $first = $this->student();
         $second = User::factory()->create(['username' => 'peserta2'])->assignRole('student');
 

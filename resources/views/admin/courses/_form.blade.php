@@ -7,7 +7,12 @@
     $date = fn ($field) => old($field, $course?->{$field}?->format('Y-m-d\TH:i'));
     $hasExtra = collect(['schedule_start', 'schedule_end', 'meeting_platform', 'meeting_link', 'assessment_start_datetime', 'assessment_end_datetime'])
         ->contains(fn ($f) => filled(old($f, $course?->{$f})) || $errors->has($f));
-    $price = old('price', $course && $course->price > 0 ? number_format($course->price, 0, ',', '.') : '');
+    // A pakar or mentor keeps seeing the price they asked for while it waits; an admin sees the price in force.
+    $isAdmin = auth()->user()->can('publish courses');
+    $asked = $course?->pending_price !== null && ! $isAdmin ? $course->pending_price : null;
+    $shownPrice = $asked ?? $course?->price;
+    $shownType = $asked === null ? ($course->course_type ?? 'paid') : ($asked ? 'paid' : 'free');
+    $price = old('price', $shownPrice > 0 ? number_format($shownPrice, 0, ',', '.') : '');
 @endphp
 
 @if ($errors->any())
@@ -21,7 +26,7 @@
 
 <p class="mb-4 text-sm text-gray-600">Kolom bertanda <span class="text-red-600 font-bold">*</span> wajib diisi. Bagian lain boleh dilewati dan diisi kapan saja lewat Edit.</p>
 
-<div class="space-y-6" x-data="{ courseType: @js(old('course_type', $course->course_type ?? 'paid')) }">
+<div class="space-y-6" x-data="{ courseType: @js(old('course_type', $shownType)) }">
 
     {{-- 1. Tentang kelas --}}
     <section class="bg-white rounded-lg shadow-sm p-6 md:p-8">
@@ -77,6 +82,14 @@
             </label>
         </div>
         @error('course_type')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+        @if($course?->pending_price !== null)
+            <p class="mt-3 text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 max-w-2xl">
+                Harga baru <strong>{{ \App\Models\Course::priceLabel($course->pending_price) }}</strong> menunggu persetujuan admin. Sampai disetujui, harga <strong>{{ \App\Models\Course::priceLabel($course->price) }}</strong> yang berlaku.
+                @if($isAdmin) Setujui atau tolak di <a href="{{ route('admin.courses.index', ['harga' => 1]) }}" class="font-semibold underline">daftar Kelas</a>.@endif
+            </p>
+        @elseif($course?->is_published && ! $isAdmin)
+            <p class="mt-3 text-sm text-gray-600 max-w-2xl"><i class="fas fa-info-circle mr-1" aria-hidden="true"></i> Kelas ini sudah terbit, jadi harga baru perlu disetujui admin dulu. Sampai disetujui, harga sekarang yang berlaku.</p>
+        @endif
 
         <div x-show="courseType === 'paid'" class="mt-5 max-w-xs">
             <label for="price" class="block text-sm font-semibold text-gray-800 mb-2">Harga <span class="text-red-600">*</span></label>

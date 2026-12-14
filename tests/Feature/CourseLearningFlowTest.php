@@ -618,7 +618,7 @@ class CourseLearningFlowTest extends TestCase
         // Saving the edit form with the video field emptied removes the video.
         // Cents typed as ",00" are dropped, not read as two more zeros.
         $this->put(route('admin.courses.update', $course->id), ['trailer_video_id' => ''] + $details + ['price' => 'Rp 25.000,00'])
-            ->assertRedirect(route('admin.courses.edit', $course));
+            ->assertRedirect(route('admin.courses.edit', $course->id));
         $this->assertSame('', (string) $course->fresh()->trailer_video_id);
         $this->assertSame(25000, (int) $course->fresh()->price);
 

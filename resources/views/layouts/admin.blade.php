@@ -91,6 +91,8 @@
                     <a href="{{ route('admin.course-categories.index') }}" class="{{ $link(request()->routeIs('admin.course-categories.*') && ! request()->route('course_category')?->parent_id) }}">
                         <i class="fas fa-school mr-3 text-base" aria-hidden="true"></i> Sekolah
                     </a>
+                    @endcan
+                    @can('manage programs')
                     <a href="{{ route('admin.programs.index') }}" class="{{ $link(request()->routeIs('admin.programs.*') || (bool) request()->route('course_category')?->parent_id) }}">
                         <i class="fas fa-layer-group mr-3 text-base" aria-hidden="true"></i> Program
                     </a>
@@ -98,6 +100,12 @@
                     <a href="{{ route('admin.courses.index') }}" class="{{ $link(request()->routeIs('admin.courses.*') || ($curriculumOf && ! $curriculumOf->is_assessment)) }}">
                         <i class="fas fa-book-open mr-3 text-base" aria-hidden="true"></i> Kelas
                     </a>
+                    {{-- Admins find vouchers under Pembayaran; a pakar or mentor next to their classes. --}}
+                    @if($me->can('manage vouchers') && ! $me->can('manage enrollments'))
+                    <a href="{{ route('admin.vouchers.index') }}" class="{{ $link(request()->routeIs('admin.vouchers.*')) }}">
+                        <i class="fas fa-ticket-alt mr-3 text-base" aria-hidden="true"></i> Voucher
+                    </a>
+                    @endif
                     @can('view users')
                     <a href="{{ route('admin.users.index', ['role' => 'pakar']) }}" class="{{ $link($people('pakar')) }}">
                         <i class="fas fa-chalkboard-user mr-3 text-base" aria-hidden="true"></i> Pakar

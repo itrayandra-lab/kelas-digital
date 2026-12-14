@@ -18,7 +18,7 @@
 
     <div>
         <label for="code" class="block text-sm font-medium text-gray-700 mb-1">Kode voucher</label>
-        <input type="text" name="code" id="code" value="{{ old('code', $voucher->code) }}" required maxlength="40" placeholder="mis. RAYHEMAT50" class="{{ $field }} uppercase font-mono">
+        <input type="text" name="code" id="code" value="{{ old('code', $voucher->code) }}" required maxlength="40" autocomplete="off" spellcheck="false" placeholder="mis. RAYHEMAT50" class="{{ $field }} uppercase font-mono">
         <p class="mt-1 text-xs text-gray-500">Huruf, angka, strip, dan garis bawah. Peserta mengetiknya di halaman pembayaran.</p>
     </div>
 
@@ -42,12 +42,19 @@
 
     <div>
         <label for="course_id" class="block text-sm font-medium text-gray-700 mb-1">Berlaku untuk</label>
-        <select name="course_id" id="course_id" class="{{ $field }}">
-            <option value="">Semua kelas berbayar</option>
+        <select name="course_id" id="course_id" @required(! $admin) class="{{ $field }}">
+            @if($admin)
+                <option value="">Semua kelas berbayar</option>
+            @else
+                <option value="" disabled @selected(! old('course_id', $voucher->course_id))>Pilih kelas</option>
+            @endif
             @foreach($courses as $course)
                 <option value="{{ $course->id }}" @selected(old('course_id', $voucher->course_id) == $course->id)>{{ $course->title }}{{ $course->course_type === 'free' ? ' (sekarang gratis)' : '' }}</option>
             @endforeach
         </select>
+        @if($courses->isEmpty())
+            <p class="mt-1 text-sm text-amber-800">Belum ada kelas berbayar yang kamu kelola. Voucher hanya berlaku untuk kelas berbayar.</p>
+        @endif
     </div>
 
     <div class="grid sm:grid-cols-3 gap-4">
@@ -74,6 +81,10 @@
     @if($voucher->exists)
         <p class="text-sm text-gray-600">Sudah dipakai <strong>{{ $voucher->used_count }}</strong> kali.</p>
     @endif
+
+    @unless($admin)
+        <p class="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">Setelah disimpan, voucher menunggu persetujuan admin. Kalau voucher yang sudah disetujui diubah, voucher itu perlu disetujui lagi.</p>
+    @endunless
 
     <div class="flex gap-2">
         <button type="submit" class="px-5 py-2.5 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700">Simpan</button>

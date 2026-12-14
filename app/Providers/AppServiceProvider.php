@@ -38,6 +38,10 @@ class AppServiceProvider extends ServiceProvider
         });
         // Assessments (MagangHub) hold applicants' results for HR, so only admins run them.
         Gate::define('manage assessments', fn ($user) => $user->managesAllCourses());
+        // A pakar adds programs to their own schools; schools themselves stay with the admin.
+        Gate::define('manage programs', fn ($user) => $user->can('create course categories') || $user->isPakar());
+        // Pakar and mentors make vouchers for their own classes; an admin (manage enrollments) approves them.
+        Gate::define('manage vouchers', fn ($user) => $user->can('manage enrollments') || $user->isPakar() || $user->isMentor());
 
         RateLimiter::for('login', function (Request $request) {
             $login = strtolower((string) $request->input('login'));

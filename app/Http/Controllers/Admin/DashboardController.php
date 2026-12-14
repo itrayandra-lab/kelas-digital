@@ -7,6 +7,7 @@ use App\Models\Article;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Models\Voucher;
 
 class DashboardController extends Controller
 {
@@ -20,6 +21,7 @@ class DashboardController extends Controller
         }
 
         $draftCourses = $totalAssessments = null;
+        $waiting = [];
 
         if ($user->hasAnyRole(['pakar', 'mentor'])) {
             // Only the classes this pakar or mentor manages.
@@ -50,6 +52,11 @@ class DashboardController extends Controller
             $totalUsers = User::count();
             $totalEnrollments = Enrollment::count();
             $pendingPayments = Enrollment::where('payment_status', 'pending')->count();
+            // Asked for by a pakar or mentor; the admin approves them.
+            $waiting = array_filter([
+                'harga kelas' => [Course::whereNotNull('pending_price')->count(), route('admin.courses.index', ['harga' => 1])],
+                'voucher' => [Voucher::whereNull('approved_at')->count(), route('admin.vouchers.index', ['status' => 'menunggu'])],
+            ], fn ($item) => $item[0] > 0);
 
             // Get recent enrollments
             $recentEnrollments = Enrollment::with(['user:id,name,email', 'course:id,title,instructor'])
@@ -82,6 +89,7 @@ class DashboardController extends Controller
             'totalUsers',
             'totalEnrollments',
             'pendingPayments',
+            'waiting',
             'recentEnrollments',
             'totalArticles',
             'recentArticles',
