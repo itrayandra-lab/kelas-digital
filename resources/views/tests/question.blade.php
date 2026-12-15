@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('focus', '1')
 
 @section('seo')
     <title>{{ 'Soal '.($attempt->current_index + 1).' — '.($kind === 'pre' ? 'Pre-test' : ($course->is_assessment ? 'Assessment' : 'Post-test')).' '.$section->title }} - Ray Academy</title>

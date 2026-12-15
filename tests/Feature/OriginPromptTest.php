@@ -17,7 +17,7 @@ class OriginPromptTest extends TestCase
         $user = User::factory()->create(['username' => 'lama'])->assignRole('student');
         $this->actingAs($user);
 
-        $this->get(route('dashboard'))->assertOk()->assertSee('Kamu belajar dari mana?');
+        $this->get(route('dashboard'))->assertOk()->assertSee('Kamu belajar atau bekerja di mana?');
 
         $this->from(route('dashboard'))->put(route('profile.origin'), ['origin_type' => 'mahasiswa', 'institution' => ''])
             ->assertRedirect(route('dashboard'))->assertSessionHasErrors('institution');
@@ -26,6 +26,6 @@ class OriginPromptTest extends TestCase
             ->assertRedirect(route('dashboard'))->assertSessionHasNoErrors();
         $this->assertSame('Universitas Padjadjaran', $user->fresh()->origin());
 
-        $this->get(route('dashboard'))->assertDontSee('Kamu belajar dari mana?');
+        $this->get(route('dashboard'))->assertDontSee('Kamu belajar atau bekerja di mana?');
     }
 }

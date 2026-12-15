@@ -75,7 +75,7 @@ class CourseCatalogTest extends TestCase
 
         $this->actingAs($user)->get(route('dashboard.courses'))
             ->assertOk()
-            ->assertSee('Menunggu pembayaran<b>1</b>', false)
-            ->assertSee('Selesaikan Pembayaran');
+            ->assertSee('Belum dibayar <b>1</b>', false)
+            ->assertSee('Bayar');
     }
 }

@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('focus', '1')
 
 @section('seo')
     <title>{{ 'Pratinjau '.($kind === 'pre' ? 'Pre-test' : 'Post-test').' '.$section->title }} - Ray Academy</title>

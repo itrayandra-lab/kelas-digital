@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('focus', '1')
 
 @php $isAssessment = $course->is_assessment; @endphp
 

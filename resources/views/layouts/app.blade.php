@@ -307,6 +307,16 @@
         .hb-ghost:hover{background:rgba(255,255,255,.12);color:#fff;}
     </style>
 
+    <style>
+        .fx-bar { position:sticky; top:0; z-index:1000; display:flex; align-items:center; justify-content:space-between; gap:1rem; height:56px; padding:0 1rem; background:#fff; border-bottom:1px solid var(--border); }
+        .fx-back { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:0 .9rem; border-radius:10px; color:var(--ink-2); font-weight:600; font-size:.9rem; text-decoration:none; }
+        .fx-back:hover { background:var(--surf); color:var(--ink); }
+        .fx-back:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+        .fx-logo img { height:32px; display:block; }
+        .is-focus .cr { min-height:calc(100vh - 56px); }
+        /* Desktop pages render at 80% zoom (rule below), so a full screen is 125vh in page units. */
+        @media (min-width: 1025px) { .is-focus .cr { min-height:calc(125vh - 56px); } .is-focus .cr-side { top:56px; height:calc(125vh - 56px); height:calc(125dvh - 56px); } }
+    </style>
     @stack('styles')
     <style>
         /* Desktop renders as if the browser were at 80% zoom (management request); phones and tablets stay at 100%. */
@@ -364,8 +374,16 @@
     </style>
     @include('partials.schema-site')
 </head>
-<body x-data="{ mobileMenuOpen: false }">
+@php $focus = View::hasSection('focus'); @endphp
+<body x-data="{ mobileMenuOpen: false }" @class(['is-focus' => $focus])>
 
+@if($focus)
+{{-- Learning and test screens: no site menu, footer or chat, only a way back. --}}
+<header class="fx-bar">
+    <a href="{{ route('dashboard') }}" class="fx-back"><i class="fas fa-arrow-left" aria-hidden="true"></i> Ruang Belajar</a>
+    <a href="{{ route('dashboard') }}" class="fx-logo"><img src="{{ asset('logo.png') }}" alt="Ray Academy"></a>
+</header>
+@else
 {{-- ═══════════════ NAVBAR ═══════════════ --}}
 <nav class="site-nav" id="site-nav">
     <div class="nav-inner">
@@ -504,11 +522,14 @@
     @endauth
 </div>
 
+@endif
+
 {{-- ═══════════════ CONTENT ═══════════════ --}}
 <main>
     @yield('content')
 </main>
 
+@unless($focus)
 {{-- ═══════════════ FOOTER ═══════════════ --}}
 <footer class="site-footer">
     <div class="footer-inner">
@@ -607,6 +628,7 @@
         </div>
     </div>
 </footer>
+@endunless
 
 <script>
     // Scroll reveal for .rv blocks
@@ -619,7 +641,7 @@
 
     // Navbar scroll effect
     const nav = document.getElementById('site-nav');
-    window.addEventListener('scroll', () => {
+    if (nav) window.addEventListener('scroll', () => {
         nav.classList.toggle('scrolled', window.scrollY > 20);
     }, { passive: true });
 
@@ -632,7 +654,9 @@
 </script>
 
 
+@unless($focus)
 @include('partials.raya-chat')
+@endunless
 @stack('scripts')
 </body>
 </html>

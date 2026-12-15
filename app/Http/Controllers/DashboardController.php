@@ -22,7 +22,7 @@ class DashboardController extends Controller
         $items = $this->enrolled($user);
         [$assessments, $courses] = $items->partition(fn ($item) => $item['course']->is_assessment);
         $todo = $assessments->reject(fn ($item) => $item['progress']->isCourseFinished())->values();
-        $resume = $courses->first(fn ($item) => ! $item['progress']->isCourseFinished());
+        $continue = $courses->reject(fn ($item) => $item['progress']->isCourseFinished())->take(3)->values();
 
         $recentTests = QuizAttempt::with(['course:id,title,slug,is_assessment', 'section:id,title'])
             ->where('user_id', $user->id)
@@ -57,7 +57,7 @@ class DashboardController extends Controller
             ->sortBy(fn ($r) => $r->event->event_date->format('Y-m-d').$r->session->starts_at)
             ->values();
 
-        return view('dashboard.index', compact('user', 'todo', 'resume', 'recentTests', 'stats', 'recommended', 'myEvents')
+        return view('dashboard.index', compact('user', 'todo', 'continue', 'recentTests', 'stats', 'recommended', 'myEvents')
             + $this->maganghub($user));
     }
 

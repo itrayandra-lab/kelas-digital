@@ -1,4 +1,5 @@
 @extends('layouts.app')
+@section('focus', '1')
 
 @section('seo')
     <title>{{ 'Selamat! — ' . $course->title }} - Ray Academy</title>
