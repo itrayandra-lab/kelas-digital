@@ -123,6 +123,9 @@
                     <a href="{{ route('admin.assessments.index') }}" class="{{ $link(request()->routeIs('admin.assessments.*') || ($curriculumOf && $curriculumOf->is_assessment)) }}">
                         <i class="fas fa-clipboard-check mr-3 text-base" aria-hidden="true"></i> Kelola Assessment
                     </a>
+                    <a href="{{ route('admin.employees.index') }}" class="{{ $link(request()->routeIs('admin.employees.*')) }}">
+                        <i class="fas fa-id-badge mr-3 text-base" aria-hidden="true"></i> Data Karyawan
+                    </a>
                 </div>
                 @endcan
 

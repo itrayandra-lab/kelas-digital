@@ -17,6 +17,11 @@ class QuizAttempt extends Model
 
     public const SECONDS_PER_ESSAY = 180;
 
+    public const ASSESSMENT_SECONDS_PER_ESSAY = 240;
+
+    /** Multiple choice in an assessment: pick exactly this many (AMM-02, six options, pick three). */
+    public const ASSESSMENT_MULTIPLE_PICKS = 3;
+
     /** A test can be taken again this long after the previous attempt finished. */
     public const RETAKE_WAIT_SECONDS = 300;
 
@@ -84,7 +89,16 @@ class QuizAttempt extends Model
 
     public static function secondsFor(CourseQuestion $question): int
     {
-        return (int) ($question->duration_seconds ?? ($question->type === 'essay' ? self::SECONDS_PER_ESSAY : self::SECONDS_PER_CHOICE));
+        if ($question->duration_seconds) {
+            return (int) $question->duration_seconds;
+        }
+        if ($question->type !== 'essay') {
+            return self::SECONDS_PER_CHOICE;
+        }
+
+        // Assessment essays are cases with guiding questions (Blueprint V1.5): 4 minutes each.
+        return in_array($question->course_id, once(fn () => Course::where('is_assessment', true)->pluck('id')->all()))
+            ? self::ASSESSMENT_SECONDS_PER_ESSAY : self::SECONDS_PER_ESSAY;
     }
 
     /** Total time for a set of questions, for showing "20 menit" before a test starts. */

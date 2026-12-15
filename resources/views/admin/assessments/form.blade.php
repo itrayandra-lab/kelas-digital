@@ -42,8 +42,8 @@
     @php
         $first = $assessment?->sections->first()?->opens_at;
         $rows = old('parts', $assessment
-            ? $assessment->sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'start' => $s->opens_at?->format('H:i'), 'end' => $s->closes_at?->format('H:i')])->values()->all()
-            : [['id' => null, 'title' => 'Bagian 1', 'start' => '', 'end' => '']]);
+            ? $assessment->sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'start' => $s->opens_at?->format('H:i'), 'end' => $s->closes_at?->format('H:i'), 'kind' => $s->is_profiling ? 'profiling' : 'exam'])->values()->all()
+            : [['id' => null, 'title' => 'Bagian 1', 'start' => '', 'end' => '', 'kind' => 'exam']]);
     @endphp
     <fieldset x-data="assessmentParts(@js($rows))" class="rounded-xl border border-gray-200 p-5 space-y-5">
         <legend class="px-2 text-base font-bold text-gray-900">Jadwal &amp; bagian</legend>
@@ -73,6 +73,11 @@
                             <label :for="'part-title-' + i" class="sr-only">Nama bagian</label>
                             <input type="hidden" :name="'parts[' + i + '][id]'" :value="row.id ?? ''">
                             <input type="text" :id="'part-title-' + i" :name="'parts[' + i + '][title]'" x-model="row.title" required maxlength="255" placeholder="Nama bagian, misal Single Choice" class="{{ $input }} !py-2">
+                            <label :for="'part-kind-' + i" class="sr-only">Isi bagian</label>
+                            <select :id="'part-kind-' + i" :name="'parts[' + i + '][kind]'" x-model="row.kind" class="mt-2 w-full sm:w-auto px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white">
+                                <option value="exam">Isi: soal ujian</option>
+                                <option value="profiling">Isi: form profil karyawan (30 pertanyaan, tanpa nilai)</option>
+                            </select>
                         </div>
                         <div class="col-start-2 sm:col-start-auto">
                             <label :for="'part-start-' + i" class="block text-xs text-gray-600 mb-1">Mulai</label>
@@ -103,6 +108,17 @@
         <p class="mt-1 text-xs text-gray-500">Kalau diisi, hanya orang yang memasukkan kode ini (atau membuka tautan undangan) yang bisa ikut. Kosongkan kalau siapa pun yang punya tautan boleh ikut. Peserta yang sudah terdaftar tidak terpengaruh.</p>
     </div>
 
+    <div class="rounded-lg border border-gray-200 p-4">
+        <input type="hidden" name="for_employees" value="0">
+        <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" name="for_employees" value="1" @checked(old('for_employees', $assessment?->for_employees)) class="mt-1 w-5 h-5 rounded border-gray-300 text-primary-600">
+            <span>
+                <span class="block text-sm font-semibold text-gray-800">Untuk karyawan</span>
+                <span class="block text-sm text-gray-600">Karyawan yang mendaftar lewat <b>{{ url('/karyawan') }}</b> otomatis ikut assessment ini, tanpa kode akses. Yang sudah mendaftar langsung ditambahkan saat disimpan.</span>
+            </span>
+        </label>
+    </div>
+
     <div class="flex flex-wrap gap-3">
         <button type="submit" class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg shadow-sm hover:bg-primary-700">{{ $assessment ? 'Simpan perubahan' : 'Simpan & isi soal' }}</button>
         <a href="{{ route('admin.assessments.index') }}" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200">Batal</a>
@@ -118,17 +134,17 @@ function assessmentParts(rows) {
         rows: rows.map(r => ({ ...r, key: key++ })),
         add() {
             const last = this.rows[this.rows.length - 1];
-            this.rows.push({ id: null, title: 'Bagian ' + (this.rows.length + 1), start: last?.end || '', end: '', key: key++ });
+            this.rows.push({ id: null, title: 'Bagian ' + (this.rows.length + 1), start: last?.end || '', end: '', kind: 'exam', key: key++ });
         },
         useTemplate() {
             // Jadwal Final Assessment V1.5; the gaps between parts are the breaks.
             const keep = this.rows.filter(r => r.id);
             this.rows = [
-                ['Employee Profiling Form', '14:30', '14:45'],
-                ['Single Choice', '14:45', '15:25'],
-                ['Multiple Choice', '15:45', '16:25'],
-                ['Essay', '16:30', '17:10'],
-            ].map(([title, start, end], i) => ({ id: keep[i]?.id ?? null, title, start, end, key: key++ }));
+                ['Employee Profiling Form', '14:30', '14:45', 'profiling'],
+                ['Single Choice', '14:45', '15:25', 'exam'],
+                ['Multiple Choice', '15:45', '16:25', 'exam'],
+                ['Structured Guided Essay', '16:30', '17:10', 'exam'],
+            ].map(([title, start, end, kind], i) => ({ id: keep[i]?.id ?? null, title, start, end, kind, key: key++ }));
         },
         minutes(row) { const a = toMin(row.start), b = toMin(row.end); return a !== null && b > a ? b - a : 0; },
         gap(i) { if (!i) return 0; const a = toMin(this.rows[i - 1].end), b = toMin(this.rows[i].start); return a !== null && b > a ? b - a : 0; },

@@ -72,6 +72,11 @@ class AppServiceProvider extends ServiceProvider
             return [Limit::perMinute(5)->by($request->ip()), Limit::perHour(30)->by($request->ip())];
         });
 
+        // Employees sign up together from the office network; the employee ID is what's guarded, per name.
+        RateLimiter::for('employee-claim', function (Request $request) {
+            return [Limit::perMinute(60)->by($request->ip()), Limit::perHour(10)->by('employee|'.$request->path())];
+        });
+
         // ip() is the real visitor: bootstrap/app.php trusts Cloudflare's forwarded address and nothing else.
         RateLimiter::for('raya', function (Request $request) {
             $ip = $request->ip();

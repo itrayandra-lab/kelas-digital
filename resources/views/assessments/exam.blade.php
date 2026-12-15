@@ -271,12 +271,14 @@
     function renderQuestion(s) {
         var q = s.question;
         $('q-no').textContent = 'Soal ' + (s.index + 1) + ' dari ' + s.total;
-        $('q-type').textContent = { single: 'Pilih satu jawaban', multiple: 'Pilih semua yang benar', essay: 'Esai' }[q.type] || 'Pilih satu jawaban';
+        $('q-type').textContent = q.picks ? 'Pilih tepat ' + q.picks + ' jawaban'
+            : ({ single: 'Pilih satu jawaban', multiple: 'Pilih semua yang benar', essay: 'Esai' }[q.type] || 'Pilih satu jawaban');
         limit = s.limit;
         $('bar').style.width = (s.index / s.total * 100) + '%';
         $('q-text').textContent = q.text;
 
         var box = $('q-opts'); box.innerHTML = '';
+        box.onchange = countPicks;
         q.options.forEach(function (o, i) {
             var label = document.createElement('label'); label.className = 'ex-opt' + (q.type === 'multiple' ? ' multi' : '');
             var input = document.createElement('input');
@@ -293,10 +295,20 @@
         drawStrikes(s);
 
         qEnd = Date.now() + s.left * 1000;
-        $('btn-next').disabled = false;
-        $('btn-next').innerHTML = s.index + 1 === s.total ? 'Simpan &amp; selesai <i class="fas fa-check" aria-hidden="true"></i>' : 'Simpan &amp; lanjut <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+        nextLabel = s.index + 1 === s.total ? 'Simpan &amp; selesai <i class="fas fa-check" aria-hidden="true"></i>' : 'Simpan &amp; lanjut <i class="fas fa-arrow-right" aria-hidden="true"></i>';
+        countPicks();
         show('question');
         window.scrollTo(0, 0);
+    }
+
+    // "Pick exactly N": no more than N can be ticked, and the answer goes only once N are ticked.
+    var nextLabel = '';
+    function countPicks(e) {
+        var need = state.question.picks, btn = $('btn-next');
+        var checked = document.querySelectorAll('#q-opts input:checked');
+        if (need && e && e.target.checked && checked.length > need) { e.target.checked = false; toast('Cukup ' + need + ' jawaban. Hapus satu dulu kalau mau ganti.'); checked = document.querySelectorAll('#q-opts input:checked'); }
+        btn.disabled = !!need && checked.length !== need;
+        btn.innerHTML = need && checked.length !== need ? 'Pilih ' + need + ' jawaban (' + checked.length + '/' + need + ')' : nextLabel;
     }
 
     function drawStrikes(s) {
@@ -351,7 +363,7 @@
         send(urls.start, {}).then(render).catch(function () { toast('Gagal memulai. Coba lagi.'); })
             .then(function () { $('btn-start').disabled = false; });
     });
-    $('screen-question').addEventListener('submit', function (e) { e.preventDefault(); submit(); });
+    $('screen-question').addEventListener('submit', function (e) { e.preventDefault(); if (!$('btn-next').disabled) submit(); });
 
     // Leaving the exam screen.
     document.addEventListener('visibilitychange', function () { if (document.hidden) strike('Pindah tab atau aplikasi'); });

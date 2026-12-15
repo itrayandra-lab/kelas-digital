@@ -35,6 +35,9 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\AssessmentExamController;
+use App\Http\Controllers\EmployeeRegistrationController;
+use App\Http\Controllers\Admin\EmployeeController as AdminEmployeeController;
+use App\Http\Controllers\ProfilingFormController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -61,6 +64,12 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::get('/register/maganghub', [InternshipRegistrationController::class, 'showRegister'])->name('internship.show');
 Route::post('/register/maganghub', [InternshipRegistrationController::class, 'register'])->middleware('throttle:register')->name('internship.register');
+// Employees sign up by finding their own name in the HR list.
+Route::middleware('guest')->controller(EmployeeRegistrationController::class)->group(function () {
+    Route::get('/karyawan', 'search')->middleware('throttle:120,1')->name('employee.search');
+    Route::get('/karyawan/{employee}', 'show')->middleware('throttle:120,1')->name('employee.show');
+    Route::post('/karyawan/{employee}', 'claim')->middleware('throttle:employee-claim')->name('employee.claim');
+});
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/courses', [CourseController::class, 'index'])->name('course.index');
@@ -87,6 +96,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/bagian/{section}/mulai', 'start')->name('assessment.start');
         Route::post('/bagian/{section}/jawab', 'answer')->middleware('throttle:120,1')->name('assessment.answer');
         Route::post('/bagian/{section}/pelanggaran', 'violation')->middleware('throttle:30,1')->name('assessment.violation');
+    });
+    Route::controller(ProfilingFormController::class)->prefix('/assessment/{slug}/profil/{section}')->group(function () {
+        Route::get('/', 'show')->name('assessment.profile');
+        Route::post('/', 'save')->middleware('throttle:60,1')->name('assessment.profile.save');
     });
 });
 Route::post('/course/{slug}/enroll', [CourseController::class, 'enroll'])->middleware('throttle:10,1')->name('course.enroll');
@@ -201,9 +214,17 @@ Route::prefix('admin')
             Route::get('assessments/{assessment}/pantau', 'live')->name('assessments.live');
             Route::get('assessments/{assessment}/pantau/data', 'liveData')->name('assessments.live.data');
             Route::get('assessments/{assessment}/hasil.csv', 'exportResults')->name('assessments.results.export');
+            Route::get('assessments/{assessment}/jawaban', 'answers')->name('assessments.answers');
+            Route::get('assessments/{assessment}/jawaban/{user}', 'person')->name('assessments.person');
             Route::post('assessments/{assessment}/kompetensi', 'storeDimension')->name('assessments.dimensions.store');
             Route::put('kompetensi/{dimension}', 'updateDimension')->name('assessments.dimensions.update');
             Route::delete('kompetensi/{dimension}', 'destroyDimension')->name('assessments.dimensions.destroy');
+        });
+
+        Route::middleware('can:manage assessments')->controller(AdminEmployeeController::class)->group(function () {
+            Route::get('karyawan', 'index')->name('employees.index');
+            Route::post('karyawan/unggah', 'import')->name('employees.import');
+            Route::delete('karyawan/{employee}/akun', 'release')->name('employees.release');
         });
 
         // Curriculum builder: sections, lessons and pre/post-test questions of one course

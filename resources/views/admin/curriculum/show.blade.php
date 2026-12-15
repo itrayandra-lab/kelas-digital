@@ -167,7 +167,7 @@
                     <div class="flex items-center gap-3 px-4 py-2 text-xs font-semibold {{ $postCount ? 'bg-purple-50 text-purple-700' : 'bg-gray-50 text-gray-500' }}">
                         <i class="fas fa-flag-checkered" aria-hidden="true"></i>
                         @if($assess)
-                            {{ $section->opens_at ? 'Dikerjakan pukul '.$section->opens_at->format('H.i').'–'.$section->closes_at->format('H.i').' WIB' : 'Bisa dikerjakan kapan saja' }} · {{ $postCount ? $postCount.' soal' : 'belum ada soal, isi lewat tab Soal' }}
+                            {{ $section->opens_at ? 'Dikerjakan pukul '.$section->opens_at->format('H.i').'–'.$section->closes_at->format('H.i').' WIB' : 'Bisa dikerjakan kapan saja' }} · {{ $section->is_profiling ? 'form profil karyawan, 30 pertanyaan tanpa nilai (tidak perlu soal)' : ($postCount ? $postCount.' soal' : 'belum ada soal, isi lewat tab Soal') }}
                         @else
                             Post-test dikerjakan di sini, setelah semua materi · {{ $postCount ? $postCount.' soal' : 'belum ada soal' }}
                         @endif

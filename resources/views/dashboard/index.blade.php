@@ -8,6 +8,8 @@
     $first = $todo->first() ?? $continue->first();
 @endphp
 
+@if(session('success'))<div class="lx-alert" role="status">{{ session('success') }}</div>@endif
+
 <section class="lx-welcome" data-tour="stats">
     <div class="lx-welcome-me">
         <div class="lx-ava" aria-hidden="true">@if($user->avatarUrl())<img src="{{ $user->avatarUrl() }}" alt="">@else{{ $user->initials() }}@endif</div>

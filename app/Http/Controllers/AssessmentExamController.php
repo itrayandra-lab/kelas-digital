@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\CourseQuestion;
 use App\Models\CourseSection;
+use App\Models\ProfilingResponse;
 use App\Models\QuizAttempt;
 use App\Support\CourseProgress;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +22,9 @@ class AssessmentExamController extends Controller
     public function room(string $slug)
     {
         [$course, $progress] = $this->context($slug);
-        $sections = $course->sections()->get()->filter(fn ($s) => $progress->sectionHasTest($s, 'post'))->values();
+        $sections = $course->sections()->get()->filter(fn ($s) => $s->is_profiling || $progress->sectionHasTest($s, 'post'))->values();
+        $forms = ProfilingResponse::where('user_id', auth()->id())->whereIn('section_id', $sections->where('is_profiling', true)->pluck('id'))
+            ->get(['section_id', 'submitted_at'])->keyBy('section_id');
 
         $attempts = QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)->where('kind', 'post')
             ->latest('id')->get()->unique('section_id')->keyBy('section_id');
@@ -35,11 +38,21 @@ class AssessmentExamController extends Controller
 
         $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['section_id', 'type', 'duration_seconds'])->groupBy('section_id');
 
-        $parts = $sections->map(fn (CourseSection $s) => [
+        $formCount = collect(ProfilingResponse::sections())->sum(fn ($step) => count($step['questions']));
+        $parts = $sections->map(fn (CourseSection $s) => $s->is_profiling ? [
             'section' => $s,
-            'attempt' => $attempts->get($s->id),
+            'started' => $forms->has($s->id),
+            'done' => (bool) $forms->get($s->id)?->submitted_at,
+            'count' => $formCount,
+            'minutes' => $s->opens_at && $s->closes_at ? (int) $s->opens_at->diffInMinutes($s->closes_at) : 15,
+            'url' => route('assessment.profile', [$slug, $s]),
+        ] : [
+            'section' => $s,
+            'started' => $attempts->has($s->id),
+            'done' => $attempts->has($s->id) && ! $attempts->get($s->id)->isInProgress(),
             'count' => $questions->get($s->id)?->count() ?? 0,
             'minutes' => QuizAttempt::minutesFor($questions->get($s->id) ?? collect()),
+            'url' => route('assessment.exam', [$slug, $s]),
         ]);
 
         return view('assessments.room', compact('course', 'parts'));
@@ -92,7 +105,14 @@ class AssessmentExamController extends Controller
             $attempt = $this->open($course, $section);
             // Only the question on screen can be answered; a resubmitted or stale answer is ignored.
             if ($attempt && (int) $request->input('index') === $attempt->current_index && $section->schedule() !== 'closed') {
-                $attempt->answerCurrent($attempt->questions(), $request->input('answer'));
+                $questions = $attempt->questions();
+                $answer = $request->input('answer');
+                $picks = ($current = $questions->get($attempt->current_index)) ? self::picks($current) : null;
+                // "Pick exactly three": any other count is not an answer, so ticking everything can't earn points.
+                if ($picks && count(array_unique((array) $answer)) !== $picks) {
+                    $answer = null;
+                }
+                $attempt->answerCurrent($questions, $answer);
                 $attempt->saveAndGrade($course);
             }
 
@@ -171,6 +191,7 @@ class AssessmentExamController extends Controller
                 'text' => $question->question,
                 // Only what the participant needs: never which option is right.
                 'options' => $question->type === 'essay' ? [] : $question->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),
+                'picks' => self::picks($question),
             ],
         ]);
     }
@@ -179,6 +200,13 @@ class AssessmentExamController extends Controller
     {
         return QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)
             ->where('section_id', $section->id)->where('kind', 'post')->where('status', 'in_progress')->first();
+    }
+
+    /** How many options a multiple-choice question asks for: three of six (AMM-02); free when there are too few options. */
+    private static function picks(CourseQuestion $question): ?int
+    {
+        return $question->type === 'multiple' && $question->options->count() > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS
+            ? QuizAttempt::ASSESSMENT_MULTIPLE_PICKS : null;
     }
 
     private function handedIn(Course $course, CourseSection $section): bool

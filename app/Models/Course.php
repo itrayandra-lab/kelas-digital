@@ -71,6 +71,7 @@ class Course extends Model
         'is_assessment',
         'is_published',
         'access_code',
+        'for_employees',
     ];
 
     /**
@@ -98,6 +99,7 @@ class Course extends Model
         'assessment_start_datetime' => 'datetime',
         'assessment_end_datetime' => 'datetime',
         'is_assessment' => 'boolean',
+        'for_employees' => 'boolean',
         'is_published' => 'boolean',
         'essay_weight' => 'integer',
         'is_featured' => 'boolean',

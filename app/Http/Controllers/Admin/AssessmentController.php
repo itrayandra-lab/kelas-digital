@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AssessmentDimension;
 use App\Models\Course;
 use App\Models\CourseQuestion;
+use App\Models\Employee;
+use App\Models\ProfilingResponse;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\AssessmentResults;
@@ -47,6 +49,7 @@ class AssessmentController extends Controller
             'created_by' => $request->user()->id,
         ]);
         $this->syncParts($assessment, $parts);
+        $this->enrollEmployees($assessment);
 
         return redirect()->route('admin.curriculum.show', $assessment)->with('success', 'Assessment dan jadwalnya dibuat. Sekarang isi soal di tiap bagian.');
     }
@@ -61,8 +64,9 @@ class AssessmentController extends Controller
         [$data, $parts] = $this->validated($request);
         $this->assessment($assessment)->update($data);
         $kept = $this->syncParts($assessment, $parts);
+        $this->enrollEmployees($assessment);
 
-        return redirect()->route('admin.assessments.index')->with('success', "{$assessment->title} disimpan.".($kept ? " Bagian {$kept} tidak dihapus karena sudah berisi soal." : ''));
+        return redirect()->route('admin.assessments.index')->with('success', "{$assessment->title} disimpan.".($kept ? " Bagian {$kept} tidak dihapus karena sudah berisi soal atau jawaban." : ''));
     }
 
     public function destroy(Course $assessment)
@@ -84,6 +88,70 @@ class AssessmentController extends Controller
         return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment)]);
     }
 
+    /** Everyone taking the assessment, with how far they got in each part; filter by company, division or name. */
+    public function answers(Request $request, Course $assessment)
+    {
+        $assessment = $this->assessment($assessment)->load('sections');
+        $filters = $request->only(['q', 'company', 'division']);
+        $people = User::whereIn('id', $assessment->enrollments()->select('user_id'))
+            ->with('employee:id,user_id,code,company,division')
+            ->when($filters['q'] ?? null, fn ($q, $term) => $q->where('name', 'like', "%{$term}%"))
+            ->when($filters['company'] ?? null, fn ($q, $v) => $q->whereHas('employee', fn ($e) => $e->where('company', $v)))
+            ->when($filters['division'] ?? null, fn ($q, $v) => $q->whereHas('employee', fn ($e) => $e->where('division', $v)))
+            ->orderBy('name')->paginate(50, ['id', 'name', 'username'])->withQueryString();
+
+        $ids = $people->pluck('id');
+        $forms = ProfilingResponse::whereIn('user_id', $ids)->whereIn('section_id', $assessment->sections->pluck('id'))
+            ->get(['user_id', 'section_id', 'step', 'submitted_at'])->groupBy('user_id');
+        $attempts = QuizAttempt::where('course_id', $assessment->id)->where('kind', 'post')->whereIn('user_id', $ids)
+            ->orderBy('id')->get(['id', 'user_id', 'section_id', 'status', 'answers', 'essay_marks'])->groupBy('user_id');
+        $questions = CourseQuestion::with('options')->where('course_id', $assessment->id)->where('kind', 'post')->get()->groupBy('section_id');
+
+        // Per person and part: 'form' (sent / filling), or the share of choice points earned in a handed-in part.
+        $cells = $people->mapWithKeys(fn (User $u) => [$u->id => $assessment->sections->mapWithKeys(function ($s) use ($u, $forms, $attempts, $questions) {
+            if ($s->is_profiling) {
+                $form = $forms->get($u->id)?->firstWhere('section_id', $s->id);
+
+                return [$s->id => $form ? ($form->submitted_at ? ['done', 'Terkirim'] : ['going', 'Mengisi '.($form->step + 1).'/8']) : null];
+            }
+            $attempt = $attempts->get($u->id)?->firstWhere('section_id', $s->id);
+            if (! $attempt) {
+                return [$s->id => null];
+            }
+            if ($attempt->isInProgress()) {
+                return [$s->id => ['going', 'Mengerjakan']];
+            }
+            $choice = $questions->get($s->id, collect())->where('type', '!=', 'essay');
+
+            return [$s->id => ['done', $choice->isEmpty() ? 'Terkumpul'
+                : round($choice->sum(fn ($q) => $q->scoreFor(($attempt->answers ?? [])[$q->id] ?? null)) / $choice->count() * 100).'%']];
+        })]);
+
+        return view('admin.assessments.answers', [
+            'assessment' => $assessment, 'people' => $people, 'cells' => $cells, 'filters' => $filters,
+            'companies' => Employee::whereNotNull('company')->distinct()->orderBy('company')->pluck('company'),
+            'divisions' => Employee::whereNotNull('division')->distinct()->orderBy('division')->pluck('division'),
+        ]);
+    }
+
+    /** One person's whole assessment on one page: the profiling form answers, then every part's answers. */
+    public function person(Course $assessment, User $user)
+    {
+        $assessment = $this->assessment($assessment)->load('sections');
+        abort_unless($assessment->enrollments()->where('user_id', $user->id)->exists(), 404);
+
+        $forms = ProfilingResponse::where('user_id', $user->id)->whereIn('section_id', $assessment->sections->pluck('id'))->get()->keyBy('section_id');
+        $attempts = QuizAttempt::where('course_id', $assessment->id)->where('kind', 'post')->where('user_id', $user->id)
+            ->orderBy('id')->get()->unique('section_id')->keyBy('section_id');
+        $questions = CourseQuestion::with('options')->where('course_id', $assessment->id)->where('kind', 'post')
+            ->orderBy('order')->orderBy('id')->get()->groupBy('section_id');
+
+        return view('admin.assessments.person', [
+            'assessment' => $assessment, 'user' => $user->load('employee'),
+            'forms' => $forms, 'attempts' => $attempts, 'questions' => $questions, 'formSteps' => ProfilingResponse::sections(),
+        ]);
+    }
+
     /** Live view during the exam: who is on which question, who left the screen, and the ranking so far. */
     public function live(Course $assessment)
     {
@@ -100,22 +168,32 @@ class AssessmentController extends Controller
             ->get(['id', 'user_id', 'section_id', 'status', 'current_index', 'violations', 'restarts', 'violation_log', 'updated_at'])
             ->groupBy('user_id');
         $userIds = $assessment->enrollments()->pluck('user_id')->merge($attempts->keys())->unique();
-        $users = User::whereIn('id', $userIds)->get(['id', 'name', 'username', 'company_code'])->keyBy('id');
+        $users = User::whereIn('id', $userIds)->with('employee:id,user_id,company')->get(['id', 'name', 'username', 'company_code'])->keyBy('id');
 
-        $people = $userIds->map(function ($id) use ($users, $attempts, $sections, $totals) {
+        // The profiling form has no questions in the bank: its progress is the step reached (30 questions in 8 steps).
+        $formParts = $sections->where('is_profiling', true);
+        $forms = ProfilingResponse::whereIn('section_id', $formParts->pluck('id'))->get(['user_id', 'section_id', 'step', 'submitted_at'])->groupBy('user_id');
+        $steps = ProfilingResponse::sections();
+        $formTotal = collect($steps)->sum(fn ($step) => count($step['questions']));
+        $partCount = $totals->count() + $formParts->count();
+
+        $people = $userIds->map(function ($id) use ($users, $attempts, $sections, $totals, $forms, $steps, $formTotal) {
             $mine = $attempts->get($id, collect());
             $now = $mine->firstWhere('status', 'in_progress');
+            $myForms = $forms->get($id, collect());
+            $filling = $now ? null : $myForms->first(fn ($f) => ! $f->submitted_at && $sections->firstWhere('id', $f->section_id)?->schedule() === 'open');
             $log = $mine->flatMap(fn ($a) => (array) $a->violation_log);
 
             return [
                 'id' => $id,
                 'name' => $users->get($id)?->name ?? '—',
-                'company' => $users->get($id)?->company_code,
-                'state' => $now ? 'working' : ($mine->isEmpty() ? 'idle' : 'between'),
-                'part' => $now ? $sections->firstWhere('id', $now->section_id)?->title : null,
-                'question' => $now ? min($now->current_index + 1, (int) $totals->get($now->section_id, 0)) : null,
-                'total' => $now ? (int) $totals->get($now->section_id, 0) : null,
-                'done' => $mine->where('status', '!=', 'in_progress')->pluck('section_id')->unique()->count(),
+                'company' => $users->get($id)?->employee?->company ?? $users->get($id)?->company_code,
+                'state' => $now || $filling ? 'working' : ($mine->isEmpty() && $myForms->isEmpty() ? 'idle' : 'between'),
+                'part' => $sections->firstWhere('id', ($now ?? $filling)?->section_id)?->title,
+                'question' => $now ? min($now->current_index + 1, (int) $totals->get($now->section_id, 0))
+                    : ($filling ? collect($steps)->take($filling->step)->sum(fn ($s) => count($s['questions'])) + 1 : null),
+                'total' => $now ? (int) $totals->get($now->section_id, 0) : ($filling ? $formTotal : null),
+                'done' => $mine->where('status', '!=', 'in_progress')->pluck('section_id')->unique()->count() + $myForms->whereNotNull('submitted_at')->count(),
                 // Warnings left in the running part, plus every leave counted across parts (restarts reset the first).
                 'warnings' => (int) $now?->violations,
                 'leaves' => $log->count(),
@@ -138,15 +216,17 @@ class AssessmentController extends Controller
             'next' => $next?->opens_at ? ['title' => $next->title, 'opensIn' => (int) now()->diffInSeconds($next->opens_at)] : null,
             'sections' => $sections->map(fn ($s) => [
                 'title' => $s->title, 'time' => $s->opens_at ? $s->opens_at->format('H.i').'–'.$s->closes_at->format('H.i') : null,
-                'state' => $s->schedule(), 'questions' => (int) $totals->get($s->id, 0),
-                'working' => $attempts->flatten()->where('section_id', $s->id)->where('status', 'in_progress')->count(),
-                'done' => $attempts->flatten()->where('section_id', $s->id)->where('status', '!=', 'in_progress')->count(),
+                'state' => $s->schedule(), 'questions' => $s->is_profiling ? $formTotal : (int) $totals->get($s->id, 0),
+                'working' => $s->is_profiling ? $forms->flatten()->where('section_id', $s->id)->whereNull('submitted_at')->count()
+                    : $attempts->flatten()->where('section_id', $s->id)->where('status', 'in_progress')->count(),
+                'done' => $s->is_profiling ? $forms->flatten()->where('section_id', $s->id)->whereNotNull('submitted_at')->count()
+                    : $attempts->flatten()->where('section_id', $s->id)->where('status', '!=', 'in_progress')->count(),
             ]),
             'counts' => [
                 'enrolled' => $people->count(),
                 'working' => $people->where('state', 'working')->count(),
-                // Only parts with questions can be taken, so only those count toward "all done".
-                'finished' => $people->filter(fn ($p) => $totals->count() && $p['done'] >= $totals->count())->count(),
+                // Only parts with questions (or the profiling form) can be taken, so only those count toward "all done".
+                'finished' => $people->filter(fn ($p) => $partCount && $p['done'] >= $partCount)->count(),
                 'leaves' => $people->sum('leaves'),
             ],
             'people' => $people,
@@ -227,6 +307,8 @@ class AssessmentController extends Controller
             'parts.*.title' => 'required|string|max:255',
             'parts.*.start' => 'nullable|required_with:date|date_format:H:i',
             'parts.*.end' => 'nullable|required_with:date|date_format:H:i',
+            'parts.*.kind' => 'nullable|in:exam,profiling',
+            'for_employees' => 'boolean',
         ], [
             'access_code.regex' => 'Kode akses hanya boleh huruf, angka, dan tanda minus, tanpa spasi.',
             'parts.required' => 'Tambahkan minimal satu bagian.',
@@ -239,6 +321,7 @@ class AssessmentController extends Controller
         $at = fn (?string $time) => $day && $time ? \Illuminate\Support\Carbon::parse($day.' '.$time) : null;
         $parts = collect($data['parts'])->values()->map(fn ($p) => [
             'id' => $p['id'] ?? null, 'title' => $p['title'], 'opens_at' => $at($p['start'] ?? null), 'closes_at' => $at($p['end'] ?? null),
+            'is_profiling' => ($p['kind'] ?? 'exam') === 'profiling',
         ]);
 
         $errors = [];
@@ -257,19 +340,20 @@ class AssessmentController extends Controller
             'title' => $data['title'],
             'description' => $data['description'],
             'access_code' => $data['access_code'] ?? null,
+            'for_employees' => (bool) ($data['for_employees'] ?? false),
             'assessment_start_datetime' => $parts->first()['opens_at'],
             'assessment_end_datetime' => $parts->last()['closes_at'],
         ], $parts->all()];
     }
 
-    /** Saves the parts in order. A part dropped from the form is deleted unless it already has questions; returns those kept. */
+    /** Saves the parts in order. A part dropped from the form is deleted unless it has questions or answers; returns those kept. */
     private function syncParts(Course $assessment, array $parts): string
     {
         return \Illuminate\Support\Facades\DB::transaction(function () use ($assessment, $parts) {
-            $existing = $assessment->sections()->withCount('questions')->get()->keyBy('id');
+            $existing = $assessment->sections()->withCount(['questions', 'profilingResponses'])->get()->keyBy('id');
             $seen = [];
             foreach ($parts as $i => $p) {
-                $fields = ['title' => $p['title'], 'order' => $i + 1, 'opens_at' => $p['opens_at'], 'closes_at' => $p['closes_at']];
+                $fields = ['title' => $p['title'], 'order' => $i + 1, 'opens_at' => $p['opens_at'], 'closes_at' => $p['closes_at'], 'is_profiling' => $p['is_profiling']];
                 if ($p['id'] && $section = $existing->get($p['id'])) {
                     $section->update($fields);
                     $seen[] = $section->id;
@@ -278,11 +362,20 @@ class AssessmentController extends Controller
                 }
             }
 
-            $dropped = $existing->except($seen);
-            $dropped->where('questions_count', 0)->each->delete();
+            // A part with questions or form answers stays, so nobody's answers are lost.
+            [$kept, $empty] = $existing->except($seen)->partition(fn ($s) => $s->questions_count || $s->profiling_responses_count);
+            $empty->each->delete();
 
-            return $dropped->where('questions_count', '>', 0)->pluck('title')->implode(', ');
+            return $kept->pluck('title')->implode(', ');
         });
+    }
+
+    /** Employees who already signed up on /karyawan join an assessment as soon as it is marked for employees. */
+    private function enrollEmployees(Course $assessment): void
+    {
+        if ($assessment->for_employees) {
+            Employee::enroll(Employee::whereNotNull('user_id')->pluck('user_id'), $assessment);
+        }
     }
 
     private function dimensionData(Request $request): array

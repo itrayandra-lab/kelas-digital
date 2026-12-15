@@ -5,12 +5,11 @@
     $open = $course->assessmentIsOpen();
     $rows = $parts->map(function ($p) use ($open) {
         $s = $p['section'];
-        $a = $p['attempt'];
         $p['state'] = match (true) {
-            $a && ! $a->isInProgress() => 'done',
+            $p['done'] => 'done',
             $s->schedule() === 'soon' => 'soon',
-            $s->schedule() === 'closed' || ! $open => $a ? 'done' : 'missed',
-            (bool) $a => 'going',
+            $s->schedule() === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
+            $p['started'] => 'going',
             default => 'ready',
         };
         return $p;
@@ -148,10 +147,11 @@
             <div>
                 <span class="ar-badge"><span class="ar-dot" aria-hidden="true"></span> Sedang berlangsung</span>
                 <h2>{{ $now['section']->title }}</h2>
-                <p>{{ $now['count'] }} soal @if($now['section']->closes_at)· ditutup pukul {{ $hm($now['section']->closes_at) }} WIB @endif</p>
+                <p>{{ $now['count'] }} {{ $now['section']->is_profiling ? 'pertanyaan, tanpa nilai benar/salah' : 'soal' }} @if($now['section']->closes_at)· ditutup pukul {{ $hm($now['section']->closes_at) }} WIB @endif</p>
                 <div class="ar-act">
-                    <a href="{{ route('assessment.exam', [$course->slug, $now['section']]) }}" class="lx-btn light">
-                        <i class="fas fa-play" aria-hidden="true"></i> {{ $now['state'] === 'going' ? 'Lanjutkan mengerjakan' : 'Mulai kerjakan' }}
+                    <a href="{{ $now['url'] }}" class="lx-btn light">
+                        <i class="fas {{ $now['section']->is_profiling ? 'fa-pen' : 'fa-play' }}" aria-hidden="true"></i>
+                        @if($now['section']->is_profiling){{ $now['state'] === 'going' ? 'Lanjutkan mengisi' : 'Mulai isi form' }}@else{{ $now['state'] === 'going' ? 'Lanjutkan mengerjakan' : 'Mulai kerjakan' }}@endif
                     </a>
                 </div>
             </div>
@@ -223,7 +223,7 @@
                     <div>
                         <h3>{{ $s->title }}</h3>
                         <div class="ar-facts">
-                            <span><i class="far fa-file-lines" aria-hidden="true"></i>{{ $p['count'] }} soal</span>
+                            <span><i class="far fa-file-lines" aria-hidden="true"></i>{{ $p['count'] }} {{ $s->is_profiling ? 'pertanyaan · tanpa nilai' : 'soal' }}</span>
                             <span><i class="far fa-clock" aria-hidden="true"></i>±{{ $p['minutes'] }} menit</span>
                         </div>
                     </div>
@@ -232,7 +232,7 @@
                         @case('missed')<span class="ar-tag missed">Terlewat</span>@break
                         @case('soon')<span class="ar-tag soon"><i class="fas fa-lock" aria-hidden="true"></i> Belum dibuka</span>@break
                         @default
-                            <a href="{{ route('assessment.exam', [$course->slug, $s]) }}" class="lx-btn">{{ $p['state'] === 'going' ? 'Lanjutkan' : 'Mulai' }}</a>
+                            <a href="{{ $p['url'] }}" class="lx-btn">{{ $p['state'] === 'going' ? 'Lanjutkan' : ($s->is_profiling ? 'Isi form' : 'Mulai') }}</a>
                     @endswitch
                 </div>
             </li>

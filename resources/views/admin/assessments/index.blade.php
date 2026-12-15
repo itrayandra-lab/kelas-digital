@@ -61,6 +61,7 @@
                     <a href="{{ route('admin.curriculum.show', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i> Bagian &amp; soal</a>
                     <a href="{{ route('admin.assessments.results', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-ranking-star mr-1" aria-hidden="true"></i> Hasil &amp; peringkat</a>
                     <a href="{{ route('admin.assessments.live', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-tower-broadcast mr-1" aria-hidden="true"></i> Pantau langsung</a>
+                    <a href="{{ route('admin.assessments.answers', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-file-lines mr-1" aria-hidden="true"></i> Jawaban peserta</a>
                     <a href="{{ route('admin.assessments.edit', $assessment) }}" class="text-gray-600 hover:text-gray-900"><i class="fas fa-pen mr-1" aria-hidden="true"></i> Edit</a>
                     <form action="{{ route('admin.assessments.destroy', $assessment) }}" method="POST" onsubmit="return confirm('Hapus {{ e($assessment->title) }}?');">
                         @csrf @method('DELETE')

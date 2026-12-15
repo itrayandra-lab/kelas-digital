@@ -144,6 +144,12 @@ class User extends Authenticatable
         return $this->hasMany(Enrollment::class);
     }
 
+    /** The HR employee row this account was claimed from, if any. */
+    public function employee()
+    {
+        return $this->hasOne(Employee::class);
+    }
+
     public function eventRegistrations()
     {
         return $this->hasMany(EventRegistration::class);
