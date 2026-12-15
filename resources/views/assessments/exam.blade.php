@@ -11,64 +11,111 @@
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('vendor/fontawesome/css/all.min.css') }}">
     <style>
-    :root { --blue:#1474bc; --blue-d:#0d5a96; --blue-xl:#e8f4fd; --ink:#0a1628; --ink-2:#2d3a4e; --muted:#6b7a92; --border:#e4eaf2; --surf:#f4f7fb; --green:#10b981; --amber:#b45309; --red:#dc2626; }
+    :root { --blue:#1474bc; --blue-d:#0d5a96; --blue-xl:#e8f4fd; --navy:#0a1628; --ink:#0a1628; --ink-2:#2d3a4e; --muted:#5b6b82; --border:#e1e8f0; --surf:#f3f6fa; --green:#10b981; --amber:#b45309; --red:#dc2626; }
     * { box-sizing:border-box; }
     html, body { margin:0; min-height:100%; background:var(--surf); }
     body { font-family:'DM Sans',sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
     textarea { -webkit-user-select:text; user-select:text; }
     [hidden] { display:none !important; }
-    h1, h2 { font-family:'Sora',sans-serif; }
+    h1, h2, h3 { font-family:'Sora',sans-serif; letter-spacing:-.01em; }
+    .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
-    .ex-top { position:sticky; top:0; z-index:5; display:flex; align-items:center; gap:1rem; padding:.75rem 1.25rem; background:#fff; border-bottom:1px solid var(--border); }
-    .ex-top h1 { margin:0; font-size:.98rem; line-height:1.3; }
-    .ex-top small { display:block; color:var(--muted); font-size:.78rem; }
-    .ex-close { margin-left:auto; text-align:right; font-size:.78rem; color:var(--muted); }
-    .ex-close b { display:block; font-size:1rem; color:var(--ink); font-variant-numeric:tabular-nums; }
-    .ex-strikes { padding:.3rem .7rem; border-radius:999px; background:#fffbeb; color:var(--amber); font-size:.8rem; font-weight:700; white-space:nowrap; }
-    .ex-progress { height:4px; background:var(--border); }
-    .ex-progress span { display:block; height:100%; background:var(--blue); transition:width .3s; }
+    /* Top bar */
+    .ex-top { position:sticky; top:0; z-index:5; background:var(--navy); color:#fff; }
+    .ex-top-in { display:flex; align-items:center; gap:1rem; max-width:1080px; margin:0 auto; padding:.8rem 1.25rem; }
+    .ex-mark { width:38px; height:38px; flex-shrink:0; border-radius:11px; display:flex; align-items:center; justify-content:center; background:var(--blue); font-size:.95rem; }
+    .ex-id { min-width:0; }
+    .ex-id h1 { margin:0; font-size:.98rem; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ex-id small { display:block; color:#9fb3cb; font-size:.78rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .ex-chips { display:flex; align-items:center; gap:.5rem; margin-left:auto; }
+    .ex-chip { display:inline-flex; align-items:center; gap:.45rem; padding:.42rem .8rem; border-radius:999px; font-size:.8rem; font-weight:700; white-space:nowrap; font-variant-numeric:tabular-nums; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); }
+    .ex-chip i { color:#9fb3cb; }
+    .ex-chip.warn { background:#fef3c7; border-color:#fde68a; color:#92400e; }
+    .ex-chip.warn i { color:#b45309; }
+    .ex-bar { height:4px; background:rgba(255,255,255,.1); }
+    .ex-bar span { display:block; height:100%; background:linear-gradient(90deg,#38bdf8,var(--blue)); transition:width .35s ease; }
 
-    .ex-main { max-width:760px; margin:0 auto; padding:1.5rem 1.25rem 3rem; }
-    .ex-card { background:#fff; border:1px solid var(--border); border-radius:18px; padding:1.5rem; }
-    .ex-center { text-align:center; padding:2.5rem 1.5rem; }
-    .ex-center h2 { margin:.75rem 0 .5rem; font-size:1.3rem; }
-    .ex-center p { color:var(--ink-2); line-height:1.6; margin:0 auto 1.25rem; max-width:520px; }
-    .ex-icon { width:64px; height:64px; margin:0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.6rem; background:var(--blue-xl); color:var(--blue); }
-    .ex-icon.ok { background:#ecfdf5; color:var(--green); }
-    .ex-icon.warn { background:#fffbeb; color:var(--amber); }
-    .ex-rules { text-align:left; margin:0 auto 1.5rem; max-width:520px; padding-left:1.1rem; color:var(--ink-2); font-size:.92rem; line-height:1.7; }
+    .ex-main { max-width:780px; margin:0 auto; padding:2rem 1.25rem 3rem; }
+    .ex-card { background:#fff; border:1px solid var(--border); border-radius:22px; box-shadow:0 1px 2px rgba(10,22,40,.04), 0 12px 32px rgba(10,22,40,.05); }
 
-    .ex-qhead { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1rem; }
-    .ex-qno { font-weight:700; color:var(--muted); font-size:.88rem; }
-    .ex-timer { display:flex; align-items:center; gap:.5rem; padding:.4rem .8rem; border-radius:999px; background:var(--blue-xl); color:var(--blue-d); font-weight:700; font-variant-numeric:tabular-nums; }
-    .ex-timer.low { background:#fef2f2; color:var(--red); }
-    .ex-text { font-size:1.08rem; font-weight:600; line-height:1.65; white-space:pre-line; margin:0 0 1.25rem; }
-    .ex-hint { font-size:.82rem; font-weight:700; color:var(--blue); margin:-.75rem 0 1rem; }
-    .ex-opts { display:grid; gap:.6rem; }
-    .ex-opt { display:flex; align-items:flex-start; gap:.75rem; padding:.85rem 1rem; min-height:52px; border:1.5px solid var(--border); border-radius:14px; cursor:pointer; line-height:1.5; transition:border-color .15s, background .15s; }
-    .ex-opt:hover { border-color:#b9cde3; }
-    .ex-opt input { margin-top:.2rem; width:18px; height:18px; accent-color:var(--blue); flex-shrink:0; }
-    .ex-opt:has(input:checked) { border-color:var(--blue); background:var(--blue-xl); }
+    /* Ready / end */
+    .ex-intro { padding:2.25rem; }
+    .ex-eyebrow { margin:0 0 .4rem; font-size:.75rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--blue); }
+    .ex-intro h2 { margin:0 0 1.5rem; font-size:1.55rem; line-height:1.25; }
+    .ex-stats { display:grid; grid-template-columns:repeat(3,1fr); gap:.75rem; margin-bottom:1.75rem; }
+    .ex-stat { padding:1rem; border-radius:16px; background:var(--surf); border:1px solid var(--border); }
+    .ex-stat b { display:block; font-family:'Sora',sans-serif; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+    .ex-stat span { color:var(--muted); font-size:.8rem; font-weight:600; }
+    .ex-rules { list-style:none; margin:0 0 2rem; padding:0; display:grid; gap:.85rem; }
+    .ex-rules li { display:flex; gap:.85rem; align-items:center; color:var(--ink-2); font-size:.92rem; line-height:1.55; }
+    .ex-rules li i { flex-shrink:0; width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--blue-xl); color:var(--blue); font-size:.85rem; }
+    .ex-rules li.warn i { background:#fff7e6; color:var(--amber); }
+    .ex-center { padding:3rem 2rem; text-align:center; }
+    .ex-center h2 { margin:1.1rem 0 .5rem; font-size:1.4rem; }
+    .ex-center p { max-width:460px; margin:0 auto 1.75rem; color:var(--ink-2); line-height:1.6; }
+    .ex-icon { width:76px; height:76px; margin:0 auto; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.8rem; background:var(--blue-xl); color:var(--blue); }
+    .ex-icon.ok { background:#d1fae5; color:#059669; box-shadow:0 0 0 10px #ecfdf5; }
+    .ex-icon.warn { background:#fef3c7; color:var(--amber); box-shadow:0 0 0 10px #fffbeb; }
+
+    /* Question */
+    .ex-q { padding:1.75rem 2rem 2rem; }
+    .ex-qhead { display:flex; align-items:center; justify-content:space-between; gap:1rem; margin-bottom:1.25rem; }
+    .ex-qno { margin:0; font-size:.78rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+    .ex-qtype { display:inline-block; margin-top:.35rem; padding:.25rem .65rem; border-radius:8px; background:var(--surf); color:var(--ink-2); font-size:.78rem; font-weight:700; }
+    .ex-ring { position:relative; width:64px; height:64px; flex-shrink:0; }
+    .ex-ring svg { width:64px; height:64px; transform:rotate(-90deg); }
+    .ex-ring circle { fill:none; stroke-width:5; }
+    .ex-ring .bg { stroke:#e8eef5; }
+    .ex-ring .fg { stroke:var(--blue); stroke-linecap:round; transition:stroke-dashoffset .25s linear, stroke .3s; }
+    .ex-ring b { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Sora',sans-serif; font-size:.92rem; font-variant-numeric:tabular-nums; }
+    .ex-ring.low .fg { stroke:var(--red); }
+    .ex-ring.low b { color:var(--red); }
+    .ex-text { margin:0 0 1.5rem; font-size:1.18rem; font-weight:600; line-height:1.6; white-space:pre-line; color:var(--ink); }
+    .ex-opts { display:grid; gap:.7rem; }
+    .ex-opt { position:relative; display:flex; align-items:center; gap:.9rem; min-height:58px; padding:.75rem 1rem; border:1.5px solid var(--border); border-radius:16px; background:#fff; cursor:pointer; line-height:1.5; font-size:1rem; transition:border-color .15s, background .15s, box-shadow .15s; }
+    .ex-opt:hover { border-color:#b5c9df; background:#fbfdff; }
+    .ex-opt input { position:absolute; opacity:0; pointer-events:none; }
+    .ex-key { flex-shrink:0; width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:var(--surf); border:1px solid var(--border); font-family:'Sora',sans-serif; font-weight:700; font-size:.88rem; color:var(--ink-2); transition:background .15s, color .15s, border-color .15s; }
+    .ex-opt.multi .ex-key { border-radius:8px; }
+    .ex-opt:has(input:checked) { border-color:var(--blue); background:var(--blue-xl); box-shadow:0 0 0 3px rgba(20,116,188,.12); }
+    .ex-opt:has(input:checked) .ex-key { background:var(--blue); border-color:var(--blue); color:#fff; }
     .ex-opt:has(input:focus-visible) { outline:2px solid var(--blue); outline-offset:2px; }
-    .ex-essay { width:100%; min-height:220px; padding:.9rem 1rem; border:1.5px solid var(--border); border-radius:14px; font:inherit; font-size:1rem; line-height:1.6; resize:vertical; }
-    .ex-essay:focus { outline:none; border-color:var(--blue); }
-    .ex-meta { font-size:.8rem; color:var(--muted); margin-top:.4rem; }
-    .ex-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:1.5rem; }
+    .ex-essay { width:100%; min-height:240px; padding:1rem 1.1rem; border:1.5px solid var(--border); border-radius:16px; font:inherit; font-size:1rem; line-height:1.65; resize:vertical; background:#fff; }
+    .ex-essay:focus { outline:none; border-color:var(--blue); box-shadow:0 0 0 3px rgba(20,116,188,.12); }
+    .ex-essay-meta { display:flex; justify-content:space-between; gap:1rem; margin-top:.5rem; color:var(--muted); font-size:.8rem; }
+    .ex-foot { display:flex; justify-content:space-between; align-items:center; gap:1rem; margin-top:1.75rem; padding-top:1.25rem; border-top:1px solid var(--border); }
+    .ex-foot small { color:var(--muted); font-size:.82rem; }
 
-    .ex-btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; min-height:48px; padding:.7rem 1.4rem; border:0; border-radius:12px; background:var(--blue); color:#fff; font:inherit; font-weight:700; font-size:.95rem; cursor:pointer; text-decoration:none; touch-action:manipulation; }
+    .ex-btn { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:52px; padding:.8rem 1.6rem; border:0; border-radius:14px; background:var(--blue); color:#fff; font:inherit; font-weight:700; font-size:1rem; cursor:pointer; text-decoration:none; touch-action:manipulation; transition:background .15s, transform .1s; }
     .ex-btn:hover { background:var(--blue-d); }
+    .ex-btn:active { transform:scale(.98); }
     .ex-btn:disabled { opacity:.6; cursor:wait; }
-    .ex-btn.ghost { background:#fff; color:var(--ink); border:1px solid var(--border); }
-    .ex-btn:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+    .ex-btn.block { width:100%; }
+    .ex-btn:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
 
-    .ex-modal { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:1.25rem; background:rgba(10,22,40,.55); overscroll-behavior:contain; }
+    /* Warning */
+    .ex-modal { position:fixed; inset:0; z-index:20; display:flex; align-items:center; justify-content:center; padding:1.25rem; background:rgba(10,22,40,.62); backdrop-filter:blur(3px); overscroll-behavior:contain; }
     .ex-modal .ex-card { max-width:440px; width:100%; }
-    .ex-toast { position:fixed; left:50%; bottom:1.25rem; transform:translateX(-50%); z-index:30; padding:.7rem 1rem; border-radius:12px; background:var(--ink); color:#fff; font-size:.88rem; }
+    .ex-meter { display:flex; gap:.4rem; justify-content:center; margin:-.75rem 0 1.5rem; }
+    .ex-meter i { width:42px; height:6px; border-radius:99px; background:#e8eef5; }
+    .ex-meter i.on { background:var(--amber); }
+    .ex-toast { position:fixed; left:50%; bottom:1.5rem; transform:translateX(-50%); z-index:30; padding:.75rem 1.1rem; border-radius:12px; background:var(--navy); color:#fff; font-size:.88rem; box-shadow:0 10px 30px rgba(10,22,40,.25); }
 
-    @media (max-width:600px) {
-        .ex-top { padding:.6rem 1rem; gap:.6rem; }
-        .ex-main { padding:1rem .75rem 2rem; }
-        .ex-card { padding:1.1rem; }
+    @media (max-width:640px) {
+        .ex-top-in { padding:.65rem .9rem; gap:.65rem; }
+        .ex-mark { display:none; }
+        .ex-chip { padding:.38rem .6rem; font-size:.76rem; }
+        .ex-chip .lbl { display:none; }
+        .ex-main { padding:1rem .75rem 6.5rem; }
+        .ex-intro, .ex-q { padding:1.35rem 1.15rem; }
+        .ex-intro h2 { font-size:1.3rem; }
+        .ex-stat { padding:.75rem; }
+        .ex-stat b { font-size:1.1rem; }
+        .ex-text { font-size:1.06rem; }
+        .ex-ring, .ex-ring svg { width:54px; height:54px; }
+        .ex-foot { position:fixed; left:0; right:0; bottom:0; z-index:4; margin:0; padding:.75rem .9rem calc(.75rem + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--border); box-shadow:0 -6px 20px rgba(10,22,40,.06); }
+        .ex-foot small { display:none; }
+        .ex-foot .ex-btn { width:100%; }
     }
     @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
     @media print { body { display:none !important; } }
@@ -76,44 +123,63 @@
 </head>
 <body>
 <header class="ex-top">
-    <div>
-        <h1>{{ $section->title }}</h1>
-        <small>{{ $user->name }} · {{ $course->title }}</small>
+    <div class="ex-top-in">
+        <span class="ex-mark" aria-hidden="true"><i class="fas fa-clipboard-check"></i></span>
+        <div class="ex-id">
+            <h1>{{ $section->title }}</h1>
+            <small>{{ $user->name }} · {{ $course->title }}</small>
+        </div>
+        <div class="ex-chips">
+            <span class="ex-chip warn" id="strikes" hidden></span>
+            <span class="ex-chip" id="close-box" hidden title="Bagian ditutup dalam"><i class="far fa-clock" aria-hidden="true"></i><span class="lbl">Ditutup dalam</span> <b id="close-left">--:--</b></span>
+        </div>
     </div>
-    <div class="ex-strikes" id="strikes" hidden></div>
-    <div class="ex-close" id="close-box" hidden>Bagian ditutup dalam<b id="close-left">--:--</b></div>
+    <div class="ex-bar" aria-hidden="true"><span id="bar" style="width:0"></span></div>
 </header>
-<div class="ex-progress" aria-hidden="true"><span id="bar" style="width:0"></span></div>
 
 <main class="ex-main">
     <div class="ex-card ex-center" id="screen-loading"><p>Memuat…</p></div>
 
-    <div class="ex-card ex-center" id="screen-ready" hidden>
-        <div class="ex-icon"><i class="fas fa-expand" aria-hidden="true"></i></div>
-        <h2 id="ready-title">Siap mengerjakan?</h2>
+    <div class="ex-card ex-intro" id="screen-ready" hidden>
+        <p class="ex-eyebrow" id="ready-title">Siap mengerjakan?</p>
+        <h2>{{ $section->title }}</h2>
+        <div class="ex-stats">
+            <div class="ex-stat"><b>{{ $count }}</b><span>soal</span></div>
+            <div class="ex-stat"><b>±{{ $minutes }}</b><span>menit</span></div>
+            <div class="ex-stat"><b>{{ $section->closes_at?->format('H.i') ?? '–' }}</b><span>jam tutup</span></div>
+        </div>
         <ul class="ex-rules">
-            <li>Layar akan menjadi penuh. Tetap di layar ini sampai bagian selesai.</li>
-            <li>Setiap soal punya waktu sendiri dan tidak bisa diulang.</li>
-            <li>Pindah tab atau aplikasi, keluar dari layar penuh, dan Print Screen dihitung pelanggaran. Setelah {{ \App\Models\QuizAttempt::MAX_WARNINGS }} peringatan, bagian ini diulang dari awal.</li>
+            <li><i class="fas fa-expand" aria-hidden="true"></i><span>Layar akan menjadi penuh. Tetap di layar ini sampai bagian selesai.</span></li>
+            <li><i class="far fa-clock" aria-hidden="true"></i><span>Setiap soal punya waktu sendiri. Soal yang sudah lewat tidak bisa dibuka lagi.</span></li>
+            <li class="warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Pindah tab atau aplikasi, keluar dari layar penuh, dan Print Screen dicatat. Setelah {{ \App\Models\QuizAttempt::MAX_WARNINGS }} peringatan, bagian ini diulang dari soal pertama.</span></li>
         </ul>
-        <button type="button" class="ex-btn" id="btn-start"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-start-label">Mulai dalam layar penuh</span></button>
+        <button type="button" class="ex-btn block" id="btn-start"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-start-label">Mulai dalam layar penuh</span></button>
     </div>
 
-    <form class="ex-card" id="screen-question" hidden autocomplete="off">
+    <form class="ex-card ex-q" id="screen-question" hidden autocomplete="off">
         <div class="ex-qhead">
-            <span class="ex-qno" id="q-no"></span>
-            <span class="ex-timer" id="q-timer" role="timer" aria-live="off"><i class="far fa-clock" aria-hidden="true"></i> <span id="q-left">--:--</span></span>
+            <div>
+                <p class="ex-qno" id="q-no"></p>
+                <span class="ex-qtype" id="q-type"></span>
+            </div>
+            <div class="ex-ring" id="q-timer" role="timer" aria-label="Sisa waktu soal">
+                <svg viewBox="0 0 64 64" aria-hidden="true"><circle class="bg" cx="32" cy="32" r="28"/><circle class="fg" id="q-ring" cx="32" cy="32" r="28" stroke-dasharray="175.9" stroke-dashoffset="0"/></svg>
+                <b id="q-left">--</b>
+            </div>
         </div>
         <p class="ex-text" id="q-text"></p>
-        <p class="ex-hint" id="q-hint" hidden>Pilih semua jawaban yang benar</p>
-        <div class="ex-opts" id="q-opts"></div>
+        <fieldset style="border:0;margin:0;padding:0;min-width:0;">
+            <legend class="sr">Pilihan jawaban</legend>
+            <div class="ex-opts" id="q-opts"></div>
+        </fieldset>
         <div id="q-essay-box" hidden>
-            <label for="q-essay" class="ex-meta">Tulis jawabanmu sendiri (tidak bisa ditempel)</label>
-            <textarea class="ex-essay" id="q-essay" maxlength="5000" spellcheck="false"></textarea>
+            <label for="q-essay" class="sr">Jawaban esai</label>
+            <textarea class="ex-essay" id="q-essay" maxlength="5000" spellcheck="false" placeholder="Tulis jawabanmu di sini…"></textarea>
+            <div class="ex-essay-meta"><span>Diketik sendiri, tidak bisa ditempel.</span><span id="q-count">0/5000</span></div>
         </div>
         <div class="ex-foot">
-            <span class="ex-meta">Jawaban terkirim otomatis saat waktu habis.</span>
-            <button type="submit" class="ex-btn" id="btn-next">Simpan &amp; lanjut <i class="fas fa-arrow-right" aria-hidden="true"></i></button>
+            <small><i class="fas fa-circle-info" aria-hidden="true"></i> Jawaban terkirim otomatis saat waktu soal habis.</small>
+            <button type="submit" class="ex-btn" id="btn-next">Simpan &amp; lanjut</button>
         </div>
     </form>
 
@@ -121,16 +187,17 @@
         <div class="ex-icon" id="end-icon"><i class="fas fa-check" aria-hidden="true"></i></div>
         <h2 id="end-title"></h2>
         <p id="end-text"></p>
-        <a href="{{ route('assessment.room', $course->slug) }}" class="ex-btn" data-leave>Kembali ke jadwal</a>
+        <a href="{{ route('assessment.room', $course->slug) }}" class="ex-btn" data-leave><i class="far fa-calendar" aria-hidden="true"></i> Kembali ke jadwal</a>
     </div>
 </main>
 
-<div class="ex-modal" id="modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="modal-title">
+<div class="ex-modal" id="modal" hidden role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-text">
     <div class="ex-card ex-center">
         <div class="ex-icon warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i></div>
         <h2 id="modal-title"></h2>
         <p id="modal-text"></p>
-        <button type="button" class="ex-btn" id="modal-btn">Kembali mengerjakan</button>
+        <div class="ex-meter" id="modal-meter" aria-hidden="true"></div>
+        <button type="button" class="ex-btn block" id="modal-btn">Kembali mengerjakan</button>
     </div>
 </div>
 <div class="ex-toast" id="toast" role="status" hidden></div>
@@ -146,7 +213,7 @@
     var token = document.querySelector('meta[name=csrf-token]').content;
     var $ = function (id) { return document.getElementById(id); };
     var screens = ['loading', 'ready', 'question', 'end'];
-    var state = null, armed = false, busy = false, lastStrike = 0, qEnd = 0, closeEnd = 0;
+    var state = null, limit = 60, armed = false, busy = false, lastStrike = 0, qEnd = 0, closeEnd = 0;
     var canFull = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
 
     function show(name) { screens.forEach(function (s) { $('screen-' + s).hidden = s !== name; }); }
@@ -204,21 +271,24 @@
     function renderQuestion(s) {
         var q = s.question;
         $('q-no').textContent = 'Soal ' + (s.index + 1) + ' dari ' + s.total;
+        $('q-type').textContent = { single: 'Pilih satu jawaban', multiple: 'Pilih semua yang benar', essay: 'Esai' }[q.type] || 'Pilih satu jawaban';
+        limit = s.limit;
         $('bar').style.width = (s.index / s.total * 100) + '%';
         $('q-text').textContent = q.text;
-        $('q-hint').hidden = q.type !== 'multiple';
 
         var box = $('q-opts'); box.innerHTML = '';
-        q.options.forEach(function (o) {
-            var label = document.createElement('label'); label.className = 'ex-opt';
+        q.options.forEach(function (o, i) {
+            var label = document.createElement('label'); label.className = 'ex-opt' + (q.type === 'multiple' ? ' multi' : '');
             var input = document.createElement('input');
             input.type = q.type === 'multiple' ? 'checkbox' : 'radio';
             input.name = 'answer'; input.value = o.id;
+            var key = document.createElement('span'); key.className = 'ex-key'; key.setAttribute('aria-hidden', 'true');
+            key.textContent = String.fromCharCode(65 + i);
             var span = document.createElement('span'); span.textContent = o.text;
-            label.append(input, span); box.append(label);
+            label.append(input, key, span); box.append(label);
         });
         $('q-essay-box').hidden = q.type !== 'essay';
-        $('q-essay').value = '';
+        $('q-essay').value = ''; $('q-count').textContent = '0/5000';
 
         drawStrikes(s);
 
@@ -231,7 +301,7 @@
 
     function drawStrikes(s) {
         $('strikes').hidden = !s.violations;
-        $('strikes').innerHTML = '<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> Peringatan ' + s.violations + '/' + s.maxWarnings;
+        $('strikes').innerHTML = '<i class="fas fa-triangle-exclamation" aria-hidden="true"></i> <span class="lbl">Peringatan</span> ' + s.violations + '/' + s.maxWarnings;
     }
 
     function answerValue() {
@@ -269,6 +339,8 @@
     }
     function warn(title, text) {
         $('modal-title').textContent = title; $('modal-text').textContent = text;
+        var meter = $('modal-meter'); meter.innerHTML = '';
+        for (var i = 0; i < state.maxWarnings; i++) { var bar = document.createElement('i'); if (i < state.violations) bar.className = 'on'; meter.append(bar); }
         $('modal').hidden = false; $('modal-btn').focus();
     }
 
@@ -307,6 +379,7 @@
     ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function (type) {
         document.addEventListener(type, function (e) { if (e.target.id !== 'q-essay' || type === 'copy' || type === 'cut' || type === 'contextmenu') e.preventDefault(); });
     });
+    $('q-essay').addEventListener('input', function () { $('q-count').textContent = this.value.length + '/5000'; });
     ['paste', 'drop'].forEach(function (type) {
         $('q-essay').addEventListener(type, function (e) { e.preventDefault(); toast('Jawaban harus diketik sendiri.'); });
     });
@@ -316,6 +389,7 @@
         if (!state || state.status !== 'question') return;
         var left = Math.round((qEnd - Date.now()) / 1000);
         $('q-left').textContent = clock(left);
+        $('q-ring').style.strokeDashoffset = String(175.9 * (1 - Math.max(0, left) / Math.max(1, limit)));
         $('q-timer').classList.toggle('low', left <= 10);
         if (left <= 0) submit();
     }, 250);

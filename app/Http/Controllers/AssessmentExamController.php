@@ -52,7 +52,12 @@ class AssessmentExamController extends Controller
             return redirect()->route('course.test', [$slug, $section, 'post']);
         }
 
-        return view('assessments.exam', ['course' => $course, 'section' => $section, 'user' => auth()->user()]);
+        $questions = $section->testQuestions('post')->get(['id', 'type', 'duration_seconds']);
+
+        return view('assessments.exam', [
+            'course' => $course, 'section' => $section, 'user' => auth()->user(),
+            'count' => $questions->count(), 'minutes' => QuizAttempt::minutesFor($questions),
+        ]);
     }
 
     public function state(string $slug, CourseSection $section): JsonResponse
