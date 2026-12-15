@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Institution;
 use App\Models\User;
 use App\Notifications\WelcomeNotification;
 use Illuminate\Http\JsonResponse;
@@ -76,7 +77,7 @@ class AuthController extends Controller
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
             'origin_type' => $validated['origin_type'],
-            'institution' => $validated['origin_type'] === 'umum' ? null : $validated['institution'],
+            'institution_id' => Institution::idFor($validated['origin_type'], $validated['institution'] ?? null),
         ]);
 
         // Assign student role

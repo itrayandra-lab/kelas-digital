@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -65,7 +66,7 @@ class ProfileController extends Controller
             'email' => $request->email,
         ] + ($request->filled('origin_type') ? [
             'origin_type' => $request->origin_type,
-            'institution' => $request->origin_type === 'umum' ? null : $request->institution,
+            'institution_id' => Institution::idFor($request->origin_type, $request->institution),
         ] : []));
 
         return redirect()->route('profile.index')
@@ -82,7 +83,7 @@ class ProfileController extends Controller
 
         $request->user()->update([
             'origin_type' => $data['origin_type'],
-            'institution' => $data['origin_type'] === 'umum' ? null : $data['institution'],
+            'institution_id' => Institution::idFor($data['origin_type'], $data['institution'] ?? null),
         ]);
 
         return back();

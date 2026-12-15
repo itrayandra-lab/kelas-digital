@@ -26,7 +26,7 @@ class User extends Authenticatable
         'password',
         'last_login',
         'origin_type',
-        'institution',
+        'institution_id',
         'phone',
         'company_code',
         'internship_position',
@@ -89,19 +89,12 @@ class User extends Authenticatable
     /** "Universitas Padjadjaran", "RayCorp", "Umum", or null when the learner never said. */
     public function origin(): ?string
     {
-        return $this->origin_type === 'umum' ? 'Umum' : $this->institution;
+        return $this->origin_type === 'umum' ? 'Umum' : $this->institution?->name;
     }
 
-    /** Suggestions for the sign-up form; only names several people share, so a one-off entry is never shown to others. */
-    public static function knownInstitutions(): array
+    public function institution()
     {
-        return self::whereNotNull('institution')->groupBy('institution')->havingRaw('count(*) >= 3')
-            ->orderBy('institution')->limit(300)->pluck('institution')->all();
-    }
-
-    protected function setInstitutionAttribute(?string $value): void
-    {
-        $this->attributes['institution'] = $value === null ? null : (\Illuminate\Support\Str::squish($value) ?: null);
+        return $this->belongsTo(Institution::class);
     }
 
     /**

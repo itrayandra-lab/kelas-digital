@@ -68,7 +68,6 @@ class InternshipRegistrationController extends Controller
             'password' => Hash::make($validated['password']),
             'phone' => $validated['phone'],
             'origin_type' => 'mahasiswa',
-            'institution' => null,
             'company_code' => $companyCode,
             'internship_position' => $validated['internship_position'],
         ]);

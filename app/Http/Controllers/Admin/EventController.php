@@ -161,7 +161,7 @@ class EventController extends Controller
         $session = $event->sessions->firstWhere('id', (int) $request->query('sesi'));
         $search = trim((string) $request->query('q'));
 
-        $registrations = $event->registrations()->with('session', 'user')
+        $registrations = $event->registrations()->with('session', 'user.institution')
             ->when($session, fn ($q) => $q->where('event_session_id', $session->id))
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('email', 'like', "%{$search}%")->orWhere('whatsapp', 'like', "%{$search}%")))
             ->oldest()
@@ -174,7 +174,7 @@ class EventController extends Controller
 
     public function exportRegistrations(Event $event): StreamedResponse
     {
-        $rows = $event->registrations()->with('session', 'user')->oldest()->get();
+        $rows = $event->registrations()->with('session', 'user.institution')->oldest()->get();
 
         return response()->streamDownload(function () use ($rows, $event) {
             $out = fopen('php://output', 'w');
@@ -183,7 +183,7 @@ class EventController extends Controller
             foreach ($rows as $r) {
                 Csv::put($out, [
                     $r->code, $r->name, $r->email, $r->whatsapp, $r->age,
-                    User::ORIGINS[$r->user?->origin_type] ?? '', $r->user?->institution,
+                    User::ORIGINS[$r->user?->origin_type] ?? '', $r->user?->institution?->name,
                     $r->session->label, $r->session->timeLabel().' '.$event->timezone, $r->created_at->format('Y-m-d H:i'),
                     $r->checked_in_at?->timezone(config('app.timezone'))->format('Y-m-d H:i') ?? '',
                 ]);

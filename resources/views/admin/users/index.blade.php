@@ -25,6 +25,7 @@
             @if($role)<input type="hidden" name="role" value="{{ $role }}">@endif
             @if($joined)<input type="hidden" name="ikut" value="{{ $joined }}">@endif
             @if($place)<input type="hidden" name="sekolah" value="{{ $place->id }}">@endif
+            @if($institution)<input type="hidden" name="institusi" value="{{ $institution->id }}">@endif
             @if(request('search'))
                 <a href="{{ route('admin.users.index', ['role' => $role]) }}" class="inline-flex items-center justify-center px-4 py-2.5 bg-gray-100 text-gray-700 font-medium text-sm rounded-lg hover:bg-gray-200 transition-colors duration-300">
                     <i class="fas fa-times mr-2"></i>
@@ -67,8 +68,18 @@
                 class="px-3 py-1.5 rounded-full border {{ $joined === $value ? 'bg-primary-600 border-primary-600 text-white' : 'border-gray-300 text-gray-600 hover:bg-gray-100' }}">{{ $label }}</a>
         @endforeach
     </nav>
-    <form method="GET" action="{{ route('admin.users.index') }}" class="sm:ml-auto">
+    <form method="GET" action="{{ route('admin.users.index') }}" class="sm:ml-auto flex flex-wrap gap-2">
         <input type="hidden" name="role" value="student">
+        @if($joined)<input type="hidden" name="ikut" value="{{ $joined }}">@endif
+        <label for="filter-institusi" class="sr-only">Kampus atau perusahaan</label>
+        <select id="filter-institusi" name="institusi" onchange="this.form.submit()" class="min-h-[40px] px-3 border border-gray-300 rounded-lg text-sm bg-white">
+            <option value="">Semua kampus &amp; perusahaan</option>
+            @foreach($institutions->groupBy('type') as $type => $group)
+                <optgroup label="{{ \App\Models\Institution::TYPES[$type] ?? $type }}">
+                    @foreach($group as $option)<option value="{{ $option->id }}" @selected($institution?->is($option))>{{ $option->name }}</option>@endforeach
+                </optgroup>
+            @endforeach
+        </select>
         <label for="filter-sekolah" class="sr-only">Sekolah atau program</label>
         <select id="filter-sekolah" name="sekolah" onchange="this.form.submit()" class="min-h-[40px] px-3 border border-gray-300 rounded-lg text-sm bg-white">
             <option value="">Semua sekolah &amp; program</option>
@@ -115,6 +126,9 @@
                                 <div>
                                     <div class="text-sm font-medium text-gray-900">{{ $user->name }}</div>
                                     <div class="text-sm text-gray-500">{{ $user->username ?? $user->email }}</div>
+                                    @if($role === 'student' && $user->institution)
+                                        <div class="text-xs text-gray-500"><i class="fas fa-building mr-1" aria-hidden="true"></i>{{ $user->institution->name }}</div>
+                                    @endif
                                     <div class="mt-1 flex flex-wrap gap-1">
                                         @unless($user->canLogIn())
                                             <span class="px-2 py-0.5 text-xs rounded-full bg-gray-100 text-gray-600" title="Isi email dan password lewat Ubah supaya bisa login">Belum bisa login</span>

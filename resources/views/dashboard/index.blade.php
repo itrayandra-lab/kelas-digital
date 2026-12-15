@@ -216,7 +216,7 @@
                 <input id="db-institution" name="institution" value="{{ old('institution') }}" maxlength="150" list="db-institution-list"
                     autocomplete="organization" placeholder="Nama universitas atau kantor" x-show="type !== 'umum'" :required="type !== 'umum'">
                 <datalist id="db-institution-list">
-                    @foreach(\App\Models\User::knownInstitutions() as $name)<option value="{{ $name }}">@endforeach
+                    @foreach(\App\Models\Institution::suggestions() as $name)<option value="{{ $name }}">@endforeach
                 </datalist>
                 <button type="submit" class="db-btn">Simpan</button>
             </div>

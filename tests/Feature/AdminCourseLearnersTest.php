@@ -8,6 +8,7 @@ use App\Models\CourseSection;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\QuizAttempt;
+use App\Models\Institution;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,12 +35,12 @@ class AdminCourseLearnersTest extends TestCase
         $enroll = fn (User $u, array $attrs) => Enrollment::create(['user_id' => $u->id, 'course_id' => $course->id, 'status' => 'active'] + $attrs);
 
         // Paid and finished: pre 40, lesson done, post 90.
-        $enroll($ani = $learner('Ani', ['origin_type' => 'mahasiswa', 'institution' => '  Universitas   Padjadjaran ']), ['payment_status' => 'completed', 'payment_method' => 'midtrans', 'paid_amount' => 100000]);
+        $enroll($ani = $learner('Ani', ['origin_type' => 'mahasiswa', 'institution_id' => Institution::idFor('mahasiswa', '  Universitas   Padjadjaran ')]), ['payment_status' => 'completed', 'payment_method' => 'midtrans', 'paid_amount' => 100000]);
         $ani->completedLessons()->attach($lesson->id, ['completed_at' => now()]);
         foreach ([['pre', 40, false], ['post', 90, true]] as [$kind, $score, $passed]) {
             QuizAttempt::create(['user_id' => $ani->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => $kind, 'status' => 'graded', 'score' => $score, 'passed' => $passed, 'answers' => []]);
         }
-        $enroll($learner('Budi', ['origin_type' => 'karyawan', 'institution' => 'RayCorp']), ['payment_status' => 'pending', 'payment_method' => 'trial']);
+        $enroll($learner('Budi', ['origin_type' => 'karyawan', 'institution_id' => Institution::idFor('karyawan', 'RayCorp')]), ['payment_status' => 'pending', 'payment_method' => 'trial']);
         $enroll($learner('Citra'), ['payment_status' => 'pending', 'status' => 'pending']);
         // A mentor who enrolled to check the course isn't a learner.
         $enroll(User::factory()->create(['name' => 'Pak Pengecek', 'username' => 'pengecek'])->assignRole('mentor'), ['payment_status' => 'completed']);

@@ -177,6 +177,9 @@
                     <a href="{{ route('admin.users.index', ['role' => 'student']) }}" class="{{ $link($people('student')) }}">
                         <i class="fas fa-user-graduate mr-3 text-base" aria-hidden="true"></i> Peserta
                     </a>
+                    <a href="{{ route('admin.institutions.index') }}" class="{{ $link(request()->routeIs('admin.institutions.*')) }}">
+                        <i class="fas fa-building mr-3 text-base" aria-hidden="true"></i> Kampus &amp; Perusahaan
+                    </a>
                     @endcan
                     @can('manage enrollments')
                     <a href="{{ route('admin.payments.index') }}" class="{{ $link(request()->routeIs('admin.payments.*')) }}">

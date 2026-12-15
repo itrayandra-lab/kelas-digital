@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\CourseCategory;
+use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -55,9 +56,12 @@ class UserController extends Controller
         $joined = $role === 'student' && in_array($request->query('ikut'), ['kelas', 'assessment'], true) ? $request->query('ikut') : '';
         // ... or to one school or program (its classes and sub programs included).
         $place = $role === 'student' && $request->filled('sekolah') ? CourseCategory::find($request->integer('sekolah')) : null;
+        // ... or to one campus or company.
+        $institution = $role === 'student' && $request->filled('institusi') ? Institution::find($request->integer('institusi')) : null;
+        $query->when($institution, fn ($q) => $q->where('institution_id', $institution->id));
         $query->when($joined, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->where('is_assessment', $joined === 'assessment')))
             ->when($place, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->whereIn('course_category_id', CourseCategory::withChildrenIds([$place->id]))))
-            ->when($role === 'student', fn ($q) => $q->with(self::ENROLLED_COURSES));
+            ->when($role === 'student', fn ($q) => $q->with([...self::ENROLLED_COURSES, 'institution:id,name']));
 
         $users = $query->with('supervisor:id,name', 'supervisor.schools:id,name', 'schools:id,name', 'expertProfile:id,user_id')
             ->withCount(['articles', 'mentors'])
@@ -65,8 +69,9 @@ class UserController extends Controller
             ->paginate(20)->withQueryString();
 
         $schools = $role === 'student' ? CourseCategory::roots()->with('children:id,name,parent_id')->orderBy('name')->get(['id', 'name']) : collect();
+        $institutions = $role === 'student' ? Institution::has('users')->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']) : collect();
 
-        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined', 'place', 'schools'));
+        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined', 'place', 'schools', 'institution', 'institutions'));
     }
 
     /**

@@ -206,7 +206,7 @@ class CourseController extends Controller
             foreach ($rows as $r) {
                 $line = [
                     $r['user']->name, $r['user']->email, $r['user']->username,
-                    User::ORIGINS[$r['user']->origin_type] ?? CourseRoster::NO_ORIGIN, $r['user']->institution, CourseRoster::STATUSES[$r['status']],
+                    User::ORIGINS[$r['user']->origin_type] ?? CourseRoster::NO_ORIGIN, $r['user']->institution?->name, CourseRoster::STATUSES[$r['status']],
                     $r['enrollment']->created_at->format('Y-m-d H:i'), $r['percent'], $r['next'], $r['post_avg'],
                     $r['last_active']?->format('Y-m-d H:i'),
                 ];

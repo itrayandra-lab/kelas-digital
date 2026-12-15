@@ -31,7 +31,7 @@ class CourseRoster
     public static function rows(Course $course): Collection
     {
         // shortcut: progress is computed per learner (a few queries each); fine up to a few hundred learners, store it on enrollments beyond that.
-        $enrollments = $course->enrollments()->with('user.roles')->latest()->get()
+        $enrollments = $course->enrollments()->with('user.roles', 'user.institution')->latest()->get()
             ->filter(fn (Enrollment $e) => $e->user && ! $e->user->hasAnyRole(CourseProgress::REVIEWER_ROLES));
 
         $userIds = $enrollments->pluck('user_id');

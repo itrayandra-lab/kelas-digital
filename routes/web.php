@@ -16,6 +16,7 @@ use App\Http\Controllers\Admin\ShareDomainController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\TagController as AdminTagController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Admin\InstitutionController as AdminInstitutionController;
 use App\Http\Controllers\Admin\VoucherController as AdminVoucherController;
 use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\AuthController;
@@ -239,6 +240,12 @@ Route::prefix('admin')
                 ->middlewareFor(['create', 'store'], 'can:create users')
                 ->middlewareFor(['edit', 'update'], 'can:edit users')
                 ->middlewareFor('destroy', 'can:delete users');
+            Route::get('institusi', [AdminInstitutionController::class, 'index'])->name('institutions.index');
+            Route::middleware('can:edit users')->controller(AdminInstitutionController::class)->group(function () {
+                Route::post('institusi', 'store')->name('institutions.store');
+                Route::post('institusi/gabung', 'merge')->name('institutions.merge');
+                Route::put('institusi/{institution}', 'update')->name('institutions.update');
+            });
         });
 
         // Payment management
