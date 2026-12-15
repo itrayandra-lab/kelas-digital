@@ -73,7 +73,7 @@ class CourseCatalogTest extends TestCase
             'enrolled_at' => now(), 'payment_status' => 'pending', 'payment_method' => 'midtrans',
         ]);
 
-        $this->actingAs($user)->get(route('dashboard'))
+        $this->actingAs($user)->get(route('dashboard.courses'))
             ->assertOk()
             ->assertSee('Menunggu pembayaran<b>1</b>', false)
             ->assertSee('Selesaikan Pembayaran');

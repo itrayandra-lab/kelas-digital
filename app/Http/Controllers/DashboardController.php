@@ -4,38 +4,25 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\QuizAttempt;
+use App\Models\User;
 use App\Support\CourseProgress;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 
+/** The learner area: home, assessments, and my courses, each with the learner sidebar. */
 class DashboardController extends Controller
 {
     public function index()
     {
         $user = Auth::user();
-
-        // Only students can access /dashboard
         if (! $user->hasRole('student')) {
             return redirect()->route('admin.dashboard');
         }
 
-        // Most recently enrolled first; each course paired with the learner's progress in it.
-        $items = $user->enrolledCourses()
-            ->with('category')
-            ->orderByPivot('enrolled_at', 'desc')
-            ->get()
-            ->map(fn (Course $course) => ['course' => $course, 'progress' => new CourseProgress($course, $user)]);
-
-        [$finished, $ongoing] = $items->partition(fn ($item) => $item['progress']->isCourseFinished());
-
-        // Paid courses the learner started buying but has not paid for yet ("Mulai gratis" rows stay active until checkout).
-        $unpaid = $user->enrollments()
-            ->where('payment_status', 'pending')
-            ->where('status', 'pending')
-            ->with('course.category')
-            ->latest()
-            ->get()
-            ->pluck('course')
-            ->filter();
+        $items = $this->enrolled($user);
+        [$assessments, $courses] = $items->partition(fn ($item) => $item['course']->is_assessment);
+        $todo = $assessments->reject(fn ($item) => $item['progress']->isCourseFinished())->values();
+        $resume = $courses->first(fn ($item) => ! $item['progress']->isCourseFinished());
 
         $recentTests = QuizAttempt::with(['course:id,title,slug,is_assessment', 'section:id,title'])
             ->where('user_id', $user->id)
@@ -45,20 +32,22 @@ class DashboardController extends Controller
             ->get();
 
         $stats = [
+            'courses' => $courses->count(),
+            'assessments' => $assessments->count(),
             'lessons' => $items->sum(fn ($item) => count($item['progress']->completedIds)),
-            'passed' => QuizAttempt::where('user_id', $user->id)->where('kind', 'post')->where('passed', true)->distinct()->count('section_id'),
+            'finished' => $courses->filter(fn ($item) => $item['progress']->isCourseFinished())->count(),
         ];
 
         // Courses from the categories the learner already studies come first.
         $categoryIds = $items->pluck('course.course_category_id')->unique();
         $recommended = Course::listed()->with('category')
             ->withCount(['lessons', 'freeSections', 'enrollments as students_count' => fn ($q) => $q->where('payment_status', 'completed')])
-            ->whereNotIn('id', $items->pluck('course.id')->merge($unpaid->pluck('id')))
+            ->whereNotIn('id', $items->pluck('course.id'))
             ->latest()
             ->limit(12)
             ->get()
             ->sortBy(fn (Course $course) => $categoryIds->contains($course->course_category_id) ? 0 : 1)
-            ->take(4);
+            ->take(3);
 
         // Events the learner signed up for that haven't happened yet, soonest first.
         $myEvents = $user->eventRegistrations()
@@ -68,18 +57,56 @@ class DashboardController extends Controller
             ->sortBy(fn ($r) => $r->event->event_date->format('Y-m-d').$r->session->starts_at)
             ->values();
 
-        // For internship users: check if they're enrolled in the assessment course
-        $assessmentCourse = null;
-        $isEnrolledInAssessment = false;
-        if ($user->internship_position) {
-            $assessmentCourse = Course::where('slug', 'assessment-maganghub-kemnaker')->first();
-            if ($assessmentCourse) {
-                $isEnrolledInAssessment = $user->enrolledCourses()
-                    ->where('course_id', $assessmentCourse->id)
-                    ->exists();
-            }
-        }
+        return view('dashboard.index', compact('user', 'todo', 'resume', 'recentTests', 'stats', 'recommended', 'myEvents')
+            + $this->maganghub($user));
+    }
 
-        return view('dashboard.index', compact('user', 'ongoing', 'finished', 'unpaid', 'recentTests', 'stats', 'recommended', 'myEvents', 'assessmentCourse', 'isEnrolledInAssessment'));
+    public function assessments()
+    {
+        $user = Auth::user();
+        $items = $this->enrolled($user)->filter(fn ($item) => $item['course']->is_assessment)->values();
+
+        // Latest graded or pending score per assessment, for the "Selesai" rows.
+        $scores = QuizAttempt::where('user_id', $user->id)->whereIn('course_id', $items->pluck('course.id'))
+            ->whereIn('status', ['graded', 'pending'])->latest()->get()->unique('course_id')->keyBy('course_id');
+
+        return view('dashboard.assessments', compact('user', 'items', 'scores') + $this->maganghub($user));
+    }
+
+    public function courses()
+    {
+        $user = Auth::user();
+        $items = $this->enrolled($user)->reject(fn ($item) => $item['course']->is_assessment);
+        [$finished, $ongoing] = $items->partition(fn ($item) => $item['progress']->isCourseFinished());
+
+        // Paid courses the learner started buying but has not paid for yet ("Mulai gratis" rows stay active until checkout).
+        $unpaid = $user->enrollments()
+            ->where('payment_status', 'pending')
+            ->where('status', 'pending')
+            ->with('course.category.parent')
+            ->latest()
+            ->get()
+            ->pluck('course')
+            ->filter();
+
+        return view('dashboard.courses', compact('user', 'ongoing', 'finished', 'unpaid'));
+    }
+
+    /** Enrolled courses, newest first, each with the learner's progress. */
+    private function enrolled(User $user): Collection
+    {
+        return $user->enrolledCourses()
+            ->with('category.parent')
+            ->orderByPivot('enrolled_at', 'desc')
+            ->get()
+            ->map(fn (Course $course) => ['course' => $course, 'progress' => new CourseProgress($course, $user)]);
+    }
+
+    /** MagangHub interns who haven't joined their assessment yet get a sign-up card. */
+    private function maganghub(User $user): array
+    {
+        $course = $user->internship_position ? Course::where('slug', 'assessment-maganghub-kemnaker')->first() : null;
+
+        return ['maganghubCourse' => $course && ! $user->enrolledCourses()->whereKey($course->id)->exists() ? $course : null];
     }
 }

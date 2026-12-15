@@ -127,6 +127,8 @@ Route::get('/articles/tag/{tag:slug}', [ArticleController::class, 'showByTag'])-
 // Authenticated routes
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/assessment', [DashboardController::class, 'assessments'])->name('dashboard.assessments');
+    Route::get('/dashboard/kelas', [DashboardController::class, 'courses'])->name('dashboard.courses');
 
     // Profile management routes
     Route::get('/profile', [ProfileController::class, 'index'])->name('profile.index');

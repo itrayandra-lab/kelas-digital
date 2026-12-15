@@ -1,8 +1,8 @@
 {{-- ============================================================
      resources/views/profile/index.blade.php
      ============================================================ --}}
-@extends('layouts.app')
-@section('title', 'Profil Saya — Ray Academy')
+@extends(auth()->user()->hasRole('student') ? 'layouts.learner' : 'layouts.app')
+@section('title', 'Profil Saya')
 
 @push('styles')
 <style>
@@ -87,10 +87,10 @@
             {{-- Sidebar --}}
             <aside>
                 <div class="avatar-card rv">
-                    @if($user->avatar ?? null)
-                        <img src="{{ $user->avatar }}" alt="{{ $user->name }}">
+                    @if($user->avatarUrl())
+                        <img src="{{ $user->avatarUrl() }}" alt="{{ $user->name }}">
                     @else
-                        <div class="avatar-circle">{{ strtoupper(substr($user->name, 0, 1)) }}</div>
+                        <div class="avatar-circle">{{ $user->initials() }}</div>
                     @endif
                     <div class="avatar-name">{{ $user->name }}</div>
                     <div class="avatar-username">{{ $user->username ?? '' }}</div>
@@ -99,7 +99,7 @@
                         @elseif($user->isPakar()) Pakar
                         @elseif($user->isMentor()) Mentor
                         @elseif($user->isContentManager()) Content Manager
-                        @else Student
+                        @else Peserta
                         @endif
                     </span>
 
@@ -150,6 +150,18 @@
                                 <dd>{{ $user->email }}</dd>
                             </div>
                             <div class="info-field">
+                                <dt>Asal</dt>
+                                <dd>{{ $user->origin() ?? '-' }}</dd>
+                            </div>
+                            <div class="info-field">
+                                <dt>Jabatan</dt>
+                                <dd>{{ $user->job_title ?? '-' }}</dd>
+                            </div>
+                            <div class="info-field">
+                                <dt>Nomor HP</dt>
+                                <dd>{{ $user->phone ?? '-' }}</dd>
+                            </div>
+                            <div class="info-field">
                                 <dt>Bergabung Sejak</dt>
                                 <dd>{{ $user->created_at->isoFormat('D MMMM YYYY') }}</dd>
                             </div>
@@ -163,34 +175,6 @@
                     </div>
                 </div>
 
-                {{-- Enrolled Courses --}}
-                @if(($user->enrolledCourses ?? collect())->count() > 0)
-                <div class="info-card rv rv-d2">
-                    <div class="info-card-head">
-                        <h2>Kursus Saya</h2>
-                        <a href="{{ route('course.index') }}" class="btn-edit">Lihat Semua</a>
-                    </div>
-                    <div class="info-card-body">
-                        <div class="enrolled-courses-grid">
-                            @foreach($user->enrolledCourses as $course)
-                            <a href="{{ route('course.show', $course->slug) }}" class="enrolled-course">
-                                @if($course->thumbnail ?? null)
-                                    <img src="{{ asset('storage/'.$course->thumbnail) }}" alt="{{ $course->title }}" class="enrolled-course-thumb" onerror="this.style.background='var(--border)'">
-                                @else
-                                    <div class="enrolled-course-thumb" style="display:flex;align-items:center;justify-content:center;background:var(--blue-xl);">
-                                        <svg style="width:18px;height:18px;color:var(--blue);opacity:.5;" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 10l4.553-2.069A1 1 0 0121 8.82v6.36a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                                    </div>
-                                @endif
-                                <div style="flex:1;min-width:0;">
-                                    <div class="enrolled-course-title">{{ Str::limit($course->title, 50) }}</div>
-                                    <div class="enrolled-course-instructor">{{ is_string($course->instructor) ? $course->instructor : ($course->instructor->name ?? '') }}</div>
-                                </div>
-                            </a>
-                            @endforeach
-                        </div>
-                    </div>
-                </div>
-                @endif
             </main>
         </div>
     </div>

@@ -71,7 +71,7 @@ class ProfileTest extends TestCase
             ->put(route('profile.update'), $updateData);
 
         $response->assertRedirect(route('profile.index'));
-        $response->assertSessionHas('success', 'Profile updated successfully.');
+        $response->assertSessionHas('success', 'Profil tersimpan.');
 
         $this->user->refresh();
         $this->assertEquals('Updated Name', $this->user->name);
@@ -144,7 +144,7 @@ class ProfileTest extends TestCase
             ->put(route('profile.update'), $updateData);
 
         $response->assertRedirect(route('profile.index'));
-        $response->assertSessionHas('success', 'Profile updated successfully.');
+        $response->assertSessionHas('success', 'Profil tersimpan.');
     }
 
     /** @test */

@@ -1,8 +1,8 @@
 {{-- ============================================================
      resources/views/profile/change-password.blade.php
      ============================================================ --}}
-@extends('layouts.app')
-@section('title', 'Ubah Password — Ray Academy')
+@extends(auth()->user()->hasRole('student') ? 'layouts.learner' : 'layouts.app')
+@section('title', 'Ubah Password')
 
 @push('styles')
 <style>

@@ -27,6 +27,8 @@ class User extends Authenticatable
         'last_login',
         'origin_type',
         'institution_id',
+        'job_title',
+        'avatar',
         'phone',
         'company_code',
         'internship_position',
@@ -85,6 +87,18 @@ class User extends Authenticatable
             'origin_type' => [$required ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::ORIGINS))],
             'institution' => ['nullable', 'required_if:origin_type,mahasiswa,pelajar,karyawan', 'string', 'max:150'],
         ];
+    }
+
+    /** The uploaded profile photo, or null to show initials. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar ? asset('storage/'.$this->avatar) : null;
+    }
+
+    /** "Budi Santoso" -> "BS", for the avatar circle when there is no photo. */
+    public function initials(): string
+    {
+        return collect(preg_split('/\s+/', trim($this->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('');
     }
 
     /** "Universitas Padjadjaran", "RayCorp", "Umum", or null when the learner never said. */

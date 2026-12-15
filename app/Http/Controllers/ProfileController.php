@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -17,7 +18,6 @@ class ProfileController extends Controller
     public function index()
     {
         $user = Auth::user();
-        $user->load('enrolledCourses'); // Load enrolled courses relationship
 
         return view('profile.index', compact('user'));
     }
@@ -56,21 +56,35 @@ class ProfileController extends Controller
                 'max:255',
                 Rule::unique('users')->ignore($user->id),
             ],
+            'phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
+            'job_title' => ['nullable', 'string', 'max:100'],
+            'avatar' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ] + User::originRules(false), [
+            'phone.regex' => 'Nomor HP hanya boleh berisi angka, spasi, + atau -.',
+            'avatar.max' => 'Ukuran foto maksimal 2 MB.',
             'institution.required_if' => 'Pilih atau tulis nama kampus, sekolah, atau tempat kerja kamu.',
         ]);
+
+        if ($request->hasFile('avatar') || $request->boolean('remove_avatar')) {
+            if ($user->avatar) {
+                Storage::disk('public')->delete($user->avatar);
+            }
+            $user->avatar = $request->hasFile('avatar') ? $request->file('avatar')->store('avatars', 'public') : null;
+        }
 
         $user->update([
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
+            'phone' => $request->phone,
+            'job_title' => $request->job_title,
         ] + ($request->filled('origin_type') ? [
             'origin_type' => $request->origin_type,
             'institution_id' => Institution::idFor($request->origin_type, $request->institution),
         ] : []));
 
         return redirect()->route('profile.index')
-            ->with('success', 'Profile updated successfully.');
+            ->with('success', 'Profil tersimpan.');
     }
 
     /** The dashboard prompt for learners who signed up before sign-up asked where they come from. */
