@@ -198,6 +198,8 @@ Route::prefix('admin')
         Route::middleware('can:manage assessments')->controller(AdminAssessmentController::class)->group(function () {
             Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
             Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
+            Route::get('assessments/{assessment}/pantau', 'live')->name('assessments.live');
+            Route::get('assessments/{assessment}/pantau/data', 'liveData')->name('assessments.live.data');
             Route::get('assessments/{assessment}/hasil.csv', 'exportResults')->name('assessments.results.export');
             Route::post('assessments/{assessment}/kompetensi', 'storeDimension')->name('assessments.dimensions.store');
             Route::put('kompetensi/{dimension}', 'updateDimension')->name('assessments.dimensions.update');

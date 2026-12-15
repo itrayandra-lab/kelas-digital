@@ -41,7 +41,7 @@ class AssessmentTest extends TestCase
     public function test_admin_builds_an_assessment_and_participants_are_ranked_by_competency(): void
     {
         $admin = $this->admin();
-        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Assessment Magang Batch 2', 'description' => 'Tes seleksi magang.'])
+        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Assessment Magang Batch 2', 'description' => 'Tes seleksi magang.', 'parts' => [['title' => 'Bagian 1']]])
             ->assertSessionHasNoErrors();
         $course = Course::where('title', 'Assessment Magang Batch 2')->firstOrFail();
         $this->assertTrue($course->is_assessment);
@@ -50,8 +50,7 @@ class AssessmentTest extends TestCase
         $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Logika', 'weight' => 60]);
         [$social, $logic] = $course->dimensions()->get()->all();
 
-        $this->post(route('admin.sections.store', $course), ['title' => 'Bagian 1']);
-        $section = $course->sections()->firstOrFail();
+        $section = $course->sections()->sole();
         $this->post(route('admin.questions.store', [$section, 'post']), ['type' => 'scale', 'question' => 'Di acara kantor, kamu lebih suka...',
             'dimension_id' => $social->id, 'options' => [['text' => 'Menyendiri', 'score' => 1], ['text' => 'Ngobrol sebentar', 'score' => 2], ['text' => 'Memulai obrolan', 'score' => 3]]])
             ->assertSessionHasNoErrors();
@@ -122,9 +121,9 @@ class AssessmentTest extends TestCase
     public function test_an_assessment_with_an_access_code_only_takes_people_who_have_it(): void
     {
         $admin = $this->admin();
-        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'tes internal'])
+        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'tes internal', 'parts' => [['title' => 'Bagian 1']]])
             ->assertSessionHasErrors('access_code');
-        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'RAYA-2026'])->assertSessionHasNoErrors();
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'RAYA-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
         $exam = Course::where('title', 'Tes Internal')->firstOrFail();
         $this->get(route('admin.assessments.index'))->assertSee(route('course.show', ['slug' => $exam->slug, 'kode' => 'RAYA-2026']), false);
         $joined = fn (User $user) => $user->enrollments()->where('course_id', $exam->id)->exists();

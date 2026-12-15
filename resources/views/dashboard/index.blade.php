@@ -1,5 +1,5 @@
 @extends('layouts.learner')
-@section('title', 'Beranda')
+@section('title', 'Dashboard')
 
 @section('content')
 @php

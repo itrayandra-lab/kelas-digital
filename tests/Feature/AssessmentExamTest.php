@@ -93,4 +93,36 @@ class AssessmentExamTest extends TestCase
         $this->actingAs(User::factory()->create(['username' => 'luar'])->assignRole('student'))
             ->postJson(route('assessment.start', [$course->slug, $section]))->assertForbidden();
     }
+
+    public function test_admin_schedules_parts_on_one_day_and_watches_them_live(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'adm'])->assignRole('admin');
+        $this->actingAs($admin);
+
+        $parts = [
+            ['title' => 'Single Choice', 'start' => '14:45', 'end' => '15:25'],
+            ['title' => 'Essay', 'start' => '15:20', 'end' => '16:00'],
+        ];
+        $this->post(route('admin.assessments.store'), ['title' => 'Final', 'description' => '-', 'date' => '2026-12-17', 'parts' => $parts])
+            ->assertSessionHasErrors('parts.1.start');
+
+        $parts[1] = ['title' => 'Essay', 'start' => '16:30', 'end' => '17:10'];
+        $this->post(route('admin.assessments.store'), ['title' => 'Final', 'description' => '-', 'date' => '2026-12-17', 'parts' => $parts])
+            ->assertSessionHasNoErrors();
+        $course = Course::where('title', 'Final')->sole();
+        $this->assertSame('2026-12-17 14:45', $course->assessment_start_datetime->format('Y-m-d H:i'));
+        $this->assertSame('2026-12-17 17:10', $course->assessment_end_datetime->format('Y-m-d H:i'));
+        [$choice, $essay] = $course->sections()->orderBy('order')->get()->all();
+        $this->assertSame('16:30', $essay->opens_at->format('H:i'));
+
+        // An edit renames a part and drops the empty one; a part with questions is never dropped.
+        $choice->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'A?', 'order' => 1]);
+        $this->put(route('admin.assessments.update', $course), ['title' => 'Final', 'description' => '-', 'date' => '2026-12-17',
+            'parts' => [['id' => $essay->id, 'title' => 'Esai', 'start' => '16:30', 'end' => '17:10']]])->assertSessionHas('success');
+        $this->assertEqualsCanonicalizing(['Single Choice', 'Esai'], $course->sections()->pluck('title')->all());
+
+        $this->get(route('admin.assessments.live', $course))->assertOk();
+        $this->getJson(route('admin.assessments.live.data', $course))->assertOk()->assertJsonStructure(['counts', 'sections', 'people', 'board']);
+    }
 }

@@ -27,8 +27,8 @@
             @unless($assess)<div class="mt-2">@include('admin.courses._publish')</div>@endunless
         </div>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-            <a href="{{ route('admin.curriculum.monitoring', $course) }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white border border-primary-600 text-sm font-semibold rounded-lg hover:bg-primary-700">
-                <i class="fas fa-wave-square mr-2"></i> Monitor Realtime
+            <a href="{{ $assess ? route('admin.assessments.live', $course) : route('admin.curriculum.monitoring', $course) }}" class="inline-flex items-center px-4 py-2 bg-primary-600 text-white border border-primary-600 text-sm font-semibold rounded-lg hover:bg-primary-700">
+                <i class="fas {{ $assess ? 'fa-tower-broadcast' : 'fa-wave-square' }} mr-2"></i> {{ $assess ? 'Pantau langsung' : 'Monitor Realtime' }}
             </a>
             @if($assess)
                 <a href="{{ route('admin.assessments.results', $course) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50">
@@ -166,7 +166,11 @@
                     @php $postCount = $section->questions->where('kind', 'post')->count(); @endphp
                     <div class="flex items-center gap-3 px-4 py-2 text-xs font-semibold {{ $postCount ? 'bg-purple-50 text-purple-700' : 'bg-gray-50 text-gray-500' }}">
                         <i class="fas fa-flag-checkered" aria-hidden="true"></i>
-                        Post-test dikerjakan di sini, setelah semua materi · {{ $postCount ? $postCount.' soal' : 'belum ada soal' }}
+                        @if($assess)
+                            {{ $section->opens_at ? 'Dikerjakan pukul '.$section->opens_at->format('H.i').'–'.$section->closes_at->format('H.i').' WIB' : 'Bisa dikerjakan kapan saja' }} · {{ $postCount ? $postCount.' soal' : 'belum ada soal, isi lewat tab Soal' }}
+                        @else
+                            Post-test dikerjakan di sini, setelah semua materi · {{ $postCount ? $postCount.' soal' : 'belum ada soal' }}
+                        @endif
                     </div>
                 </div>
 

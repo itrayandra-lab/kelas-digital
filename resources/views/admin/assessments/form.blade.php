@@ -39,21 +39,60 @@
         <p class="mt-1 text-xs text-gray-500">Tampil di halaman assessment sebelum peserta mulai.</p>
     </div>
 
-    <fieldset>
-        <legend class="{{ $label }}">Jadwal <span class="font-normal text-gray-500">(boleh dikosongkan)</span></legend>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-                <label for="assessment_start_datetime" class="block text-sm text-gray-700 mb-1">Dibuka</label>
-                <input type="datetime-local" name="assessment_start_datetime" id="assessment_start_datetime" class="{{ $input }}"
-                    value="{{ old('assessment_start_datetime', $assessment?->assessment_start_datetime?->format('Y-m-d\TH:i')) }}">
+    @php
+        $first = $assessment?->sections->first()?->opens_at;
+        $rows = old('parts', $assessment
+            ? $assessment->sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'start' => $s->opens_at?->format('H:i'), 'end' => $s->closes_at?->format('H:i')])->values()->all()
+            : [['id' => null, 'title' => 'Bagian 1', 'start' => '', 'end' => '']]);
+    @endphp
+    <fieldset x-data="assessmentParts(@js($rows))" class="rounded-xl border border-gray-200 p-5 space-y-5">
+        <legend class="px-2 text-base font-bold text-gray-900">Jadwal &amp; bagian</legend>
+
+        <div class="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div class="sm:w-60">
+                <label for="date" class="{{ $label }}">Tanggal pelaksanaan</label>
+                <input type="date" name="date" id="date" x-model="date" class="{{ $input }}" value="{{ old('date', $first?->format('Y-m-d')) }}">
             </div>
-            <div>
-                <label for="assessment_end_datetime" class="block text-sm text-gray-700 mb-1">Ditutup</label>
-                <input type="datetime-local" name="assessment_end_datetime" id="assessment_end_datetime" class="{{ $input }}"
-                    value="{{ old('assessment_end_datetime', $assessment?->assessment_end_datetime?->format('Y-m-d\TH:i')) }}">
+            <div class="flex-1 rounded-lg bg-blue-50 border border-blue-100 p-3 text-sm text-blue-900">
+                <p class="font-semibold"><i class="fas fa-wand-magic-sparkles mr-1" aria-hidden="true"></i> Ikuti format atasan?</p>
+                <p class="text-blue-800">Isi otomatis 4 bagian Jadwal Final Assessment V1.5, pukul 14.30–17.10 WIB. Jeda antarbagian otomatis jadi waktu istirahat.</p>
+                <button type="button" @click="useTemplate()" class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-blue-200 font-semibold text-blue-700 hover:bg-blue-100">Pakai format V1.5</button>
             </div>
         </div>
-        <p class="mt-1 text-xs text-gray-500">Di luar jam ini peserta tidak bisa memulai bagian mana pun. Kosongkan kalau boleh dikerjakan kapan saja.</p>
+        <p class="text-xs text-gray-500 -mt-2">Kosongkan tanggal kalau assessment boleh dikerjakan kapan saja. Dengan tanggal, setiap bagian hanya bisa dikerjakan pada jamnya, dan sisa waktu peserta mengikuti jam selesai bagian itu.</p>
+
+        <ol class="space-y-2">
+            <template x-for="(row, i) in rows" :key="row.key">
+                <li>
+                    <div x-show="gap(i) > 0" class="flex items-center gap-2 my-2 pl-3 text-sm font-medium text-amber-700">
+                        <i class="fas fa-mug-hot" aria-hidden="true"></i> <span x-text="'Istirahat ' + gap(i) + ' menit'"></span>
+                    </div>
+                    <div class="grid grid-cols-[auto_1fr] sm:grid-cols-[auto_1fr_8rem_8rem_auto] items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                        <span class="w-8 h-8 rounded-full bg-primary-600 text-white text-sm font-bold flex items-center justify-center" x-text="i + 1"></span>
+                        <div>
+                            <label :for="'part-title-' + i" class="sr-only">Nama bagian</label>
+                            <input type="hidden" :name="'parts[' + i + '][id]'" :value="row.id ?? ''">
+                            <input type="text" :id="'part-title-' + i" :name="'parts[' + i + '][title]'" x-model="row.title" required maxlength="255" placeholder="Nama bagian, misal Single Choice" class="{{ $input }} !py-2">
+                        </div>
+                        <div class="col-start-2 sm:col-start-auto">
+                            <label :for="'part-start-' + i" class="block text-xs text-gray-600 mb-1">Mulai</label>
+                            <input type="time" :id="'part-start-' + i" :name="'parts[' + i + '][start]'" x-model="row.start" :required="!!date" class="{{ $input }} !py-2">
+                        </div>
+                        <div class="col-start-2 sm:col-start-auto">
+                            <label :for="'part-end-' + i" class="block text-xs text-gray-600 mb-1">Selesai <span class="text-gray-400" x-show="minutes(row)" x-text="'· ' + minutes(row) + ' menit'"></span></label>
+                            <input type="time" :id="'part-end-' + i" :name="'parts[' + i + '][end]'" x-model="row.end" :required="!!date" class="{{ $input }} !py-2">
+                        </div>
+                        <button type="button" @click="rows.splice(i, 1)" x-show="rows.length > 1" class="col-start-2 sm:col-start-auto justify-self-start sm:justify-self-auto w-10 h-10 rounded-lg text-red-600 hover:bg-red-50" :aria-label="'Hapus ' + row.title">
+                            <i class="fas fa-trash" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                </li>
+            </template>
+        </ol>
+        <button type="button" @click="add()" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-dashed border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50">
+            <i class="fas fa-plus" aria-hidden="true"></i> Tambah bagian
+        </button>
+        <p class="text-xs text-gray-500">Bagian yang sudah berisi soal tidak ikut terhapus walaupun dibuang dari daftar ini.</p>
     </fieldset>
 
     <div>
@@ -65,8 +104,35 @@
     </div>
 
     <div class="flex flex-wrap gap-3">
-        <button type="submit" class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg shadow-sm hover:bg-primary-700">{{ $assessment ? 'Simpan perubahan' : 'Simpan & tambah soal' }}</button>
+        <button type="submit" class="px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg shadow-sm hover:bg-primary-700">{{ $assessment ? 'Simpan perubahan' : 'Simpan & isi soal' }}</button>
         <a href="{{ route('admin.assessments.index') }}" class="px-6 py-3 bg-gray-100 text-gray-700 font-medium rounded-lg hover:bg-gray-200">Batal</a>
     </div>
 </form>
+
+<script>
+function assessmentParts(rows) {
+    let key = 0;
+    const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+    return {
+        date: document.getElementById('date')?.value || '',
+        rows: rows.map(r => ({ ...r, key: key++ })),
+        add() {
+            const last = this.rows[this.rows.length - 1];
+            this.rows.push({ id: null, title: 'Bagian ' + (this.rows.length + 1), start: last?.end || '', end: '', key: key++ });
+        },
+        useTemplate() {
+            // Jadwal Final Assessment V1.5; the gaps between parts are the breaks.
+            const keep = this.rows.filter(r => r.id);
+            this.rows = [
+                ['Employee Profiling Form', '14:30', '14:45'],
+                ['Single Choice', '14:45', '15:25'],
+                ['Multiple Choice', '15:45', '16:25'],
+                ['Essay', '16:30', '17:10'],
+            ].map(([title, start, end], i) => ({ id: keep[i]?.id ?? null, title, start, end, key: key++ }));
+        },
+        minutes(row) { const a = toMin(row.start), b = toMin(row.end); return a !== null && b > a ? b - a : 0; },
+        gap(i) { if (!i) return 0; const a = toMin(this.rows[i - 1].end), b = toMin(this.rows[i].start); return a !== null && b > a ? b - a : 0; },
+    };
+}
+</script>
 @endsection

@@ -171,7 +171,7 @@ a.lx-item-t:hover { color:var(--blue); }
 @php
     $me = auth()->user();
     $menu = [
-        ['dashboard', 'fa-house', 'Beranda'],
+        ['dashboard', 'fa-gauge-high', 'Dashboard'],
         ['dashboard.assessments', 'fa-clipboard-check', 'Assessment'],
         ['dashboard.courses', 'fa-book-open', 'Kelas Saya'],
         ['profile.index', 'fa-user', 'Profil'],
