@@ -29,11 +29,14 @@ class InstitutionTest extends TestCase
         $this->post(route('logout'));
         $signUp('dewi', 'pelajar', 'sma negeri 1 bandung');
         $this->post(route('logout'));
+        // Picking "Universitas" and typing it again still lands on the same campus.
+        $signUp('eka', 'mahasiswa', 'Universitas universitas udayana');
+        $this->post(route('logout'));
 
         // Case and spaces don't make a new place; a student's place is a campus.
         $udayana = Institution::where('name', 'Universitas Udayana')->firstOrFail();
         $this->assertSame('kampus', $udayana->type);
-        $this->assertSame(2, $udayana->users()->count());
+        $this->assertSame(3, $udayana->users()->count());
         $short = Institution::where('name', 'Udayana')->firstOrFail();
         $this->assertSame('perusahaan', $short->type);
         // A pupil names a school, and an all-lowercase name is tidied.
@@ -48,8 +51,8 @@ class InstitutionTest extends TestCase
 
         $this->post(route('admin.institutions.merge'), ['from' => $short->id, 'into' => $udayana->id])->assertSessionHasNoErrors();
         $this->assertModelMissing($short);
-        $this->assertSame(3, $udayana->users()->count());
-        $this->get(route('admin.institutions.index'))->assertOk()->assertSee('3 peserta');
+        $this->assertSame(4, $udayana->users()->count());
+        $this->get(route('admin.institutions.index'))->assertOk()->assertSee('4 peserta');
 
         // A place the admin adds shows up on the sign-up form; one the admin hides does not.
         $this->post(route('admin.institutions.store'), ['name' => 'PT Sinar Jaya', 'type' => 'perusahaan'])->assertSessionHasNoErrors();
