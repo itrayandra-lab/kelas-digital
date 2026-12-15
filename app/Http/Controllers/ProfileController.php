@@ -57,7 +57,7 @@ class ProfileController extends Controller
                 Rule::unique('users')->ignore($user->id),
             ],
         ] + User::originRules(false), [
-            'institution.required_if' => 'Tulis nama universitas atau kantor kamu.',
+            'institution.required_if' => 'Pilih atau tulis nama kampus, sekolah, atau tempat kerja kamu.',
         ]);
 
         $user->update([
@@ -78,7 +78,7 @@ class ProfileController extends Controller
     {
         $data = $request->validate(User::originRules(true), [
             'origin_type.required' => 'Pilih salah satu dulu.',
-            'institution.required_if' => 'Tulis nama universitas atau kantor kamu.',
+            'institution.required_if' => 'Pilih atau tulis nama kampus, sekolah, atau tempat kerja kamu.',
         ]);
 
         $request->user()->update([

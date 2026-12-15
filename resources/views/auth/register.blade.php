@@ -52,15 +52,7 @@
                     @endforeach
                 </select>
             </div>
-            <div x-show="type !== 'umum'">
-                <label for="institution" class="au-label">Nama universitas atau kantor</label>
-                <input type="text" id="institution" name="institution" value="{{ old('institution') }}" maxlength="150"
-                    list="institution-list" autocomplete="organization" placeholder="Nama kampus atau kantor" class="au-input" aria-describedby="institution-hint">
-                <datalist id="institution-list">
-                    @foreach(\App\Models\Institution::suggestions() as $name)<option value="{{ $name }}">@endforeach
-                </datalist>
-                <p class="au-hint" id="institution-hint">Contoh: Universitas Padjadjaran atau PT Sinar Jaya. Tulis nama lengkapnya, atau pilih dari saran yang muncul.</p>
-            </div>
+            @include('partials.institution-picker', ['id' => 'institution', 'value' => old('institution'), 'inputClass' => 'au-input', 'labelClass' => 'au-label'])
         </fieldset>
 
         <div class="au-row">

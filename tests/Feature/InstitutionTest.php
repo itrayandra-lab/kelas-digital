@@ -27,6 +27,8 @@ class InstitutionTest extends TestCase
         $this->post(route('logout'));
         $signUp('citra', 'karyawan', 'Udayana');
         $this->post(route('logout'));
+        $signUp('dewi', 'pelajar', 'sma negeri 1 bandung');
+        $this->post(route('logout'));
 
         // Case and spaces don't make a new place; a student's place is a campus.
         $udayana = Institution::where('name', 'Universitas Udayana')->firstOrFail();
@@ -34,8 +36,11 @@ class InstitutionTest extends TestCase
         $this->assertSame(2, $udayana->users()->count());
         $short = Institution::where('name', 'Udayana')->firstOrFail();
         $this->assertSame('perusahaan', $short->type);
-        // Fewer than three people chose them, so neither is suggested to strangers yet.
-        $this->get(route('register'))->assertDontSee('<option value="Universitas Udayana">', false);
+        // A pupil names a school, and an all-lowercase name is tidied.
+        $this->assertSame('sekolah', Institution::where('name', 'SMA Negeri 1 Bandung')->value('type'));
+        // Each origin's dropdown lists only its own kind of place.
+        $this->assertSame(['Universitas Udayana'], Institution::suggestions()['kampus']);
+        $this->assertNotContains('Universitas Udayana', Institution::suggestions()['perusahaan']);
 
         $admin = User::factory()->create(['username' => 'adminray'])->assignRole('admin');
         $this->actingAs($admin)->get(route('admin.users.index', ['role' => 'student', 'institusi' => $udayana->id]))
@@ -46,10 +51,10 @@ class InstitutionTest extends TestCase
         $this->assertSame(3, $udayana->users()->count());
         $this->get(route('admin.institutions.index'))->assertOk()->assertSee('3 peserta');
 
-        // A place the admin adds shows up on the sign-up form straight away.
-        $this->post(route('admin.institutions.store'), ['name' => 'PT Lunaray Cahya Abadi', 'type' => 'perusahaan'])->assertSessionHasNoErrors();
+        // A place the admin adds shows up on the sign-up form; one the admin hides does not.
+        $this->post(route('admin.institutions.store'), ['name' => 'PT Sinar Jaya', 'type' => 'perusahaan'])->assertSessionHasNoErrors();
+        $this->put(route('admin.institutions.update', $udayana), ['name' => 'Universitas Udayana', 'type' => 'kampus'])->assertSessionHasNoErrors();
         $this->post(route('logout'));
-        // Three people now share Universitas Udayana, so it is suggested too.
-        $this->get(route('register'))->assertSee('<option value="PT Lunaray Cahya Abadi">', false)->assertSee('<option value="Universitas Udayana">', false);
+        $this->get(route('register'))->assertSee('PT Sinar Jaya')->assertDontSee('Universitas Udayana');
     }
 }

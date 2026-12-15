@@ -67,8 +67,8 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users', 'indisposable'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ] + User::originRules(true), [
-            'origin_type.required' => 'Pilih asal kamu: mahasiswa, karyawan, atau umum.',
-            'institution.required_if' => 'Tulis nama universitas atau kantor kamu.',
+            'origin_type.required' => 'Pilih asal kamu: mahasiswa, pelajar, karyawan, atau umum.',
+            'institution.required_if' => 'Pilih atau tulis nama kampus, sekolah, atau tempat kerja kamu.',
         ]);
 
         $user = User::create([

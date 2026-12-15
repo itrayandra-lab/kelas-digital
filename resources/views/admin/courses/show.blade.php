@@ -178,7 +178,7 @@
                                 <div class="min-w-0">
                                     <div class="font-semibold text-gray-900">{{ $r['user']->name }}</div>
                                     <div class="text-xs text-gray-500">{{ $r['user']->email }}</div>
-                                    @php $originIcon = ['mahasiswa' => 'fa-graduation-cap', 'karyawan' => 'fa-briefcase', 'umum' => 'fa-user'][$r['user']->origin_type] ?? null; @endphp
+                                    @php $originIcon = ['mahasiswa' => 'fa-graduation-cap', 'pelajar' => 'fa-school', 'karyawan' => 'fa-briefcase', 'umum' => 'fa-user'][$r['user']->origin_type] ?? null; @endphp
                                     <div class="text-xs mt-0.5 {{ $originIcon ? 'text-gray-700' : 'text-gray-400' }}">
                                         @if($originIcon)<i class="fas {{ $originIcon }} mr-1 text-primary-600" aria-hidden="true"></i>@endif{{ $r['origin'] }}
                                     </div>

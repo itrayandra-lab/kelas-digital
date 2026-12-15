@@ -66,7 +66,7 @@ class AdminCourseLearnersTest extends TestCase
         $this->assertSame("\xEF\xBB\xBF", substr($csv, 0, 3));
         $this->assertSame(['Pre-test Modul Satu', 'Post-test Modul Satu'], array_slice($lines[0], -2));
         $ani = collect($lines)->firstWhere(0, 'Ani');
-        $this->assertSame(['Mahasiswa / Universitas', 'Universitas Padjadjaran', 'Lunas', '100'], [$ani[3], $ani[4], $ani[5], $ani[7]]);
+        $this->assertSame(['Mahasiswa', 'Universitas Padjadjaran', 'Lunas', '100'], [$ani[3], $ani[4], $ani[5], $ani[7]]);
         $this->assertSame(['Belum diisi', ''], array_slice(collect($lines)->firstWhere(0, 'Citra'), 3, 2));
         $this->assertSame(['40', '90'], array_slice($ani, -2));
         $this->assertCount(4, $lines); // header + 3 learners, no instructor

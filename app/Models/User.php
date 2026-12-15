@@ -72,8 +72,9 @@ class User extends Authenticatable
 
     /** Where a learner comes from; the institution name is asked for everyone except the general public. */
     public const ORIGINS = [
-        'mahasiswa' => 'Mahasiswa / Universitas',
-        'karyawan' => 'Karyawan / Perusahaan',
+        'mahasiswa' => 'Mahasiswa',
+        'pelajar' => 'Pelajar (SMA, SMK, MA, pondok)',
+        'karyawan' => 'Karyawan / Bekerja',
         'umum' => 'Umum / Pribadi',
     ];
 
@@ -82,7 +83,7 @@ class User extends Authenticatable
     {
         return [
             'origin_type' => [$required ? 'required' : 'nullable', 'in:'.implode(',', array_keys(self::ORIGINS))],
-            'institution' => ['nullable', 'required_if:origin_type,mahasiswa,karyawan', 'string', 'max:150'],
+            'institution' => ['nullable', 'required_if:origin_type,mahasiswa,pelajar,karyawan', 'string', 'max:150'],
         ];
     }
 

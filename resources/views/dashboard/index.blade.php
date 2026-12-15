@@ -37,6 +37,8 @@
 .db-origin .db-h2 { margin-bottom:.2rem; font-size:1.02rem; }
 .db-origin-fields { display:flex; flex-wrap:wrap; gap:.5rem; flex:1 1 22rem; justify-content:flex-end; }
 .db-origin-fields select, .db-origin-fields input { padding:.65rem .85rem; border:1px solid var(--border); border-radius:12px; font:inherit; font-size:.9rem; background:#fff; min-width:0; flex:1 1 10rem; min-height:44px; }
+.db-origin-fields .ip { flex:1 1 12rem; min-width:0; }
+.db-origin-fields .ip input { width:100%; }
 .db-origin-error { flex-basis:100%; margin:0; color:#dc2626; font-size:.85rem; }
 
 /* Buttons */
@@ -212,12 +214,7 @@
                         <option value="{{ $value }}">{{ $label }}</option>
                     @endforeach
                 </select>
-                <label class="sr-only" for="db-institution">Nama universitas atau kantor</label>
-                <input id="db-institution" name="institution" value="{{ old('institution') }}" maxlength="150" list="db-institution-list"
-                    autocomplete="organization" placeholder="Nama universitas atau kantor" x-show="type !== 'umum'" :required="type !== 'umum'">
-                <datalist id="db-institution-list">
-                    @foreach(\App\Models\Institution::suggestions() as $name)<option value="{{ $name }}">@endforeach
-                </datalist>
+                @include('partials.institution-picker', ['id' => 'db-institution', 'value' => old('institution'), 'inputClass' => '', 'labelClass' => 'sr-only'])
                 <button type="submit" class="db-btn">Simpan</button>
             </div>
             @if($errors->has('origin_type') || $errors->has('institution'))
