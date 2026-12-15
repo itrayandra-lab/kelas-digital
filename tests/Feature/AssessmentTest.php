@@ -24,15 +24,15 @@ class AssessmentTest extends TestCase
         return User::factory()->create(['username' => 'adminray'])->assignRole('admin');
     }
 
-    /** Enrolls the user and takes one part the way the browser does: start, then one answer per question. */
+    /** Enrolls the user and takes one part the way the exam page does: start, then one answer per question. */
     private function take(User $user, Course $course, $section, array $answers)
     {
         $this->actingAs($user);
         $this->post(route('course.enroll', $course->slug));
-        $this->post(route('course.test.start', [$course->slug, $section, 'post']));
+        $this->postJson(route('assessment.start', [$course->slug, $section]));
         $response = null;
         foreach ($answers as $i => $answer) {
-            $response = $this->post(route('course.test.answer', [$course->slug, $section, 'post']), ['index' => $i, 'answer' => $answer]);
+            $response = $this->postJson(route('assessment.answer', [$course->slug, $section]), ['index' => $i, 'answer' => $answer]);
         }
 
         return $response;
@@ -76,7 +76,7 @@ class AssessmentTest extends TestCase
         $this->take($twin, $course, $section, [$scale->options[1]->id, $choice->options[0]->id]);
 
         // A part is handed in once: starting it again adds no attempt.
-        $this->actingAs($outgoing)->post(route('course.test.start', [$course->slug, $section, 'post']))->assertSessionHas('message');
+        $this->actingAs($outgoing)->postJson(route('assessment.start', [$course->slug, $section]))->assertJson(['status' => 'done']);
         $this->assertSame(1, QuizAttempt::where('user_id', $outgoing->id)->count());
 
         // Outside its hours nobody can start it.

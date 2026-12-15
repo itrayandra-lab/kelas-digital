@@ -23,6 +23,9 @@ class LessonController extends Controller
         }
 
         $progress = new CourseProgress($course, auth()->user());
+        if ($course->is_assessment && ! $progress->reviewer) {
+            return redirect()->route('assessment.room', $slug);
+        }
         $step = $progress->nextStep();
 
         // A learner who hasn't started yet sees the class introduction first.

@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Jobs\GradeEssayAnswers;
 use App\Models\Course;
 use App\Models\CourseSection;
 use App\Models\QuizAttempt;
@@ -27,6 +26,11 @@ class TestController extends Controller
             return view('tests.preview', compact('course', 'section', 'kind', 'questions', 'progress'));
         }
 
+        // Assessment parts run on their own full-screen page with hours and the leaving rule.
+        if ($course->is_assessment) {
+            return redirect()->route('assessment.exam', [$slug, $section]);
+        }
+
         $attempt = $this->withLock($slug, function () use ($course, $section, $kind) {
             $attempt = $this->openAttempt($course, $section, $kind);
             $current = $attempt?->questions()->get($attempt->current_index);
@@ -34,10 +38,10 @@ class TestController extends Controller
             // The learner left the current question until its time ran out: it stays empty.
             if ($current && $attempt->timeIsUp($current)) {
                 $attempt->answerCurrent($attempt->questions(), null);
-                $this->saveOrFinish($attempt, $course);
+                $attempt->saveAndGrade($course);
             } elseif ($attempt && $attempt->isFinished($attempt->questions())) {
                 // Questions were removed by an admin mid-attempt; nothing is left to show.
-                $this->saveOrFinish($attempt, $course);
+                $attempt->saveAndGrade($course);
             }
 
             return $attempt?->fresh();
@@ -69,15 +73,8 @@ class TestController extends Controller
     {
         [$course, $progress] = $this->context($slug, $section, $kind);
 
-        // An assessment part is taken once, and only while the assessment is open.
         if ($course->is_assessment && ! $progress->reviewer) {
-            if ($progress->postTestPassed($section)) {
-                return redirect()->route('course.learn', $course->slug)
-                    ->with('message', 'Bagian ini sudah selesai dikerjakan. Silakan lanjut ke bagian berikutnya.');
-            }
-            if (! $course->assessmentIsOpen()) {
-                return redirect()->route('course.show', $course->slug)->with('error', 'Assessment ini belum dibuka atau sudah ditutup.');
-            }
+            return redirect()->route('assessment.exam', [$slug, $section]);
         }
 
         if ($progress->reviewer || ($kind === 'post' && $progress->postTestPending($section))) {
@@ -114,7 +111,7 @@ class TestController extends Controller
     {
         [$course, $progress] = $this->context($slug, $section, $kind);
 
-        if ($progress->reviewer) {
+        if ($progress->reviewer || $course->is_assessment) {
             return redirect()->route('course.test', [$slug, $section, $kind]);
         }
 
@@ -124,7 +121,7 @@ class TestController extends Controller
             // Only the question on screen can be answered; a resubmitted or stale form is ignored.
             if ($attempt && (int) $request->input('index') === $attempt->current_index) {
                 $attempt->answerCurrent($attempt->questions(), $request->input('answer'));
-                $this->saveOrFinish($attempt, $course);
+                $attempt->saveAndGrade($course);
             }
 
             return $attempt?->fresh();
@@ -137,34 +134,9 @@ class TestController extends Controller
         return redirect()->route('course.test', [$slug, $section, $kind]);
     }
 
-    private function saveOrFinish(QuizAttempt $attempt, Course $course): void
-    {
-        $questions = $attempt->questions();
-
-        $finished = $attempt->isFinished($questions);
-
-        // Choice questions are marked right away; a test with essays stays pending until they are marked.
-        if ($finished) {
-            $attempt->grade($questions, $course);
-        }
-
-        $attempt->save();
-
-        // Only after the answers are saved: with a sync queue the job runs at once and must see them.
-        if ($finished && $attempt->isPending()) {
-            GradeEssayAnswers::dispatch($attempt->id);
-        }
-    }
-
     private function afterFinish(QuizAttempt $attempt, Course $course, CourseSection $section)
     {
         $label = ($attempt->kind === 'pre' ? 'Pre-test ' : 'Post-test ').$section->title;
-
-        // An assessment part can't be retaken; the participant goes on to the next part.
-        if ($course->is_assessment) {
-            return redirect()->route('course.learn', $course->slug)
-                ->with('message', "{$label} selesai. Silakan lanjut ke modul berikutnya.");
-        }
 
         if ($attempt->isPending()) {
             return redirect()->route('course.test', [$course->slug, $section, $attempt->kind]);

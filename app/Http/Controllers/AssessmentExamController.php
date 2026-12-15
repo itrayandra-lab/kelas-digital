@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Course;
+use App\Models\CourseQuestion;
+use App\Models\CourseSection;
+use App\Models\QuizAttempt;
+use App\Support\CourseProgress;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+/**
+ * Taking an assessment: the room lists the parts with their hours, and each part is taken on one full-screen page
+ * that talks to the server in JSON, so the browser never leaves full screen between questions.
+ * The server owns every clock (question time and the part's closing time) and counts leaving the screen.
+ */
+class AssessmentExamController extends Controller
+{
+    public function room(string $slug)
+    {
+        [$course, $progress] = $this->context($slug);
+        $sections = $course->sections()->get()->filter(fn ($s) => $progress->sectionHasTest($s, 'post'))->values();
+
+        $attempts = QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)->where('kind', 'post')
+            ->latest('id')->get()->unique('section_id')->keyBy('section_id');
+        // A part left running past its closing time is handed in with what was answered.
+        foreach ($attempts as $attempt) {
+            if ($attempt->isInProgress() && $sections->firstWhere('id', $attempt->section_id)?->schedule() === 'closed') {
+                $attempt->closeOut($attempt->questions());
+                $attempt->saveAndGrade($course);
+            }
+        }
+
+        $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['section_id', 'type', 'duration_seconds'])->groupBy('section_id');
+
+        $parts = $sections->map(fn (CourseSection $s) => [
+            'section' => $s,
+            'attempt' => $attempts->get($s->id),
+            'count' => $questions->get($s->id)?->count() ?? 0,
+            'minutes' => QuizAttempt::minutesFor($questions->get($s->id) ?? collect()),
+        ]);
+
+        return view('assessments.room', compact('course', 'parts'));
+    }
+
+    public function exam(string $slug, CourseSection $section)
+    {
+        [$course, $progress] = $this->context($slug, $section);
+        if ($progress->reviewer) {
+            return redirect()->route('course.test', [$slug, $section, 'post']);
+        }
+
+        return view('assessments.exam', ['course' => $course, 'section' => $section, 'user' => auth()->user()]);
+    }
+
+    public function state(string $slug, CourseSection $section): JsonResponse
+    {
+        [$course] = $this->context($slug, $section);
+
+        return $this->locked($slug, fn () => $this->payload($course, $section, $this->open($course, $section)));
+    }
+
+    public function start(string $slug, CourseSection $section): JsonResponse
+    {
+        [$course] = $this->context($slug, $section);
+
+        return $this->locked($slug, function () use ($course, $section) {
+            $attempt = $this->open($course, $section);
+            if (! $attempt && $section->schedule() === 'open' && $course->assessmentIsOpen() && ! $this->handedIn($course, $section)) {
+                $attempt = QuizAttempt::create([
+                    'user_id' => auth()->id(), 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+                    'status' => 'in_progress', 'current_index' => 0, 'question_started_at' => now(), 'passed' => false, 'answers' => [],
+                ]);
+            }
+
+            return $this->payload($course, $section, $attempt);
+        });
+    }
+
+    public function answer(Request $request, string $slug, CourseSection $section): JsonResponse
+    {
+        [$course] = $this->context($slug, $section);
+
+        return $this->locked($slug, function () use ($request, $course, $section) {
+            $attempt = $this->open($course, $section);
+            // Only the question on screen can be answered; a resubmitted or stale answer is ignored.
+            if ($attempt && (int) $request->input('index') === $attempt->current_index && $section->schedule() !== 'closed') {
+                $attempt->answerCurrent($attempt->questions(), $request->input('answer'));
+                $attempt->saveAndGrade($course);
+            }
+
+            return $this->payload($course, $section, $attempt?->fresh());
+        });
+    }
+
+    public function violation(Request $request, string $slug, CourseSection $section): JsonResponse
+    {
+        [$course] = $this->context($slug, $section);
+        $reason = (string) $request->validate(['reason' => 'required|string|max:60'])['reason'];
+
+        return $this->locked($slug, function () use ($course, $section, $reason) {
+            $attempt = $this->open($course, $section);
+            $restarted = $attempt?->recordViolation($reason) ?? false;
+            $attempt?->save();
+
+            return $this->payload($course, $section, $attempt, $restarted);
+        });
+    }
+
+    /** What the exam page shows next. Expired questions and a closed part are settled here first. */
+    private function payload(Course $course, CourseSection $section, ?QuizAttempt $attempt, bool $restarted = false): JsonResponse
+    {
+        if ($attempt?->isInProgress()) {
+            $questions = $attempt->questions();
+            $current = $questions->get($attempt->current_index);
+
+            if ($section->schedule() === 'closed') {
+                $attempt->closeOut($questions);
+                $attempt->saveAndGrade($course);
+            } elseif ($current && $attempt->timeIsUp($current)) {
+                // The participant left the question until its time ran out: it stays empty.
+                $attempt->answerCurrent($questions, null);
+                $attempt->saveAndGrade($course);
+            } elseif (! $current) {
+                // Questions were removed by an admin mid-attempt; nothing is left to show.
+                $attempt->saveAndGrade($course);
+            }
+        }
+
+        $base = [
+            'roomUrl' => route('assessment.room', $course->slug),
+            'closesIn' => $section->secondsToClose(),
+            'opensIn' => $section->opens_at ? max(0, (int) now()->diffInSeconds($section->opens_at, false)) : 0,
+            'maxWarnings' => QuizAttempt::MAX_WARNINGS,
+        ];
+
+        if (! $attempt?->isInProgress()) {
+            $status = match (true) {
+                $this->handedIn($course, $section) => 'done',
+                $section->schedule() === 'soon' => 'soon',
+                $section->schedule() === 'closed' || ! $course->assessmentIsOpen() => 'closed',
+                default => 'ready',
+            };
+
+            return response()->json($base + ['status' => $status]);
+        }
+
+        $questions = $attempt->questions();
+        $question = $questions->get($attempt->current_index);
+        $limit = QuizAttempt::secondsFor($question);
+        $left = min($attempt->secondsLeft($question), $section->secondsToClose() ?? PHP_INT_MAX);
+
+        return response()->json($base + [
+            'status' => 'question',
+            'restarted' => $restarted,
+            'violations' => $attempt->violations,
+            'restarts' => $attempt->restarts,
+            'index' => $attempt->current_index,
+            'total' => $questions->count(),
+            'limit' => $limit,
+            'left' => $left,
+            'question' => [
+                'type' => $question->type,
+                'text' => $question->question,
+                // Only what the participant needs: never which option is right.
+                'options' => $question->type === 'essay' ? [] : $question->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),
+            ],
+        ]);
+    }
+
+    private function open(Course $course, CourseSection $section): ?QuizAttempt
+    {
+        return QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)
+            ->where('section_id', $section->id)->where('kind', 'post')->where('status', 'in_progress')->first();
+    }
+
+    private function handedIn(Course $course, CourseSection $section): bool
+    {
+        return QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)
+            ->where('section_id', $section->id)->where('kind', 'post')->where('status', '!=', 'in_progress')->exists();
+    }
+
+    /** One write at a time per participant and assessment, so double clicks or two tabs can't race. */
+    private function locked(string $slug, callable $callback): JsonResponse
+    {
+        return Cache::lock('quiz:'.auth()->id().':'.$slug, 15)->block(10, $callback);
+    }
+
+    private function context(string $slug, ?CourseSection $section = null): array
+    {
+        $course = Course::where('slug', $slug)->where('is_assessment', true)->firstOrFail();
+        abort_if($section && $section->course_id !== $course->id, 404);
+        abort_unless(CourseProgress::canStart(auth()->user(), $course), 403);
+
+        $progress = new CourseProgress($course, auth()->user());
+        abort_if($section && ! $progress->sectionHasTest($section, 'post'), 404);
+
+        return [$course, $progress];
+    }
+}

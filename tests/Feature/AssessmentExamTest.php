@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Course;
+use App\Models\CourseSection;
+use App\Models\Enrollment;
+use App\Models\QuizAttempt;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class AssessmentExamTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_parts_follow_their_hours_and_leaving_the_screen_restarts_after_three_warnings(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->travelTo(now()->setTime(14, 30));
+
+        $course = Course::create([
+            'title' => 'Final Assessment', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner',
+        ]);
+        $choice = CourseSection::create(['course_id' => $course->id, 'title' => 'Single Choice', 'order' => 1,
+            'opens_at' => now()->setTime(14, 45), 'closes_at' => now()->setTime(15, 25)]);
+        $essay = CourseSection::create(['course_id' => $course->id, 'title' => 'Essay', 'order' => 2,
+            'opens_at' => now()->setTime(16, 30), 'closes_at' => now()->setTime(17, 10)]);
+        foreach ([1, 2, 3] as $n) {
+            $q = $choice->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => "Soal $n", 'order' => $n]);
+            $q->options()->createMany([['text' => 'Benar', 'is_correct' => true], ['text' => 'Salah', 'is_correct' => false]]);
+        }
+        $essay->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'Ceritakan.', 'order' => 1]);
+
+        $rina = User::factory()->create(['username' => 'rina'])->assignRole('student');
+        Enrollment::create(['user_id' => $rina->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed']);
+        $this->actingAs($rina);
+        $part = fn (string $action, CourseSection $s = null) => route('assessment.'.$action, [$course->slug, $s ?? $choice]);
+
+        // The class flow sends participants to the room, which lists the hours.
+        $this->get(route('course.learn', $course->slug))->assertRedirect(route('assessment.room', $course->slug));
+        $this->get(route('assessment.room', $course->slug))->assertOk()
+            ->assertSeeInOrder(['14.45', 'Single Choice', 'Belum dibuka', 'Istirahat 65 menit', '16.30', 'Essay']);
+
+        // Before its hour a part can't be started.
+        $this->postJson($part('start'))->assertJson(['status' => 'soon']);
+        $this->assertSame(0, QuizAttempt::count());
+
+        // Joining ten minutes late leaves 30 minutes, and the question never shows which option is right.
+        $this->travelTo(now()->setTime(14, 55));
+        $start = $this->postJson($part('start'))->assertJson(['status' => 'question', 'index' => 0, 'total' => 3, 'closesIn' => 30 * 60]);
+        $this->assertArrayNotHasKey('is_correct', $start->json('question.options.0'));
+        $first = $start->json('question.options.0.id');
+        $this->postJson($part('answer'), ['index' => 0, 'answer' => $first])->assertJson(['index' => 1]);
+
+        // Three warnings are counted; the fourth time the part starts over from question 1.
+        foreach ([1, 2, 3] as $n) {
+            $this->postJson($part('violation'), ['reason' => 'Pindah tab'])->assertJson(['violations' => $n, 'restarted' => false, 'index' => 1]);
+            // A blur and a tab switch from one action arrive together and count once.
+            $this->postJson($part('violation'), ['reason' => 'Pindah jendela'])->assertJson(['violations' => $n]);
+            $this->travel(4)->seconds();
+        }
+        $this->postJson($part('violation'), ['reason' => 'Pindah tab'])->assertJson(['restarted' => true, 'index' => 0, 'violations' => 0, 'restarts' => 1]);
+        $this->assertSame([], QuizAttempt::first()->answers);
+
+        // At closing time the part is handed in with what was answered, and nothing more can be sent.
+        $this->postJson($part('answer'), ['index' => 0, 'answer' => $first]);
+        $this->travelTo(now()->setTime(15, 25));
+        $this->getJson($part('state'))->assertJson(['status' => 'done']);
+        $attempt = QuizAttempt::first();
+        $this->assertNotSame('in_progress', $attempt->status);
+        $this->assertSame(33, $attempt->score);
+        $this->postJson($part('start'))->assertJson(['status' => 'done']);
+        $this->assertSame(1, QuizAttempt::count());
+
+        // During the break the room counts down to the next part.
+        $this->get(route('assessment.room', $course->slug))->assertSee('Waktunya istirahat')->assertSee('Essay');
+        $this->postJson($part('start', $essay))->assertJson(['status' => 'soon']);
+    }
+
+    public function test_only_enrolled_participants_reach_the_exam(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = Course::create([
+            'title' => 'Tes', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner',
+        ]);
+        $section = CourseSection::create(['course_id' => $course->id, 'title' => 'Bagian 1', 'order' => 1]);
+        $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'A?', 'order' => 1]);
+
+        $this->actingAs(User::factory()->create(['username' => 'luar'])->assignRole('student'))
+            ->postJson(route('assessment.start', [$course->slug, $section]))->assertForbidden();
+    }
+}

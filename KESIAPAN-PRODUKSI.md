@@ -17,7 +17,7 @@ Perintah ini hanya membaca pengaturan, tidak mengubah apa pun, dan tidak menampi
 
 | Hal | Letak | Kenapa |
 |---|---|---|
-| Rate limiting / throttling | `routes/web.php` (`throttle:`), batas login, daftar, dan Raya di `AppServiceProvider` | Membatasi percobaan login, pendaftaran, checkout, voucher, chat AI, dan daftar event per menit. Menahan tebak password dan spam. |
+| Rate limiting / throttling | `routes/web.php` (`throttle:`), batas login, daftar, dan Raya di `AppServiceProvider` | Membatasi percobaan login, pendaftaran, checkout, voucher, chat AI, daftar event, serta jawaban (120) dan laporan pelanggaran (30) di layar ujian assessment per menit. Menahan tebak password dan spam. |
 | IP pengunjung asli | `bootstrap/app.php` (`trustProxies`) | Hanya IP Cloudflare yang dipercaya. Orang tidak bisa memalsukan IP untuk lolos dari batas di atas. |
 | Health check | `/up`, ditambah cek database di `AppServiceProvider` | Menjawab 200 kalau aplikasi dan database hidup, dan error kalau database mati. Alamat ini yang dipantau layanan uptime. |
 | Header keamanan | `app/Http/Middleware/SecurityHeaders.php` | Situs tidak bisa ditampilkan di dalam iframe situs lain (clickjacking), browser tidak menebak jenis file, alamat halaman tidak bocor ke situs lain, kamera hanya boleh dipakai situs ini (scan tiket), dan HSTS aktif di produksi. |

@@ -34,6 +34,7 @@ use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TestController;
+use App\Http\Controllers\AssessmentExamController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -78,6 +79,15 @@ Route::middleware('auth')->group(function () {
         Route::post('/answer', 'answer')->name('course.test.answer');
     });
     Route::get('/course/{slug}/completed', [LessonController::class, 'completed'])->name('course.completed');
+    // Assessment: a room with the parts' hours, and one full-screen page per part that talks JSON.
+    Route::controller(AssessmentExamController::class)->prefix('/assessment/{slug}')->group(function () {
+        Route::get('/', 'room')->name('assessment.room');
+        Route::get('/bagian/{section}', 'exam')->name('assessment.exam');
+        Route::get('/bagian/{section}/status', 'state')->name('assessment.state');
+        Route::post('/bagian/{section}/mulai', 'start')->name('assessment.start');
+        Route::post('/bagian/{section}/jawab', 'answer')->middleware('throttle:120,1')->name('assessment.answer');
+        Route::post('/bagian/{section}/pelanggaran', 'violation')->middleware('throttle:30,1')->name('assessment.violation');
+    });
 });
 Route::post('/course/{slug}/enroll', [CourseController::class, 'enroll'])->middleware('throttle:10,1')->name('course.enroll');
 // Events: anyone can look; signing up needs an account so name and email come from the profile.

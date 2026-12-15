@@ -24,8 +24,15 @@ class QuizAttempt extends Model
     // The browser sends the answer at 0 seconds; this covers the wait in a busy server's queue, not extra thinking time.
     public const GRACE_SECONDS = 10;
 
+    /** An assessment participant may leave the exam screen this many times, each with a warning; once more restarts the part. */
+    public const MAX_WARNINGS = 3;
+
+    /** One switch away often fires several browser events (blur, hidden, leaving full screen); they count once. */
+    private const VIOLATION_DEBOUNCE_SECONDS = 3;
+
     protected $fillable = [
         'user_id', 'course_id', 'section_id', 'kind', 'status', 'current_index', 'question_started_at',
+        'violations', 'restarts', 'violated_at', 'violation_log',
         'score', 'passed', 'answers', 'essay_marks', 'essay_rubric', 'ai_feedback', 'reviewed_at',
     ];
 
@@ -37,6 +44,8 @@ class QuizAttempt extends Model
         'ai_feedback' => 'array',
         'question_started_at' => 'datetime',
         'reviewed_at' => 'datetime',
+        'violated_at' => 'datetime',
+        'violation_log' => 'array',
     ];
 
     public function user()
@@ -109,6 +118,59 @@ class QuizAttempt extends Model
         $this->answers = $answers;
         $this->current_index++;
         $this->question_started_at = now();
+    }
+
+    /**
+     * The participant left the exam screen. Within MAX_WARNINGS it is only counted; past it the part starts over from
+     * the first question with its answers cleared. The part's closing time doesn't move. Returns true on a restart.
+     */
+    public function recordViolation(string $reason): bool
+    {
+        if ($this->violated_at && $this->violated_at->diffInSeconds(now(), true) < self::VIOLATION_DEBOUNCE_SECONDS) {
+            return false;
+        }
+
+        $log = (array) $this->violation_log;
+        $log[] = ['at' => now()->format('H:i:s'), 'reason' => mb_substr($reason, 0, 60)];
+        $this->fill(['violation_log' => array_slice($log, -30), 'violated_at' => now(), 'violations' => $this->violations + 1]);
+
+        if ($this->violations <= self::MAX_WARNINGS) {
+            return false;
+        }
+
+        $this->fill(['answers' => [], 'current_index' => 0, 'question_started_at' => now(), 'violations' => 0, 'restarts' => $this->restarts + 1]);
+
+        return true;
+    }
+
+    /** The part closed while questions were left: they stay unanswered and the attempt is handed in. */
+    public function closeOut(Collection $questions): void
+    {
+        $answers = (array) $this->answers;
+        foreach ($questions->slice($this->current_index) as $question) {
+            $answers[$question->id] ??= null;
+        }
+        $this->answers = $answers;
+        $this->current_index = $questions->count();
+    }
+
+    /** Saves the attempt; once every question is answered it is scored, and essays go to the AI grader after saving. */
+    public function saveAndGrade(Course $course): void
+    {
+        $questions = $this->questions();
+        $finished = $this->isFinished($questions);
+
+        // Choice questions are marked right away; a test with essays stays pending until they are marked.
+        if ($finished) {
+            $this->grade($questions, $course);
+        }
+
+        $this->save();
+
+        // Only after the answers are saved: with a sync queue the job runs at once and must see them.
+        if ($finished && $this->isPending()) {
+            \App\Jobs\GradeEssayAnswers::dispatch($this->id);
+        }
     }
 
     public function isFinished(Collection $questions): bool
