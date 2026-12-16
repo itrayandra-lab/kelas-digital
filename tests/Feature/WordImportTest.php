@@ -188,6 +188,21 @@ class WordImportTest extends TestCase
         \App\Support\QuestionImport::fromSheet([$head, [1, '', 'Soal satu?', 'x', 'y', 'A'], [2, '', '', 'x', 'y', 'B']], 'post');
     }
 
+    public function test_a_question_moves_to_another_part_until_someone_has_answered_it(): void
+    {
+        $second = CourseSection::create(['course_id' => $this->section->course_id, 'title' => 'Modul 03', 'order' => 2]);
+        $second->questions()->create(['course_id' => $second->course_id, 'kind' => 'post', 'type' => 'single', 'question' => 'Sudah ada', 'order' => 1]);
+        $question = $this->section->questions()->create(['course_id' => $this->section->course_id, 'kind' => 'post', 'type' => 'single', 'question' => 'Pindahkan saya', 'order' => 1]);
+        $form = ['type' => 'single', 'question' => 'Pindahkan saya', 'options' => [['text' => 'Ya'], ['text' => 'Tidak']], 'correct' => ['0']];
+
+        $this->put(route('admin.questions.update', $question), $form + ['section_id' => $second->id])->assertSessionHasNoErrors();
+        $this->assertSame([$second->id, 2], [$question->fresh()->section_id, $question->fresh()->order]);
+
+        \App\Models\QuizAttempt::create(['user_id' => auth()->id(), 'course_id' => $second->course_id, 'section_id' => $second->id, 'kind' => 'post', 'status' => 'in_progress', 'passed' => false, 'score' => 0, 'answers' => [], 'total_questions' => 1, 'correct_answers' => 0]);
+        $this->put(route('admin.questions.update', $question), $form + ['section_id' => $this->section->id])->assertSessionHasErrors('section_id');
+        $this->assertSame($second->id, $question->fresh()->section_id);
+    }
+
     private function p(string $text, ?string $style = null): string
     {
         $runs = collect(explode("\n", $text))->map(fn ($line) => '<w:r><w:t xml:space="preserve">'.e($line).'</w:t></w:r>')->implode('<w:r><w:br/></w:r>');

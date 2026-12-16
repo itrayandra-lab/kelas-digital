@@ -222,6 +222,7 @@ Route::prefix('admin')
             Route::get('assessments/{assessment}/jawaban/{user}', 'person')->name('assessments.person');
             Route::post('assessments/{assessment}/kompetensi', 'storeDimension')->name('assessments.dimensions.store');
             Route::post('assessments/{assessment}/kompetensi/human-framework', 'storeFramework')->name('assessments.dimensions.framework');
+            Route::put('assessments/{assessment}/bobot', 'updateWeights')->name('assessments.weights');
             Route::put('kompetensi/{dimension}', 'updateDimension')->name('assessments.dimensions.update');
             Route::delete('kompetensi/{dimension}', 'destroyDimension')->name('assessments.dimensions.destroy');
         });

@@ -228,6 +228,16 @@ class EmployeeAssessmentTest extends TestCase
         $this->assertSame(12, $course->dimensions()->count());
         $this->assertSame(40, $course->dimensions()->sum('weight'));
         $this->assertSame(3, $course->dimensions()->where('pillar', 'Smart Human')->count());
-        $this->get(route('admin.assessments.results', $course))->assertOk()->assertSee('Indikator: Kejujuran');
+        $this->get(route('admin.assessments.results', $course))->assertOk()->assertSee('Indikator: Kejujuran')->assertSee('Bagi rata');
+
+        // All weights are saved together and must come to 100%, or all 0 for a plain average.
+        $ids = $course->dimensions()->orderBy('id')->pluck('id');
+        $this->put(route('admin.assessments.weights', $course), ['weights' => $ids->mapWithKeys(fn ($id) => [$id => 10])->all()])->assertSessionHasErrors('weights');
+        $this->assertSame(40, $course->dimensions()->sum('weight'));
+        $weights = $ids->mapWithKeys(fn ($id, $i) => [$id => $i < 4 ? 25 : 0])->all();
+        $this->put(route('admin.assessments.weights', $course), ['weights' => $weights])->assertSessionHasNoErrors();
+        $this->assertSame(100, $course->dimensions()->sum('weight'));
+        $this->put(route('admin.assessments.weights', $course), ['weights' => array_map(fn () => 0, $weights)])->assertSessionHasNoErrors();
+        $this->assertSame(0, $course->dimensions()->sum('weight'));
     }
 }

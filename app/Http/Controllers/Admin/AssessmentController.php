@@ -85,7 +85,29 @@ class AssessmentController extends Controller
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
 
-        return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment)]);
+        $questionCounts = CourseQuestion::where('course_id', $assessment->id)->where('kind', 'post')->whereNotNull('dimension_id')
+            ->selectRaw('dimension_id, count(*) as total')->groupBy('dimension_id')->pluck('total', 'dimension_id');
+
+        return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'questionCounts' => $questionCounts]);
+    }
+
+    /** All weights in one go, so the admin sees the total while typing; it must come to 100%, or all 0 for a plain average. */
+    public function updateWeights(Request $request, Course $assessment)
+    {
+        $ids = $this->assessment($assessment)->dimensions()->pluck('id');
+        $weights = $request->validate([
+            'weights' => 'required|array',
+            'weights.*' => 'required|integer|min:0|max:100',
+        ], array_fill_keys(['weights.*.required', 'weights.*.integer', 'weights.*.min', 'weights.*.max'], 'Bobot diisi angka 0 sampai 100.'))['weights'];
+        $weights = collect($weights)->only($ids->all());
+        if (! in_array($weights->sum(), [0, 100], true)) {
+            return back()->withErrors(['weights' => "Total bobot {$weights->sum()}%. Buat pas 100%, atau semuanya 0."]);
+        }
+        $weights->each(fn ($weight, $id) => AssessmentDimension::whereKey($id)->update(['weight' => $weight]));
+
+        return redirect()->route('admin.assessments.results', $assessment)->with('success', $weights->sum()
+            ? 'Bobot disimpan. Nilai akhir peserta dihitung ulang memakai bobot ini.'
+            : 'Semua bobot 0: nilai akhir memakai rata-rata semua soal.');
     }
 
     /** Everyone taking the assessment, with how far they got in each part; filter by company, division or name. */
@@ -398,7 +420,7 @@ class AssessmentController extends Controller
     {
         return $request->validate([
             'name' => 'required|string|max:100',
-            'weight' => 'required|integer|min:0|max:100',
+            'weight' => 'sometimes|required|integer|min:0|max:100',
             'low_label' => 'nullable|string|max:60',
             'high_label' => 'nullable|string|max:60',
         ], [

@@ -221,12 +221,23 @@ class CurriculumController extends Controller
 
     public function updateQuestion(Request $request, CourseQuestion $question)
     {
-        DB::transaction(function () use ($request, $question) {
-            $question->update($this->questionData($request, $question->kind, $question->course));
+        $move = $request->filled('section_id') && (int) $request->input('section_id') !== $question->section_id
+            ? $question->course->sections()->where('is_profiling', false)->findOrFail((int) $request->input('section_id'))
+            : null;
+        // Answers already given are tied to the part they were asked in.
+        if ($move && QuizAttempt::where('course_id', $question->course_id)->whereIn('section_id', [$question->section_id, $move->id])->exists()) {
+            throw ValidationException::withMessages(['section_id' => 'Sudah ada peserta yang mengerjakan bagian ini, jadi soalnya tidak bisa dipindah lagi.']);
+        }
+
+        DB::transaction(function () use ($request, $question, $move) {
+            $question->update($this->questionData($request, $question->kind, $question->course) + ($move ? [
+                'section_id' => $move->id,
+                'order' => (int) $move->questions()->where('kind', $question->kind)->max('order') + 1,
+            ] : []));
             $this->syncOptions($question, $request);
         });
 
-        return $this->back($question->course, 'Soal disimpan.', 'tes');
+        return $this->back($question->course, $move ? "Soal disimpan dan dipindah ke {$move->title}." : 'Soal disimpan.', 'tes');
     }
 
     /**

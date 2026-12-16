@@ -113,6 +113,19 @@
         @endif
     @endif
 
+    @php $targets = $question ? $course->sections->where('is_profiling', false) : collect(); @endphp
+    @if($targets->count() > 1)
+        <div>
+            <label for="section_{{ $formId }}" class="block text-sm font-medium text-gray-700 mb-1">Bagian</label>
+            <select name="section_id" id="section_{{ $formId }}" class="w-full md:w-80 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                @foreach($targets as $target)
+                    <option value="{{ $target->id }}" @selected($target->id === $question->section_id)>{{ $target->title }}</option>
+                @endforeach
+            </select>
+            <p class="mt-1 text-xs text-gray-500">Ganti untuk memindahkan soal ini ke bagian lain. Soal ditaruh di urutan paling akhir bagian itu.</p>
+        </div>
+    @endif
+
     <div x-show="type === 'true_false'">
         <span class="block text-sm font-medium text-gray-700 mb-1">Jawaban yang benar</span>
         <div class="flex gap-3">
