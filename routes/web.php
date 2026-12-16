@@ -351,6 +351,8 @@ Route::prefix('admin')
         Route::middleware('can:manage site settings')->group(function () {
             Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
             Route::put('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
+            Route::get('pengaturan-ujian', [SiteSettingsController::class, 'exam'])->name('exam-settings.index');
+            Route::put('pengaturan-ujian', [SiteSettingsController::class, 'updateExam'])->name('exam-settings.update');
 
             Route::controller(AdminHomepageController::class)->prefix('beranda')->name('homepage.')->group(function () {
                 Route::get('/', 'index')->name('index');

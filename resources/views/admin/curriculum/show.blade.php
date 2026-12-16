@@ -225,8 +225,8 @@
             <div class="text-sm text-gray-600 space-y-2">
                 <p>
                     Setiap modul punya <strong>pre-test</strong> (pilihan ganda &amp; benar/salah, cukup dikerjakan) dan <strong>post-test</strong>
-                    (boleh essay, harus lulus sebelum modul berikutnya terbuka). Soal muncul satu per satu: {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik per soal pilihan
-                    dan {{ \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60 }} menit per essay. Essay dinilai AI berdasarkan kunci jawaban, atau kamu nilai sendiri di tab Jawaban.
+                    (boleh essay, harus lulus sebelum modul berikutnya terbuka). Soal muncul satu per satu: {{ \App\Models\QuizAttempt::rule('choice_seconds') }} detik per soal pilihan
+                    dan {{ \App\Models\QuizAttempt::rule('essay_seconds') / 60 }} menit per essay. Essay dinilai AI berdasarkan kunci jawaban, atau kamu nilai sendiri di tab Jawaban.
                 </p>
                 <p>
                     Nilai post-test yang berisi essay: soal pilihan dan essay dinilai terpisah lalu digabung, seperti ujian sekolah.

@@ -220,6 +220,9 @@
                     <a href="{{ route('admin.site-settings.index') }}" class="{{ $link(request()->routeIs('admin.site-settings.*')) }}">
                         <i class="fas fa-cog mr-3 text-base" aria-hidden="true"></i> Pengaturan Situs
                     </a>
+                    <a href="{{ route('admin.exam-settings.index') }}" class="{{ $link(request()->routeIs('admin.exam-settings.*')) }}">
+                        <i class="fas fa-stopwatch mr-3 text-base" aria-hidden="true"></i> Pengaturan Ujian
+                    </a>
                     @endcan
                     @can('view share domains')
                     <a href="{{ route('admin.share-domains.index') }}" class="{{ $link(request()->routeIs('admin.share-domains.*')) }}">

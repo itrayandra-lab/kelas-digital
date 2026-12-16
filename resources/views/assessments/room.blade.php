@@ -243,7 +243,7 @@
     <ul class="ar-rules">
         <li><i class="fas fa-expand" aria-hidden="true"></i><span><b>Layar penuh</b>Setiap bagian dikerjakan dalam layar penuh. Pastikan internet stabil.</span></li>
         <li><i class="far fa-clock" aria-hidden="true"></i><span><b>Waktu per soal</b>Soal yang sudah lewat tidak bisa dibuka lagi. Telat mulai, waktumu ikut berkurang.</span></li>
-        <li class="warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span><b>{{ \App\Models\QuizAttempt::MAX_WARNINGS }} kali peringatan</b>Pindah tab, keluar layar penuh, atau Print Screen dicatat. Setelah itu bagian diulang dari awal, jam tutup tetap.</span></li>
+        <li class="warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span><b>{{ \App\Models\QuizAttempt::rule('max_warnings') }} kali peringatan</b>Pindah tab, keluar layar penuh, atau Print Screen dicatat. Setelah itu bagian diulang dari awal, jam tutup tetap.</span></li>
         <li><i class="fas fa-keyboard" aria-hidden="true"></i><span><b>Ketik sendiri</b>Soal tidak bisa disalin dan jawaban esai tidak bisa ditempel.</span></li>
     </ul>
 </div>

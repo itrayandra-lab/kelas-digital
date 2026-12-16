@@ -172,7 +172,7 @@ class TestController extends Controller
             return 0;
         }
 
-        return max(0, QuizAttempt::RETAKE_WAIT_SECONDS - (int) $last->updated_at->diffInSeconds(now(), true));
+        return max(0, QuizAttempt::rule('retake_minutes') * 60 - (int) $last->updated_at->diffInSeconds(now(), true));
     }
 
     private function openAttempt(Course $course, CourseSection $section, string $kind): ?QuizAttempt

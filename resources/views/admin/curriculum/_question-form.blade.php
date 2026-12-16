@@ -3,7 +3,7 @@
     $isTf = $question?->type === 'true_false';
     $keep = old('_form') === $formId;
     $assess = $course->is_assessment;
-    $essaySeconds = $assess ? \App\Models\QuizAttempt::ASSESSMENT_SECONDS_PER_ESSAY : \App\Models\QuizAttempt::SECONDS_PER_ESSAY;
+    $essaySeconds = $assess ? \App\Models\QuizAttempt::rule('assessment_essay_seconds') : \App\Models\QuizAttempt::rule('essay_seconds');
     $state = [
         'type' => $question?->type ?? 'single',
         'options' => ($question && ! $isTf && $question->options->isNotEmpty())
@@ -185,9 +185,9 @@
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Durasi menjawab (detik)</label>
         <input type="number" name="duration_seconds" x-model="durationSeconds" :value="durationSeconds"
-            min="5" max="600" :placeholder="type === 'essay' ? 'otomatis {{ $essaySeconds }}' : 'otomatis {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }}'"
+            min="5" max="600" :placeholder="type === 'essay' ? 'otomatis {{ $essaySeconds }}' : 'otomatis {{ \App\Models\QuizAttempt::rule('choice_seconds') }}'"
             class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-        <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: {{ \App\Models\QuizAttempt::SECONDS_PER_CHOICE }} detik untuk pilihan ganda dan benar/salah, {{ $essaySeconds / 60 }} menit untuk essay.</p>
+        <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: {{ \App\Models\QuizAttempt::rule('choice_seconds') }} detik untuk pilihan ganda dan benar/salah, {{ $essaySeconds / 60 }} menit untuk essay.</p>
     </div>
 
     <div class="flex gap-2">

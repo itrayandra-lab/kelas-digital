@@ -171,7 +171,7 @@
         <ul class="ex-rules">
             <li><i class="fas fa-expand" aria-hidden="true"></i><span>Layar akan menjadi penuh. Tetap di layar ini sampai bagian selesai.</span></li>
             <li><i class="far fa-clock" aria-hidden="true"></i><span>Setiap soal punya waktu sendiri. Soal yang sudah lewat tidak bisa dibuka lagi.</span></li>
-            <li class="warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Pindah tab atau aplikasi, keluar dari layar penuh, dan Print Screen dicatat. Setelah {{ \App\Models\QuizAttempt::MAX_WARNINGS }} peringatan, bagian ini diulang dari soal pertama.</span></li>
+            <li class="warn"><i class="fas fa-triangle-exclamation" aria-hidden="true"></i><span>Pindah tab atau aplikasi, keluar dari layar penuh, dan Print Screen dicatat. Setelah {{ \App\Models\QuizAttempt::rule('max_warnings') }} peringatan, bagian ini diulang dari soal pertama.</span></li>
         </ul>
         <button type="button" class="ex-btn block" id="btn-start"><i class="fas fa-play" aria-hidden="true"></i> <span id="btn-start-label">Mulai dalam layar penuh</span></button>
     </div>

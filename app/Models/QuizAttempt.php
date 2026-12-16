@@ -12,25 +12,27 @@ use Illuminate\Support\Collection;
  */
 class QuizAttempt extends Model
 {
-    /** Set by the course owner: 1 minute per choice question, 3 minutes per essay. */
-    public const SECONDS_PER_CHOICE = 60;
-
-    public const SECONDS_PER_ESSAY = 180;
-
-    public const ASSESSMENT_SECONDS_PER_ESSAY = 240;
+    /**
+     * Exam timing the admin sets in Admin > Pengaturan Ujian (settings key exam_<name>); these are the starting values.
+     * A question with its own time (duration_seconds) keeps that time.
+     */
+    public const RULES = [
+        'choice_seconds' => 60,
+        'essay_seconds' => 180,
+        // Assessment essays are cases with guiding questions (Blueprint V1.5), so they get longer.
+        'assessment_essay_seconds' => 240,
+        // A test can be taken again this long after the previous attempt finished.
+        'retake_minutes' => 5,
+        // An assessment participant may leave the exam screen this many times, each with a warning; once more restarts the part.
+        'max_warnings' => 3,
+    ];
 
     /** Multiple choice in an assessment: pick exactly this many (AMM-02, six options, pick three). */
     public const ASSESSMENT_MULTIPLE_PICKS = 3;
 
-    /** A test can be taken again this long after the previous attempt finished. */
-    public const RETAKE_WAIT_SECONDS = 300;
-
     /** Allowance for network delay between the timer running out and the answer arriving. */
     // The browser sends the answer at 0 seconds; this covers the wait in a busy server's queue, not extra thinking time.
     public const GRACE_SECONDS = 10;
-
-    /** An assessment participant may leave the exam screen this many times, each with a warning; once more restarts the part. */
-    public const MAX_WARNINGS = 3;
 
     /** One switch away often fires several browser events (blur, hidden, leaving full screen); they count once. */
     private const VIOLATION_DEBOUNCE_SECONDS = 3;
@@ -87,18 +89,22 @@ class QuizAttempt extends Model
         return $this->status === 'pending';
     }
 
+    public static function rule(string $name): int
+    {
+        return (int) Setting::get('exam_'.$name, self::RULES[$name]);
+    }
+
     public static function secondsFor(CourseQuestion $question): int
     {
         if ($question->duration_seconds) {
             return (int) $question->duration_seconds;
         }
         if ($question->type !== 'essay') {
-            return self::SECONDS_PER_CHOICE;
+            return self::rule('choice_seconds');
         }
 
-        // Assessment essays are cases with guiding questions (Blueprint V1.5): 4 minutes each.
         return in_array($question->course_id, once(fn () => Course::where('is_assessment', true)->pluck('id')->all()))
-            ? self::ASSESSMENT_SECONDS_PER_ESSAY : self::SECONDS_PER_ESSAY;
+            ? self::rule('assessment_essay_seconds') : self::rule('essay_seconds');
     }
 
     /** Total time for a set of questions, for showing "20 menit" before a test starts. */
@@ -135,7 +141,7 @@ class QuizAttempt extends Model
     }
 
     /**
-     * The participant left the exam screen. Within MAX_WARNINGS it is only counted; past it the part starts over from
+     * The participant left the exam screen. Within the max_warnings rule it is only counted; past it the part starts over from
      * the first question with its answers cleared. The part's closing time doesn't move. Returns true on a restart.
      */
     public function recordViolation(string $reason): bool
@@ -148,7 +154,7 @@ class QuizAttempt extends Model
         $log[] = ['at' => now()->format('H:i:s'), 'reason' => mb_substr($reason, 0, 60)];
         $this->fill(['violation_log' => array_slice($log, -30), 'violated_at' => now(), 'violations' => $this->violations + 1]);
 
-        if ($this->violations <= self::MAX_WARNINGS) {
+        if ($this->violations <= self::rule('max_warnings')) {
             return false;
         }
 

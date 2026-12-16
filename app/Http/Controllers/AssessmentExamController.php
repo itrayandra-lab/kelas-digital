@@ -164,7 +164,7 @@ class AssessmentExamController extends Controller
             'roomUrl' => route('assessment.room', $course->slug),
             'closesIn' => $section->secondsToClose(),
             'opensIn' => $section->opens_at ? max(0, (int) now()->diffInSeconds($section->opens_at, false)) : 0,
-            'maxWarnings' => QuizAttempt::MAX_WARNINGS,
+            'maxWarnings' => QuizAttempt::rule('max_warnings'),
         ];
 
         if (! $attempt?->isInProgress()) {

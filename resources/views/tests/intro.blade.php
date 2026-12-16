@@ -10,8 +10,8 @@
 
 @section('content')
 @php
-    $choiceSeconds = \App\Models\QuizAttempt::SECONDS_PER_CHOICE;
-    $essayMinutes = \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60;
+    $choiceSeconds = \App\Models\QuizAttempt::rule('choice_seconds');
+    $essayMinutes = \App\Models\QuizAttempt::rule('essay_seconds') / 60;
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
 
@@ -96,7 +96,7 @@
                         <li>Setiap soal pilihan punya waktu {{ $choiceSeconds }} detik{{ $hasEssay ? ', dan setiap soal essay '.$essayMinutes.' menit' : '' }}. Kalau waktunya habis, soal itu dianggap kosong dan langsung lanjut.</li>
                         <li>Sudah yakin dengan jawabanmu? Klik <strong>Lanjut</strong> tanpa menunggu waktu habis.</li>
                         <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
-                        <li>Tes bisa diulang {{ \App\Models\QuizAttempt::RETAKE_WAIT_SECONDS / 60 }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
+                        <li>Tes bisa diulang {{ \App\Models\QuizAttempt::rule('retake_minutes') }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
                         @if($hasEssay)
                             <li>Jawaban essay dibandingkan dengan kunci jawaban pengajar, bukan dinilai dari panjang tulisan atau tata bahasa. Nilainya muncul beberapa menit setelah tes selesai.</li>
                             @if($kind === 'post' && ! $course->is_assessment && $questions->contains(fn ($q) => $q->type !== 'essay'))<li>Nilai akhir post-test: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%.</li>@endif
@@ -256,8 +256,8 @@
 @push('scripts')
 @include('partials.tour-assets')
 @php
-    $choiceSeconds = \App\Models\QuizAttempt::SECONDS_PER_CHOICE;
-    $essayMinutes = \App\Models\QuizAttempt::SECONDS_PER_ESSAY / 60;
+    $choiceSeconds = \App\Models\QuizAttempt::rule('choice_seconds');
+    $essayMinutes = \App\Models\QuizAttempt::rule('essay_seconds') / 60;
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
 @endphp
