@@ -9,8 +9,9 @@
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Data Karyawan</h1>
         <p class="mt-1 text-gray-600 max-w-2xl">
-            Karyawan mendaftar sendiri di <a href="{{ route('employee.search') }}" target="_blank" class="font-semibold text-primary-700 underline">{{ url('/karyawan') }}</a>:
-            cari nama, isi ID karyawan, buat password. Setelah itu mereka masuk dengan ID karyawan sebagai nama pengguna.
+            Karyawan masuk di <a href="{{ route('employee.sso') }}" target="_blank" class="font-semibold text-primary-700 underline">{{ url('/karyawan') }}</a>
+            dengan akun Raycorp (SSO). Email akun Raycorp mereka harus sama dengan email di data ini. Karyawan tanpa email belum bisa masuk:
+            lengkapi emailnya di file HR, lalu unggah ulang.
         </p>
     </div>
     <div class="flex gap-3 text-center">
@@ -79,6 +80,7 @@
                                 <div class="text-xs text-gray-500 mt-1">{{ $employee->claimed_at?->translatedFormat('j M Y, H.i') }}</div>
                             @else
                                 <span class="px-2 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">Belum daftar</span>
+                                @unless ($employee->email)<div class="text-xs text-red-700 mt-1">Email kosong, belum bisa masuk</div>@endunless
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">

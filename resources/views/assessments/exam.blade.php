@@ -89,7 +89,7 @@
     .ex-btn { display:inline-flex; align-items:center; justify-content:center; gap:.55rem; min-height:52px; padding:.8rem 1.6rem; border:0; border-radius:14px; background:var(--blue); color:#fff; font:inherit; font-weight:700; font-size:1rem; cursor:pointer; text-decoration:none; touch-action:manipulation; transition:background .15s, transform .1s; }
     .ex-btn:hover { background:var(--blue-d); }
     .ex-btn:active { transform:scale(.98); }
-    .ex-btn:disabled { opacity:.6; cursor:wait; }
+    .ex-btn:disabled { opacity:.6; cursor:not-allowed; }
     .ex-btn.block { width:100%; }
     .ex-btn:focus-visible { outline:2px solid var(--blue); outline-offset:3px; }
 
@@ -301,14 +301,19 @@
         window.scrollTo(0, 0);
     }
 
-    // "Pick exactly N": no more than N can be ticked, and the answer goes only once N are ticked.
+    // The next button waits for an answer: one choice, exactly N for "pick N", any tick for "pick all", or some essay text.
+    // A time-up still sends whatever is there (submit() does not check the button).
     var nextLabel = '';
     function countPicks(e) {
-        var need = state.question.picks, btn = $('btn-next');
+        var q = state.question, need = q.picks, btn = $('btn-next');
         var checked = document.querySelectorAll('#q-opts input:checked');
         if (need && e && e.target.checked && checked.length > need) { e.target.checked = false; toast('Cukup ' + need + ' jawaban. Hapus satu dulu kalau mau ganti.'); checked = document.querySelectorAll('#q-opts input:checked'); }
-        btn.disabled = !!need && checked.length !== need;
-        btn.innerHTML = need && checked.length !== need ? 'Pilih ' + need + ' jawaban (' + checked.length + '/' + need + ')' : nextLabel;
+        var label = nextLabel;
+        if (q.type === 'essay') { if (!$('q-essay').value.trim()) label = 'Tulis jawaban dulu'; }
+        else if (need) { if (checked.length !== need) label = 'Pilih ' + need + ' jawaban (' + checked.length + '/' + need + ')'; }
+        else if (!checked.length) label = 'Pilih jawaban dulu';
+        btn.disabled = label !== nextLabel;
+        btn.innerHTML = label;
     }
 
     function drawStrikes(s) {
@@ -391,7 +396,7 @@
     ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function (type) {
         document.addEventListener(type, function (e) { if (e.target.id !== 'q-essay' || type === 'copy' || type === 'cut' || type === 'contextmenu') e.preventDefault(); });
     });
-    $('q-essay').addEventListener('input', function () { $('q-count').textContent = this.value.length + '/5000'; });
+    $('q-essay').addEventListener('input', function () { $('q-count').textContent = this.value.length + '/5000'; countPicks(); });
     ['paste', 'drop'].forEach(function (type) {
         $('q-essay').addEventListener(type, function (e) { e.preventDefault(); toast('Jawaban harus diketik sendiri.'); });
     });

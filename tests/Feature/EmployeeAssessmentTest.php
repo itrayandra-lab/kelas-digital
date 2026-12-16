@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class EmployeeAssessmentTest extends TestCase
@@ -25,32 +26,65 @@ class EmployeeAssessmentTest extends TestCase
         ]);
     }
 
-    public function test_employee_claims_their_name_with_the_employee_id_and_lands_enrolled(): void
+    public function test_employee_signs_in_with_sso_and_lands_enrolled(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $course = $this->assessment();
-        $siti = Employee::create(['code' => '10234', 'name' => 'Siti Contoh', 'company' => 'PT Contoh', 'division' => 'Produksi']);
+        $siti = Employee::create(['code' => '10234', 'name' => 'Siti Contoh', 'email' => 'siti@raycorp.test', 'company' => 'PT Contoh', 'division' => 'Produksi']);
+        config(['services.ssoraycorp' => ['issuer' => 'https://sso.test', 'client_id' => 'rayacademy', 'client_secret' => 's3cret', 'redirect_uri' => 'https://rayacademy.test/auth/sso/callback']]);
 
-        $this->get(route('employee.search', ['nama' => 'sit']))->assertOk()->assertSee('Siti Contoh')->assertSee('Ini saya');
-        $this->get(route('employee.search', ['nama' => 'si']))->assertDontSee('Siti Contoh');
+        // A real RSA key signs the id_token, so the JWK-to-PEM conversion and the signature check run for real.
+        // The tiny config file lets PHP on Windows make a key without a system openssl.cnf.
+        $cnf = tempnam(sys_get_temp_dir(), 'ossl');
+        file_put_contents($cnf, "[req]\ndistinguished_name=dn\n[dn]\n");
+        $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA, 'config' => $cnf]);
+        $rsa = openssl_pkey_get_details($key)['rsa'];
+        $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
+        $email = 'siti@raycorp.test';
+        $idToken = function (string $nonce) use ($key, $b64) {
+            $head = $b64(json_encode(['alg' => 'RS256', 'kid' => 'k1']));
+            $body = $b64(json_encode(['iss' => 'https://sso.test', 'aud' => 'rayacademy', 'exp' => time() + 300, 'nonce' => $nonce]));
+            openssl_sign("$head.$body", $sig, $key, OPENSSL_ALGO_SHA256);
 
-        // A wrong ID never creates an account.
-        $this->post(route('employee.claim', $siti), ['code' => '99999', 'password' => 'Rahasia123', 'password_confirmation' => 'Rahasia123'])
-            ->assertSessionHasErrors('code');
+            return "$head.$body.".$b64($sig);
+        };
+        Http::fake(function ($request) use (&$email, $idToken, $rsa, $b64) {
+            return match (true) {
+                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at', 'id_token' => $idToken(session('sso_test_nonce'))]),
+                str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => $email, 'name' => 'Siti']),
+                str_ends_with($request->url(), '/oauth/jwks') => Http::response(['keys' => [
+                    ['kty' => 'RSA', 'kid' => 'other', 'n' => $b64(str_repeat("\x01", 256)), 'e' => 'AQAB'],
+                    ['kty' => 'RSA', 'kid' => 'k1', 'n' => $b64($rsa['n']), 'e' => $b64($rsa['e'])],
+                ]]),
+            };
+        });
+        $signIn = function () {
+            $this->get(route('sso.redirect'))->assertRedirectContains('https://sso.test/oauth/authorize?')->assertRedirectContains('code_challenge_method=S256');
+            session(['sso_test_nonce' => session('sso_nonce')]);
+
+            return $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]));
+        };
+
+        $this->get(route('employee.sso'))->assertOk()->assertSee('Masuk dengan akun Raycorp');
+
+        // A state that doesn't match, or an email HR doesn't have, never signs anyone in.
+        $this->get(route('sso.redirect'));
+        $this->get(route('sso.callback', ['code' => 'c', 'state' => 'palsu']))->assertSessionHasErrors('sso');
+        $email = 'orang.lain@luar.test';
+        $signIn()->assertSessionHasErrors('sso');
         $this->assertGuest();
 
-        $this->post(route('employee.claim', $siti), ['code' => '10234', 'password' => 'Rahasia123', 'password_confirmation' => 'Rahasia123'])
-            ->assertRedirect('/dashboard');
+        $email = 'siti@raycorp.test';
+        $signIn()->assertRedirect('/dashboard');
         $user = User::where('username', '10234')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertSame($user->id, $siti->fresh()->user_id);
         $this->assertTrue($user->enrollments()->where('course_id', $course->id)->where('payment_status', 'completed')->exists());
 
-        // The name can't be claimed twice, and the employee ID now signs in.
+        // Signing in again reuses the same account.
         auth()->logout();
-        $this->post(route('employee.claim', $siti), ['code' => '10234', 'password' => 'Lainlagi123', 'password_confirmation' => 'Lainlagi123'])
-            ->assertSessionHasErrors('code');
-        $this->post('/login', ['login' => '10234', 'password' => 'Rahasia123'])->assertRedirect('/dashboard');
+        $signIn()->assertRedirect('/dashboard');
+        $this->assertSame(1, User::where('email', 'siti@raycorp.test')->count());
     }
 
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void
