@@ -2,6 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\AssessmentDimension;
+use App\Models\CourseSection;
+use App\Models\QuizAttempt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -429,5 +434,60 @@ class QuestionImport
         }
 
         return $paragraphs;
+    }
+
+    /**
+     * Saves parsed questions into an empty part. Codes D01 to D12 bring the Human Framework with them; an unknown
+     * competency or a wrong pick-three key leaves nothing behind. Returns how many framework competencies were added.
+     */
+    public static function save(CourseSection $section, array $questions, string $kind): int
+    {
+        if (! $section->course->is_assessment && collect($questions)->contains('type', 'scale')) {
+            throw ValidationException::withMessages(['file' => 'Soal skala (kolom Skor) hanya untuk assessment. Di kelas, pakai kolom Kunci.']);
+        }
+
+        if ($section->course->is_assessment) {
+            foreach ($questions as $i => $q) {
+                if (($q['type'] ?? null) === 'multiple' && count($q['options']) > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS
+                    && collect($q['options'])->where('is_correct', true)->count() !== QuizAttempt::ASSESSMENT_MULTIPLE_PICKS) {
+                    throw ValidationException::withMessages(['file' => 'Soal no. '.($i + 1).': Multiple Choice assessment harus punya tepat '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' kunci, karena peserta wajib memilih '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' jawaban.']);
+                }
+            }
+        }
+
+        // One transaction: a file refused below (an unknown competency) leaves no framework or questions behind.
+        return DB::transaction(function () use ($questions, $section, $kind) {
+            // A file using the blueprint codes D01 to D12 brings the Human Framework with it, so the admin needn't set it up first.
+            $installed = 0;
+            $codes = collect($questions)->pluck('dimension')->filter()->map(fn ($d) => strtoupper(trim($d)));
+            if ($section->course->is_assessment && $codes->contains(fn ($c) => preg_match('/^D(0[1-9]|1[0-2])\b/', $c))) {
+                $installed = AssessmentDimension::installFramework($section->course);
+            }
+
+            // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
+            $dimensions = $section->course->dimensions()->get(['id', 'name']);
+            $unknown = [];
+            foreach ($questions as $i => $q) {
+                $wanted = strtolower(trim((string) ($q['dimension'] ?? '')));
+                $questions[$i]['dimension_id'] = $wanted === '' ? null : $dimensions->first(fn ($d) => strtolower($d->name) === $wanted || str_starts_with(strtolower($d->name), $wanted.' '))?->id;
+                if ($wanted !== '' && ! $questions[$i]['dimension_id']) {
+                    $unknown[] = $q['dimension'];
+                }
+            }
+            if ($unknown) {
+                throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
+            }
+
+            foreach ($questions as $i => $q) {
+                $question = $section->questions()->create([
+                    'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'], 'question' => $q['question'],
+                    'answer_key' => $q['answer_key'] ?? null, 'rubric' => $q['rubric'] ?? null, 'order' => $i + 1,
+                    'dimension_id' => $q['dimension_id'], 'duration_seconds' => $q['duration_seconds'] ?? null,
+                ]);
+                $question->options()->createMany($q['options'] ?? []);
+            }
+
+            return $installed;
+        });
     }
 }

@@ -13,6 +13,11 @@ use App\Models\User;
 use App\Support\AssessmentResults;
 use App\Support\Csv;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -36,18 +41,7 @@ class AssessmentController extends Controller
     public function store(Request $request)
     {
         [$data, $parts] = $this->validated($request);
-        $assessment = Course::create($data + [
-            'is_assessment' => true,
-            'course_type' => 'free',
-            'price' => 0,
-            'level' => 'Beginner',
-            'instructor' => 'Tim RayAcademy',
-            'thumbnail' => 'default-course.jpg',
-            'trailer_video_id' => null,
-            // Every hand-in counts as done; there is no pass mark.
-            'post_test_pass_score' => 0,
-            'created_by' => $request->user()->id,
-        ]);
+        $assessment = Course::createAssessment($data, $request->user()->id);
         $this->syncParts($assessment, $parts);
         $this->enrollEmployees($assessment);
 
@@ -229,7 +223,7 @@ class AssessmentController extends Controller
         })->sortBy(fn ($p) => [['working' => 0, 'between' => 1, 'idle' => 2][$p['state']], $p['name']])->values();
 
         // shortcut: the ranking is recomputed at most every 15 seconds however many admins watch.
-        $board = \Illuminate\Support\Facades\Cache::remember("assessment-board:{$assessment->id}", 15, fn () => AssessmentResults::for($assessment->load('dimensions'))
+        $board = Cache::remember("assessment-board:{$assessment->id}", 15, fn () => AssessmentResults::for($assessment->load('dimensions'))
             ->take(10)->map(fn ($r) => ['rank' => $r['rank'], 'name' => $r['user']->name, 'company' => $r['user']->company_code,
                 'final' => $r['final'], 'parts' => $r['parts'], 'unmarked' => $r['unmarked']])->values());
 
@@ -332,7 +326,7 @@ class AssessmentController extends Controller
      * The assessment's fields plus its parts. With a date, each part gets its own opening and closing time on that day,
      * and the assessment itself opens with the first part and closes with the last.
      *
-     * @return array{0: array, 1: array<int, array{id:?int, title:string, opens_at:?\Illuminate\Support\Carbon, closes_at:?\Illuminate\Support\Carbon}>}
+     * @return array{0: array, 1: array<int, array{id:?int, title:string, opens_at:?Carbon, closes_at:?Carbon}>}
      */
     private function validated(Request $request, ?Course $assessment = null): array
     {
@@ -344,7 +338,7 @@ class AssessmentController extends Controller
             'description' => 'required|string|max:5000',
             // Participants find the assessment by its code alone, so no two may share one.
             'access_code' => ['nullable', 'string', 'min:6', 'max:32', 'regex:/^[A-Za-z0-9-]+$/',
-                \Illuminate\Validation\Rule::unique('courses', 'access_code')->where('is_assessment', true)->ignore($assessment?->id)],
+                Rule::unique('courses', 'access_code')->where('is_assessment', true)->ignore($assessment?->id)],
             'date' => 'nullable|date',
             'parts' => 'required|array|min:1|max:20',
             'parts.*.id' => 'nullable|integer',
@@ -364,7 +358,7 @@ class AssessmentController extends Controller
         ]);
 
         $day = $data['date'] ?? null;
-        $at = fn (?string $time) => $day && $time ? \Illuminate\Support\Carbon::parse($day.' '.$time) : null;
+        $at = fn (?string $time) => $day && $time ? Carbon::parse($day.' '.$time) : null;
         $parts = collect($data['parts'])->values()->map(fn ($p) => [
             'id' => $p['id'] ?? null, 'title' => $p['title'], 'opens_at' => $at($p['start'] ?? null), 'closes_at' => $at($p['end'] ?? null),
             'is_profiling' => ($p['kind'] ?? 'exam') === 'profiling',
@@ -379,7 +373,7 @@ class AssessmentController extends Controller
             }
         }
         if ($errors) {
-            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+            throw ValidationException::withMessages($errors);
         }
 
         return [[
@@ -395,7 +389,7 @@ class AssessmentController extends Controller
     /** Saves the parts in order. A part dropped from the form is deleted unless it has questions or answers; returns those kept. */
     private function syncParts(Course $assessment, array $parts): string
     {
-        return \Illuminate\Support\Facades\DB::transaction(function () use ($assessment, $parts) {
+        return DB::transaction(function () use ($assessment, $parts) {
             $existing = $assessment->sections()->withCount(['questions', 'profilingResponses'])->get()->keyBy('id');
             $seen = [];
             foreach ($parts as $i => $p) {

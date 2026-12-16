@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Services\IndexNow;
+use App\Support\YouTube;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +17,7 @@ class Course extends Model
     {
         return 'slug';
     }
+
     use HasFactory;
     use HasSEO;
     use Sluggable;
@@ -33,7 +36,7 @@ class Course extends Model
         // An assessment is only for the people it is sent to, so search engines are not told about it.
         static::saved(function (Course $course) {
             if (! $course->is_assessment) {
-                \App\Services\IndexNow::ping([route('course.show', $course->slug), route('course.index')]);
+                IndexNow::ping([route('course.show', $course->slug), route('course.index')]);
             }
         });
     }
@@ -89,7 +92,7 @@ class Course extends Model
 
     public function setTrailerVideoIdAttribute($value): void
     {
-        $this->attributes['trailer_video_id'] = \App\Support\YouTube::id($value);
+        $this->attributes['trailer_video_id'] = YouTube::id($value);
     }
 
     protected $casts = [
@@ -184,6 +187,22 @@ class Course extends Model
     {
         return $this->is_published || $this->is_assessment
             || ($user && ($this->isManageableBy($user) || $this->enrollments()->where('user_id', $user->id)->exists()));
+    }
+
+    /** A new assessment: free, open by code, with no pass mark because every hand-in counts as done. */
+    public static function createAssessment(array $data, ?int $createdBy): self
+    {
+        return self::create($data + [
+            'is_assessment' => true,
+            'course_type' => 'free',
+            'price' => 0,
+            'level' => 'Beginner',
+            'instructor' => 'Tim RayAcademy',
+            'thumbnail' => 'default-course.jpg',
+            'trailer_video_id' => null,
+            'post_test_pass_score' => 0,
+            'created_by' => $createdBy,
+        ]);
     }
 
     /** A short code nobody else has, without the look-alike 0/O and 1/I, for an assessment the admin left without one. */

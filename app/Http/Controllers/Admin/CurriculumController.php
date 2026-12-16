@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AssessmentDimension;
 use App\Models\Course;
 use App\Models\CourseQuestion;
 use App\Models\CourseSection;
@@ -13,15 +12,17 @@ use App\Models\User;
 use App\Support\EssayGrader;
 use App\Support\QuestionImport;
 use App\Support\Spreadsheet;
-use Smalot\PdfParser\Parser as PdfParser;
 use App\Support\WordDocument;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use RuntimeException;
+use Smalot\PdfParser\Parser as PdfParser;
 
 /**
  * One page per course where admins build the whole curriculum: sections, lessons and test questions.
@@ -272,53 +273,7 @@ class CurriculumController extends Controller
             throw ValidationException::withMessages(['file' => 'File ini tidak bisa dibaca. Kalau PDF hasil scan atau foto, ketik ulang di template Excel atau Word.']);
         }
 
-        if (! $section->course->is_assessment && collect($questions)->contains('type', 'scale')) {
-            throw ValidationException::withMessages(['file' => 'Soal skala (kolom Skor) hanya untuk assessment. Di kelas, pakai kolom Kunci.']);
-        }
-
-        if ($section->course->is_assessment) {
-            foreach ($questions as $i => $q) {
-                if (($q['type'] ?? null) === 'multiple' && count($q['options']) > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS
-                    && collect($q['options'])->where('is_correct', true)->count() !== QuizAttempt::ASSESSMENT_MULTIPLE_PICKS) {
-                    throw ValidationException::withMessages(['file' => 'Soal no. '.($i + 1).': Multiple Choice assessment harus punya tepat '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' kunci, karena peserta wajib memilih '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' jawaban.']);
-                }
-            }
-        }
-
-        // One transaction: a file refused below (an unknown competency) leaves no framework or questions behind.
-        $installed = DB::transaction(function () use ($questions, $section, $kind) {
-            // A file using the blueprint codes D01 to D12 brings the Human Framework with it, so the admin needn't set it up first.
-            $installed = 0;
-            $codes = collect($questions)->pluck('dimension')->filter()->map(fn ($d) => strtoupper(trim($d)));
-            if ($section->course->is_assessment && $codes->contains(fn ($c) => preg_match('/^D(0[1-9]|1[0-2])\b/', $c))) {
-                $installed = AssessmentDimension::installFramework($section->course);
-            }
-
-            // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
-            $dimensions = $section->course->dimensions()->get(['id', 'name']);
-            $unknown = [];
-            foreach ($questions as $i => $q) {
-                $wanted = strtolower(trim((string) ($q['dimension'] ?? '')));
-                $questions[$i]['dimension_id'] = $wanted === '' ? null : $dimensions->first(fn ($d) => strtolower($d->name) === $wanted || str_starts_with(strtolower($d->name), $wanted.' '))?->id;
-                if ($wanted !== '' && ! $questions[$i]['dimension_id']) {
-                    $unknown[] = $q['dimension'];
-                }
-            }
-            if ($unknown) {
-                throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
-            }
-
-            foreach ($questions as $i => $q) {
-                $question = $section->questions()->create([
-                    'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'], 'question' => $q['question'],
-                    'answer_key' => $q['answer_key'] ?? null, 'rubric' => $q['rubric'] ?? null, 'order' => $i + 1,
-                    'dimension_id' => $q['dimension_id'], 'duration_seconds' => $q['duration_seconds'] ?? null,
-                ]);
-                $question->options()->createMany($q['options'] ?? []);
-            }
-
-            return $installed;
-        });
+        $installed = QuestionImport::save($section, $questions, $kind);
 
         $count = collect($questions)->countBy('type');
         $parts = collect(['single' => 'pilihan tunggal', 'multiple' => 'pilih beberapa', 'scale' => 'skala skor', 'essay' => 'essay'])
@@ -417,8 +372,8 @@ class CurriculumController extends Controller
         return response()->json($this->monitoringUserDetail($course, $user));
     }
 
-    /** @return \Illuminate\Support\Collection<int, array<string,mixed>> */
-    private function monitoringRows(Course $course): \Illuminate\Support\Collection
+    /** @return Collection<int, array<string,mixed>> */
+    private function monitoringRows(Course $course): Collection
     {
         $attempts = QuizAttempt::where('course_id', $course->id)->with(['user', 'section'])->get();
         $enrolled = $course->enrollments()->pluck('user_id');
@@ -447,7 +402,7 @@ class CurriculumController extends Controller
                 $currentQuestionTotal = $questions->count();
                 $currentQuestionIndex = min($current->current_index + 1, max(1, $currentQuestionTotal));
                 $q = $questions->get($current->current_index);
-                $currentQuestion = $q ? \Illuminate\Support\Str::limit($q->question, 120) : null;
+                $currentQuestion = $q ? Str::limit($q->question, 120) : null;
             }
 
             if ($inProgress->isNotEmpty()) {
@@ -520,6 +475,7 @@ class CurriculumController extends Controller
         $attemptList = $attempts->map(function ($a) use ($sections) {
             $section = $a->section ?? $sections->firstWhere('id', $a->section_id);
             $total = $a->questions()->count();
+
             return [
                 'id' => $a->id,
                 'section' => $section?->title,
@@ -656,16 +612,16 @@ class CurriculumController extends Controller
 
         $rubric = array_values(array_map(fn ($c) => ['name' => $c['name'], 'weight' => (int) $c['weight'], 'description' => (string) ($c['description'] ?? '')], $data['rubric'] ?? []));
         if ($rubric && array_sum(array_column($rubric, 'weight')) !== 100) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['rubric' => 'Total bobot rubrik harus 100%.']);
+            throw ValidationException::withMessages(['rubric' => 'Total bobot rubrik harus 100%.']);
         }
 
         $picks = QuizAttempt::ASSESSMENT_MULTIPLE_PICKS;
         if ($course->is_assessment && $data['type'] === 'multiple' && count($data['options']) > $picks && count($data['correct']) !== $picks) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['correct' => "Peserta wajib memilih {$picks} jawaban, jadi tandai tepat {$picks} jawaban benar."]);
+            throw ValidationException::withMessages(['correct' => "Peserta wajib memilih {$picks} jawaban, jadi tandai tepat {$picks} jawaban benar."]);
         }
 
         if (in_array($data['type'], ['single', 'true_false']) && count($data['correct']) !== 1) {
-            throw \Illuminate\Validation\ValidationException::withMessages(['correct' => 'Soal ini hanya boleh punya satu jawaban benar.']);
+            throw ValidationException::withMessages(['correct' => 'Soal ini hanya boleh punya satu jawaban benar.']);
         }
 
         return [
