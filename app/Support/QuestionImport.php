@@ -9,8 +9,10 @@ use InvalidArgumentException;
  * parsePackage) and the original RayAcademy test template:
  *
  *   1. Question text            numbered multiple-choice question
- *   A. Option ... D. Option     its options
- *   Kunci: B                    the answer, or a key table with "No | Kunci" columns anywhere after
+ *   A. Option ... F. Option     its options
+ *   Kunci: B                    the answer ("Kunci: A, C, E" for pick-several), or a key table with "No | Kunci" columns
+ *   Skor: A=4; B=2; C=0         instead of a key: every option is acceptable but scores differently (skala sikap)
+ *   Dimensi: D08 / Waktu: 60    optional: the competency it measures and its seconds
  *   SOAL ESSAY 1: ...           an essay (post-test only), everything up to the next essay or answer section
  *   PANDUAN JAWABAN IDEAL ESSAY 1 ...   the essay's answer guide, used by the AI grader
  */
@@ -69,9 +71,12 @@ class QuestionImport
             if ($mode === 'keys') {
                 continue;
             }
-            if ($current !== null && preg_match('/^Kunci(?:\s+jawaban)?\s*:\s*([A-H])\b/i', $text, $m)) {
-                $keys[$current] = strtoupper($m[1]);
+            if ($current !== null && preg_match('/^Kunci(?:\s+jawaban)?\s*:\s*([A-H](?:\s*[,;&]\s*[A-H]|\s+dan\s+[A-H])*)\s*$/i', $text, $m)) {
+                $keys[$current] = self::letters($m[1]);
 
+                continue;
+            }
+            if ($current !== null && isset($choices[$current]) && self::readMeta($text, $choices[$current])) {
                 continue;
             }
             if (preg_match('/^(\d+)[.)]\s+(.+)$/s', $text, $m)) {
@@ -217,19 +222,8 @@ class QuestionImport
         $questions = [];
 
         foreach ($choices as $no => $q) {
-            $key = $keys[$no] ?? null;
-
-            if (count($q['options']) < 2) {
-                $problems[] = "Soal no. {$no}: opsi jawaban (A., B., ...) tidak ditemukan.";
-            } elseif (! $key || ! isset($q['options'][$key])) {
-                $problems[] = "Soal no. {$no}: kunci jawaban tidak ditemukan atau tidak cocok dengan opsinya.";
-            }
-
-            $questions[] = [
-                'type' => 'single',
-                'question' => $q['question'],
-                'options' => collect($q['options'])->map(fn ($text, $letter) => ['text' => $text, 'is_correct' => $letter === $key])->values()->all(),
-            ];
+            $problems = array_merge($problems, self::check($q + ['key' => (array) ($keys[$no] ?? [])], "Soal no. {$no}"));
+            $questions[] = self::question($q + ['key' => (array) ($keys[$no] ?? [])]);
         }
 
         foreach ($essays as $no => $lines) {
@@ -254,5 +248,165 @@ class QuestionImport
         }
 
         return $questions;
+    }
+
+    /** "A, C dan E" => ['A', 'C', 'E']. */
+    private static function letters(string $text): array
+    {
+        preg_match_all('/[A-H]/i', $text, $m);
+
+        return array_values(array_unique(array_map('strtoupper', $m[0])));
+    }
+
+    /** "Skor: A=4; B=2", "Dimensi: D08", "Waktu: 60 detik": extra lines of a question in the Word or PDF template. */
+    private static function readMeta(string $text, array &$q): bool
+    {
+        if (preg_match('/^Skor\s*:\s*(.+)$/i', $text, $m)) {
+            $q['scores'] = self::scores($m[1]);
+        } elseif (preg_match('/^(?:Dimensi|Kompetensi)\s*:\s*(.+)$/i', $text, $m)) {
+            $q['dimension'] = trim($m[1]);
+        } elseif (preg_match('/^(?:Waktu|Durasi|Detik)\s*:\s*(\d+)/i', $text, $m)) {
+            $q['seconds'] = (int) $m[1];
+        } else {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** "A=4; B=2; C=0" => ['A' => 4, 'B' => 2, 'C' => 0]. */
+    private static function scores(string $text): array
+    {
+        preg_match_all('/([A-H])\s*[=:]\s*(-?\d+)/i', $text, $m, PREG_SET_ORDER);
+
+        return collect($m)->mapWithKeys(fn ($x) => [strtoupper($x[1]) => (int) $x[2]])->all();
+    }
+
+    /** What is wrong with one parsed choice question, in words the person who wrote the file understands. */
+    private static function check(array $q, string $where): array
+    {
+        $letters = array_keys($q['options']);
+        $problems = [];
+
+        if (trim($q['question']) === '') {
+            $problems[] = "{$where}: teks soalnya kosong.";
+        }
+        if (count($letters) < 2) {
+            $problems[] = "{$where}: pilihan jawaban (A, B, ...) tidak ditemukan, minimal 2.";
+        } elseif (! empty($q['scores'])) {
+            if ($missing = array_diff($letters, array_keys($q['scores']))) {
+                $problems[] = "{$where}: skor untuk pilihan ".implode(', ', $missing).' belum diisi.';
+            }
+        } elseif (! $q['key']) {
+            $problems[] = "{$where}: kunci jawaban belum diisi.";
+        } elseif ($wrong = array_diff($q['key'], $letters)) {
+            $problems[] = "{$where}: kunci ".implode(', ', $wrong).' tidak ada di pilihan jawabannya.';
+        }
+        if (isset($q['seconds']) && ($q['seconds'] < 5 || $q['seconds'] > 600)) {
+            $problems[] = "{$where}: waktu harus 5 sampai 600 detik.";
+        }
+
+        return $problems;
+    }
+
+    /** One parsed choice question in the shape the controller saves: single, multiple (several keys) or scale (scores). */
+    private static function question(array $q): array
+    {
+        $scale = ! empty($q['scores']);
+
+        return [
+            'type' => $scale ? 'scale' : (count($q['key']) > 1 ? 'multiple' : 'single'),
+            'question' => trim($q['question']),
+            'options' => collect($q['options'])->map(fn ($text, $letter) => [
+                'text' => $text,
+                'is_correct' => ! $scale && in_array($letter, $q['key'], true),
+                'score' => $scale ? ($q['scores'][$letter] ?? 0) : null,
+            ])->values()->all(),
+            'dimension' => $q['dimension'] ?? null,
+            'duration_seconds' => $q['seconds'] ?? null,
+        ];
+    }
+
+    /**
+     * The Excel template: one row per question under a title row with these columns (any order, other columns ignored):
+     * No | Jenis | Soal | A ... F | Kunci | Skor | Dimensi | Detik | Panduan Essay.
+     * "Jenis" may be empty: several keys make it pick-several, scores make it skala sikap, no options make it an essay.
+     */
+    public static function fromSheet(array $grid, string $kind): array
+    {
+        $titles = array_map(fn ($t) => strtolower(trim((string) $t)), array_shift($grid) ?? []);
+        $col = fn (string ...$names) => collect($names)->map(fn ($n) => array_search($n, $titles, true))->first(fn ($i) => $i !== false);
+        $at = ['question' => $col('soal', 'pertanyaan'), 'type' => $col('jenis', 'tipe'), 'key' => $col('kunci', 'kunci jawaban'),
+            'scores' => $col('skor'), 'dimension' => $col('dimensi', 'kompetensi'), 'seconds' => $col('detik', 'waktu', 'waktu (detik)'),
+            'guide' => $col('panduan essay', 'panduan jawaban', 'panduan'), 'no' => $col('no', 'nomor')];
+        if ($at['question'] === null) {
+            throw new InvalidArgumentException('Kolom "Soal" tidak ditemukan di baris pertama. Pakai template Excel dari halaman ini.');
+        }
+        $optionCols = collect(range('A', 'H'))->mapWithKeys(fn ($l) => [$l => array_search(strtolower($l), $titles, true)])->filter(fn ($i) => $i !== false);
+
+        $cell = fn (array $row, ?int $i) => $i === null ? '' : trim((string) ($row[$i] ?? ''));
+        $questions = $problems = [];
+        foreach ($grid as $r => $row) {
+            if ($cell($row, $at['question']) === '') {
+                continue;
+            }
+            $where = 'Baris '.($r + 2).($cell($row, $at['no']) !== '' ? ' (soal '.$cell($row, $at['no']).')' : '');
+            $type = strtolower($cell($row, $at['type']));
+            $options = $optionCols->map(fn ($i) => $cell($row, $i))->filter(fn ($t) => $t !== '')->all();
+            $seconds = $cell($row, $at['seconds']);
+            $meta = ['dimension' => $cell($row, $at['dimension']) ?: null] + ($seconds !== '' ? ['seconds' => (int) $seconds] : []);
+
+            if (str_contains($type, 'essay') || str_contains($type, 'esai') || ($type === '' && ! $options)) {
+                if ($kind === 'pre') {
+                    $problems[] = "{$where}: pre-test tidak boleh berisi essay.";
+                } elseif ($cell($row, $at['guide']) === '') {
+                    $problems[] = "{$where}: essay wajib diberi panduan jawaban di kolom \"Panduan Essay\".";
+                }
+                $questions[] = ['type' => 'essay', 'question' => $cell($row, $at['question']), 'answer_key' => $cell($row, $at['guide']),
+                    'dimension' => $meta['dimension'], 'duration_seconds' => $meta['seconds'] ?? null];
+
+                continue;
+            }
+
+            $q = ['question' => $cell($row, $at['question']), 'options' => $options, 'key' => self::letters($cell($row, $at['key']))]
+                + (str_contains($type, 'skala') || $cell($row, $at['scores']) !== '' ? ['scores' => self::scores($cell($row, $at['scores']))] : []) + $meta;
+            $problems = array_merge($problems, self::check($q, $where));
+            if ((str_contains($type, 'tunggal') || str_contains($type, 'satu')) && count($q['key']) > 1) {
+                $problems[] = "{$where}: jenisnya 1 jawaban, tapi kuncinya lebih dari satu.";
+            }
+            $questions[] = self::question($q);
+        }
+
+        if (! $questions) {
+            $problems[] = 'Tidak ada soal di file ini. Isi mulai baris kedua, satu baris untuk satu soal.';
+        }
+        if ($problems) {
+            throw new InvalidArgumentException(implode("\n", $problems));
+        }
+
+        return $questions;
+    }
+
+    /**
+     * Text pulled from a PDF comes as lines, and a long question or option wraps over several of them. Lines that don't
+     * start a new part (a number, a letter, "Kunci:", an essay title, ...) are joined to the line before.
+     */
+    public static function pdfParagraphs(string $text): array
+    {
+        $start = '/^(\d+[.)]\s|[A-H][.)]\s|\[\s*[A-H]\s*\]|(Kunci|Skor|Dimensi|Kompetensi|Waktu|Durasi)\b|SOAL\b|PANDUAN\b|KUNCI\b)/iu';
+        $paragraphs = [];
+        foreach (preg_split('/\R/u', $text) as $line) {
+            $line = trim(preg_replace('/[ \t\x{00A0}]+/u', ' ', $line));
+            if ($line === '') {
+                continue;
+            }
+            if ($paragraphs && ! preg_match($start, $line)) {
+                $paragraphs[count($paragraphs) - 1] .= ' '.$line;
+            } else {
+                $paragraphs[] = $line;
+            }
+        }
+
+        return $paragraphs;
     }
 }

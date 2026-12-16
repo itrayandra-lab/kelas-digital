@@ -11,6 +11,8 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\EssayGrader;
 use App\Support\QuestionImport;
+use App\Support\Spreadsheet;
+use Smalot\PdfParser\Parser as PdfParser;
 use App\Support\WordDocument;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -232,34 +234,66 @@ class CurriculumController extends Controller
      */
     public function importQuestions(Request $request, CourseSection $section, string $kind)
     {
-        $request->validate(['docx' => ['required', 'file', 'extensions:docx', 'max:10240']], [
-            'docx.required' => 'Pilih file Word (.docx) berisi soal.',
-            'docx.extensions' => 'File soal harus berformat Word (.docx).',
+        $request->validate(['file' => ['required', 'file', 'extensions:docx,xlsx,csv,pdf', 'max:10240']], [
+            'file.required' => 'Pilih file soal dulu (Excel, Word, atau PDF).',
+            'file.extensions' => 'File soal harus Excel (.xlsx/.csv), Word (.docx), atau PDF.',
+            'file.max' => 'File soal paling besar 10 MB.',
         ]);
 
         if ($section->testQuestions($kind)->exists()) {
-            throw ValidationException::withMessages(['docx' => 'Tes ini sudah punya soal. Hapus soal lama dulu kalau mau menggantinya dengan file ini.']);
+            throw ValidationException::withMessages(['file' => 'Bagian ini sudah punya soal. Hapus soal lama dulu kalau mau menggantinya dengan file ini.']);
         }
 
+        $file = $request->file('file');
+        $extension = strtolower($file->getClientOriginalExtension());
         try {
-            $questions = QuestionImport::parse((new WordDocument($request->file('docx')->getRealPath()))->paragraphs(), $kind);
+            $questions = match ($extension) {
+                'xlsx', 'csv' => QuestionImport::fromSheet(Spreadsheet::grid($file->getRealPath(), $extension), $kind),
+                'pdf' => QuestionImport::parse(QuestionImport::pdfParagraphs((new PdfParser)->parseFile($file->getRealPath())->getText()), $kind),
+                default => QuestionImport::parse((new WordDocument($file->getRealPath()))->paragraphs(), $kind),
+            };
         } catch (InvalidArgumentException|RuntimeException $e) {
-            throw ValidationException::withMessages(['docx' => $e->getMessage()]);
+            throw ValidationException::withMessages(['file' => $e->getMessage()]);
+        } catch (\Throwable $e) {
+            // A broken or scanned PDF throws library errors; the admin only needs to know what to do next.
+            report($e);
+            throw ValidationException::withMessages(['file' => 'File ini tidak bisa dibaca. Kalau PDF hasil scan atau foto, ketik ulang di template Excel atau Word.']);
+        }
+
+        if (! $section->course->is_assessment && collect($questions)->contains('type', 'scale')) {
+            throw ValidationException::withMessages(['file' => 'Soal skala (kolom Skor) hanya untuk assessment. Di kelas, pakai kolom Kunci.']);
+        }
+
+        // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
+        $dimensions = $section->course->dimensions()->get(['id', 'name']);
+        $unknown = [];
+        foreach ($questions as $i => $q) {
+            $wanted = strtolower(trim((string) ($q['dimension'] ?? '')));
+            $questions[$i]['dimension_id'] = $wanted === '' ? null : $dimensions->first(fn ($d) => strtolower($d->name) === $wanted || str_starts_with(strtolower($d->name), $wanted.' '))?->id;
+            if ($wanted !== '' && ! $questions[$i]['dimension_id']) {
+                $unknown[] = $q['dimension'];
+            }
+        }
+        if ($unknown) {
+            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' belum ada di assessment ini. Tambahkan dulu di Pengaturan, atau kosongkan kolom Dimensi.']);
         }
 
         DB::transaction(function () use ($questions, $section, $kind) {
             foreach ($questions as $i => $q) {
                 $question = $section->questions()->create([
-                    'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'],
-                    'question' => $q['question'], 'answer_key' => $q['answer_key'] ?? null, 'rubric' => $q['rubric'] ?? null, 'order' => $i + 1,
+                    'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'], 'question' => $q['question'],
+                    'answer_key' => $q['answer_key'] ?? null, 'rubric' => $q['rubric'] ?? null, 'order' => $i + 1,
+                    'dimension_id' => $q['dimension_id'], 'duration_seconds' => $q['duration_seconds'] ?? null,
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
         });
 
-        $essays = collect($questions)->where('type', 'essay')->count();
+        $count = collect($questions)->countBy('type');
+        $parts = collect(['single' => 'pilihan tunggal', 'multiple' => 'pilih beberapa', 'scale' => 'skala skor', 'essay' => 'essay'])
+            ->filter(fn ($label, $type) => $count->has($type))->map(fn ($label, $type) => $count[$type].' '.$label)->implode(', ');
 
-        return $this->back($section->course, count($questions).' soal diimpor'.($essays ? " ({$essays} essay)" : '').'. Cek lagi kunci jawabannya sebelum peserta mengerjakan.', 'tes');
+        return $this->back($section->course, count($questions)." soal diimpor ({$parts}). Cek lagi kunci jawabannya sebelum peserta mengerjakan.", 'tes');
     }
 
     /**

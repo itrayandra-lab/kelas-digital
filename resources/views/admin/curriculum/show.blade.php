@@ -46,7 +46,7 @@
     @endif
     @if($errors->any())
         <div class="mb-4 p-3 bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg">
-            @foreach($errors->all() as $error)<div>{{ $error }}</div>@endforeach
+            @foreach($errors->all() as $error)<div class="whitespace-pre-line">{{ $error }}</div>@endforeach
         </div>
     @endif
 

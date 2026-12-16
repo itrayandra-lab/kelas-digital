@@ -76,7 +76,7 @@ class WordImportTest extends TestCase
             .$this->p('PANDUAN JAWABAN IDEAL ESSAY 1 (KASUS): Ketika saya ...')
         );
 
-        $this->post(route('admin.questions.import', [$this->section, 'post']), ['docx' => $post])->assertSessionHasNoErrors();
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $post])->assertSessionHasNoErrors();
 
         $questions = CourseQuestion::with('options')->orderBy('order')->get();
         $this->assertSame(['single', 'single', 'essay'], $questions->pluck('type')->all());
@@ -87,13 +87,13 @@ class WordImportTest extends TestCase
         $this->assertSame('PANDUAN JAWABAN IDEAL ESSAY 1 (KASUS): Ketika saya ...', $questions[2]->answer_key);
 
         // A second import into a test that already has questions is refused, so nothing gets duplicated.
-        $this->post(route('admin.questions.import', [$this->section, 'post']), ['docx' => $post])->assertSessionHasErrors('docx');
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $post])->assertSessionHasErrors('file');
         $this->assertSame(3, CourseQuestion::count());
 
         // A question without a key stops the whole import and names the question.
         $broken = $this->docx($this->p('1. Tanpa kunci?').$this->p('A. Ya').$this->p('B. Tidak'));
-        $this->post(route('admin.questions.import', [$this->section, 'pre']), ['docx' => $broken])
-            ->assertSessionHasErrors(['docx' => 'Soal no. 1: kunci jawaban tidak ditemukan atau tidak cocok dengan opsinya.']);
+        $this->post(route('admin.questions.import', [$this->section, 'pre']), ['file' => $broken])
+            ->assertSessionHasErrors(['file' => 'Soal no. 1: kunci jawaban belum diisi.']);
         $this->assertSame(0, CourseQuestion::where('kind', 'pre')->count());
     }
 
@@ -112,7 +112,7 @@ class WordImportTest extends TestCase
             .$this->p('Skema Kontrak Output Evaluasi AI').$this->p('{ "score": 88 }')
         );
 
-        $this->post(route('admin.questions.import', [$this->section, 'post']), ['docx' => $post])->assertSessionHasNoErrors();
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $post])->assertSessionHasNoErrors();
 
         $questions = CourseQuestion::with('options')->orderBy('order')->get();
         $this->assertSame(['single', 'single', 'essay'], $questions->pluck('type')->all());
@@ -138,7 +138,7 @@ class WordImportTest extends TestCase
             .$this->p('STANDAR KONVERSI NILAI AKHIR').$this->p('Skor 86 – 100 Sangat Memuaskan')
         );
 
-        $this->post(route('admin.questions.import', [$this->section, 'post']), ['docx' => $post])->assertSessionHasNoErrors();
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $post])->assertSessionHasNoErrors();
 
         $questions = CourseQuestion::with('options')->orderBy('order')->get();
         $this->assertSame(['single', 'single', 'essay'], $questions->pluck('type')->all());
@@ -148,6 +148,27 @@ class WordImportTest extends TestCase
         $this->assertSame('Alasan ada', $questions[1]->options->firstWhere('is_correct', true)->text);
         $this->assertSame("SOAL 01: STUDI KASUS ESAI 1: JANJI FORMULA\na. Mengapa janji 48 jam keliru?", $questions[2]->question);
         $this->assertSame("Model Jawaban Sempurna Esai 1 (Skor Maksimal 20 Poin):\nSiklus kulit 28 hari.\nRUBRIK PENILAIAN ANALITIS SOAL STUDI KASUS ESAI\nAkurasi Pemahaman Konseptual", $questions[2]->answer_key);
+    }
+
+    public function test_the_excel_template_imports_every_question_type_into_an_assessment(): void
+    {
+        $course = $this->section->course;
+        $course->update(['is_assessment' => true]);
+        $this->actingAs(User::factory()->create(['username' => 'admin'])->assignRole('admin'));
+        foreach (['D03 Ownership & Sense of Belonging', 'D07 Accuracy & Attention', 'D08 Problem Solving & Decision Making'] as $name) {
+            $course->dimensions()->create(['name' => $name, 'weight' => 0]);
+        }
+        $template = new UploadedFile(public_path('templates/template-soal.xlsx'), 'template-soal.xlsx', null, null, true);
+
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $template])->assertRedirect()->assertSessionHasNoErrors();
+
+        $questions = $this->section->questions()->with('options', 'dimension')->orderBy('order')->get();
+        $this->assertSame(['single', 'multiple', 'scale', 'essay'], $questions->pluck('type')->all());
+        $this->assertSame(3, $questions[1]->options->where('is_correct', true)->count());
+        $this->assertSame([0, 2, 4], $questions[2]->options->pluck('score')->all());
+        $this->assertSame(['D07', 'D07', 'D03', 'D08'], $questions->map(fn ($q) => substr($q->dimension->name, 0, 3))->all());
+        $this->assertSame(240, $questions[3]->duration_seconds);
+        $this->assertNotEmpty($questions[3]->answer_key);
     }
 
     private function p(string $text, ?string $style = null): string
