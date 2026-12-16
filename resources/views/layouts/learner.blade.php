@@ -53,7 +53,7 @@ h1,h2,h3,h4 { font-family:'Sora',sans-serif; }
     .ln-top .ln-ava img { height:100%; }
     .ln-pop { position:absolute; right:0; top:calc(100% + 8px); width:220px; padding:.4rem; background:#fff; border:1px solid var(--border); border-radius:14px; box-shadow:0 12px 32px rgba(10,22,40,.14); }
     .ln-content { padding:1.25rem 1rem calc(88px + env(safe-area-inset-bottom)); }
-    .ln-tabs { display:grid; grid-template-columns:repeat(4,1fr); position:fixed; left:0; right:0; bottom:0; z-index:40; padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--border); box-shadow:0 -4px 16px rgba(10,22,40,.06); }
+    .ln-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); position:fixed; left:0; right:0; bottom:0; z-index:40; padding:.35rem .25rem calc(.35rem + env(safe-area-inset-bottom)); background:#fff; border-top:1px solid var(--border); box-shadow:0 -4px 16px rgba(10,22,40,.06); }
     .ln-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-height:52px; border-radius:12px; color:var(--muted); font-size:.7rem; font-weight:700; text-decoration:none; }
     .ln-tab i { font-size:1.1rem; }
     .ln-tab.on { color:var(--blue); }
@@ -174,6 +174,7 @@ a.lx-item-t:hover { color:var(--blue); }
         ['dashboard', 'fa-gauge-high', 'Dashboard'],
         ['dashboard.assessments', 'fa-clipboard-check', 'Assessment'],
         ['dashboard.courses', 'fa-book-open', 'Kelas Saya'],
+        ['dashboard.tickets', 'fa-ticket', 'Tiket'],
         ['profile.index', 'fa-user', 'Profil'],
     ];
     $active = fn ($route) => $route === 'profile.index' ? request()->routeIs('profile.*') : request()->routeIs($route);

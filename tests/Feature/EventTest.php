@@ -55,6 +55,21 @@ class EventTest extends TestCase
         $this->post(route('events.register', $event), [])->assertRedirect(route('login'));
     }
 
+    public function test_learner_finds_their_tickets_in_the_dashboard(): void
+    {
+        Notification::fake();
+        $event = $this->event();
+        $ani = $this->learner();
+
+        $this->actingAs($ani)->get(route('dashboard.tickets'))->assertOk()->assertSee('Belum ada tiket');
+
+        $this->post(route('events.register', $event), ['event_session_id' => $event->sessions->first()->id, 'whatsapp' => '081234567890', 'age' => 22]);
+        $code = $ani->eventRegistrations()->value('code');
+
+        $this->get(route('dashboard.tickets'))->assertOk()->assertSee('Kelas Formulasi')->assertSee($code);
+        $this->actingAs($this->learner('Budi'))->get(route('dashboard.tickets'))->assertDontSee($code);
+    }
+
     public function test_learner_signs_up_with_account_details_and_gets_an_email(): void
     {
         Notification::fake();

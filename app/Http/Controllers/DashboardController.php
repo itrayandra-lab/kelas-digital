@@ -73,6 +73,19 @@ class DashboardController extends Controller
         return view('dashboard.assessments', compact('user', 'items', 'scores') + $this->maganghub($user));
     }
 
+    /** Every event the learner signed up for: upcoming soonest first, past ones newest first. */
+    public function tickets()
+    {
+        $registrations = Auth::user()->eventRegistrations()->with(['event', 'session'])->latest()->limit(200)->get()
+            ->filter(fn ($r) => $r->event && $r->session);
+        [$past, $upcoming] = $registrations->partition(fn ($r) => $r->event->event_date->lt(today()));
+
+        return view('dashboard.tickets', [
+            'upcoming' => $upcoming->sortBy(fn ($r) => $r->event->event_date->format('Y-m-d').$r->session->starts_at)->values(),
+            'past' => $past->sortByDesc(fn ($r) => $r->event->event_date)->values(),
+        ]);
+    }
+
     public function courses()
     {
         $user = Auth::user();

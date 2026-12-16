@@ -151,7 +151,7 @@
             @empty
                 <p class="lx-note">Belum ada event yang kamu ikuti.</p>
             @endforelse
-            <a href="{{ route('events.index') }}" style="display:inline-block;margin-top:.75rem;font-size:.85rem;font-weight:600;color:var(--blue);text-decoration:none;">Lihat event <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
+            <a href="{{ route('dashboard.tickets') }}" style="display:inline-block;margin-top:.75rem;font-size:.85rem;font-weight:600;color:var(--blue);text-decoration:none;">Semua tiket <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
         </div>
     </aside>
 </div>
