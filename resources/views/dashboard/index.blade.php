@@ -35,12 +35,26 @@
         <a href="{{ route('course.index') }}" class="lx-btn light"><i class="fas fa-compass" aria-hidden="true"></i> Cari kelas</a>
     @endif
     <div class="lx-stats">
-        <a href="{{ route('dashboard.assessments') }}" class="lx-stat"><b>{{ $stats['assessments'] }}</b><span>Assessment</span></a>
-        <a href="{{ route('dashboard.courses') }}" class="lx-stat"><b>{{ $stats['courses'] }}</b><span>Kelas diikuti</span></a>
-        <div class="lx-stat"><b>{{ $stats['lessons'] }}</b><span>Materi dipelajari</span></div>
-        <div class="lx-stat"><b>{{ $stats['finished'] }}</b><span>Kelas selesai</span></div>
+        <a href="{{ route('dashboard.assessments') }}" class="lx-stat"><i class="fas fa-clipboard-check" aria-hidden="true"></i><b>{{ $stats['assessments'] }}</b><span>Assessment</span></a>
+        <a href="{{ route('dashboard.courses') }}" class="lx-stat"><i class="fas fa-book-open" aria-hidden="true"></i><b>{{ $stats['courses'] }}</b><span>Kelas diikuti</span></a>
+        <div class="lx-stat"><i class="fas fa-circle-check" aria-hidden="true"></i><b>{{ $stats['lessons'] }}</b><span>Materi dipelajari</span></div>
+        <div class="lx-stat"><i class="fas fa-trophy" aria-hidden="true"></i><b>{{ $stats['finished'] }}</b><span>Kelas selesai</span></div>
     </div>
+    @if($next = $myEvents->first())
+        <a href="{{ route('tickets.show', $next) }}" class="lx-next">
+            <i class="fas fa-calendar-day" aria-hidden="true"></i>
+            <span><small>Event terdekat</small>{{ $next->event->title }} · {{ $next->event->event_date->locale('id')->translatedFormat('l, j F') }}, {{ $next->session->timeLabel() }} {{ $next->event->timezone }}</span>
+            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+        </a>
+    @endif
 </section>
+
+<nav class="lx-quick" aria-label="Pintasan">
+    <a href="{{ route('dashboard.assessments') }}"><i class="fas fa-key" aria-hidden="true"></i><span><b>Punya kode assessment?</b><small>Masukkan kode dari panitia</small></span></a>
+    <a href="{{ route('dashboard.tickets') }}"><i class="fas fa-ticket" aria-hidden="true"></i><span><b>Tiket saya</b><small>{{ $myEvents->isNotEmpty() ? $myEvents->count().' event akan datang' : 'Tiket event yang kamu ikuti' }}</small></span></a>
+    <a href="{{ route('course.index') }}"><i class="fas fa-compass" aria-hidden="true"></i><span><b>Katalog kelas</b><small>Cari kelas baru, ada yang gratis</small></span></a>
+    <a href="{{ route('events.index') }}"><i class="fas fa-calendar-days" aria-hidden="true"></i><span><b>Event</b><small>Workshop dan webinar terbaru</small></span></a>
+</nav>
 
 @unless($user->origin_type)
     {{-- Accounts made before sign-up asked this; the box goes away once answered. --}}
@@ -86,10 +100,12 @@
                     @foreach($continue as $item)@include('dashboard._course-card', $item)@endforeach
                 </div>
             @else
-                <div class="lx-card lx-empty">
+                <div class="lx-card lx-empty-row">
                     <div class="lx-empty-i"><i class="fas fa-book-open" aria-hidden="true"></i></div>
-                    <h2>Belum ada kelas yang sedang dipelajari</h2>
-                    <p class="lx-note" style="margin-bottom:1rem;">Pilih kelas dari katalog. Ada juga kelas gratis.</p>
+                    <div>
+                        <h2>Belum ada kelas yang sedang dipelajari</h2>
+                        <p class="lx-note">Pilih kelas dari katalog. Ada juga kelas gratis.</p>
+                    </div>
                     <a href="{{ route('course.index') }}" class="lx-btn">Jelajahi kelas</a>
                 </div>
             @endif
