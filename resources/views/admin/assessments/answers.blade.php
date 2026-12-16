@@ -6,19 +6,14 @@
 @section('content')
 @php $input = 'px-3 py-2 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500'; @endphp
 
-<a href="{{ route('admin.assessments.index') }}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
-    <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i> Kembali ke Kelola Assessment
-</a>
-<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mt-2 mb-6">
-    <div>
-        <h1 class="text-2xl font-bold text-gray-900">Jawaban peserta</h1>
-        <p class="mt-1 text-gray-600">{{ $assessment->title }}. Klik nama untuk membaca semua jawabannya, termasuk form profil.</p>
-    </div>
-    <div class="flex flex-wrap gap-2">
-        <a href="{{ route('admin.assessments.live', $assessment) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"><i class="fas fa-tower-broadcast mr-2" aria-hidden="true"></i> Pantau langsung</a>
-        <a href="{{ route('admin.assessments.results', $assessment) }}" class="inline-flex items-center px-4 py-2 bg-white border border-gray-300 text-sm font-semibold rounded-lg hover:bg-gray-50"><i class="fas fa-ranking-star mr-2" aria-hidden="true"></i> Peringkat</a>
-    </div>
-</div>
+@include('admin.assessments._steps', ['active' => 'jawaban'])
+@php $pending = \App\Models\QuizAttempt::where('course_id', $assessment->id)->where('status', 'pending')->count(); @endphp
+@if ($pending)
+    <a href="{{ route('admin.curriculum.show', [$assessment, 'tab' => 'jawaban']) }}" class="mb-4 flex items-center justify-between gap-3 p-4 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-900 hover:bg-amber-100">
+        <span><strong>{{ $pending }} jawaban essay</strong> belum dinilai. Nilai akhir peserta ini belum lengkap sampai essay-nya dinilai.</span>
+        <span class="font-semibold whitespace-nowrap">Nilai essay <i class="fas fa-arrow-right ml-1" aria-hidden="true"></i></span>
+    </a>
+@endif
 
 <section class="bg-white rounded-lg shadow-sm overflow-hidden">
     <form method="GET" class="p-4 border-b border-gray-200 flex flex-col md:flex-row gap-3" role="search">

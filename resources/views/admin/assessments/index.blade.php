@@ -38,7 +38,7 @@
                     <h2 id="assessment-{{ $assessment->id }}" class="text-lg font-bold text-gray-900">{{ $assessment->title }}</h2>
                     <div class="mt-1 flex flex-wrap gap-2 text-xs">
                         <span class="px-2 py-0.5 rounded-full {{ $tone }}">{{ $state }}</span>
-                        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{{ $assessment->sections_count }} bagian · {{ $assessment->questions_count }} soal</span>
+                        <span class="px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">{{ $assessment->sections_count }} bagian · {{ $assessment->questions_count }} soal ujian{{ $assessment->profiling_count ? ' · form profil' : '' }}</span>
                         <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ $assessment->enrollments_count }} peserta terdaftar</span>
                     </div>
                     <p class="mt-2 text-sm text-gray-600">
@@ -60,15 +60,12 @@
                         <p class="text-xs text-gray-500">Peserta bisa juga membuka {{ route('assessment.join') }} lalu mengetik kodenya.@if($assessment->for_employees) Karyawan tidak perlu kode: cukup masuk lewat {{ route('employee.sso') }}.@endif</p>
                     </div>
                 </div>
-                <div class="flex flex-wrap md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
-                    <a href="{{ route('admin.curriculum.show', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i> Bagian &amp; soal</a>
-                    <a href="{{ route('admin.assessments.results', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-ranking-star mr-1" aria-hidden="true"></i> Hasil &amp; peringkat</a>
-                    <a href="{{ route('admin.assessments.live', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-tower-broadcast mr-1" aria-hidden="true"></i> Pantau langsung</a>
-                    <a href="{{ route('admin.assessments.answers', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-file-lines mr-1" aria-hidden="true"></i> Jawaban peserta</a>
-                    <a href="{{ route('admin.assessments.edit', $assessment) }}" class="text-gray-600 hover:text-gray-900"><i class="fas fa-pen mr-1" aria-hidden="true"></i> Edit</a>
-                    <form action="{{ route('admin.assessments.destroy', $assessment) }}" method="POST" onsubmit="return confirm('Hapus {{ e($assessment->title) }}?');">
+                <div class="flex flex-wrap md:flex-col md:items-stretch items-center gap-2 text-sm font-semibold shrink-0 md:w-40">
+                    <a href="{{ route('admin.curriculum.show', [$assessment, 'tab' => $assessment->questions_count ? 'tes' : 'kurikulum']) }}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg bg-primary-600 text-white hover:bg-primary-700"><i class="fas fa-sliders mr-2" aria-hidden="true"></i> Kelola</a>
+                    <a href="{{ route('admin.assessments.results', $assessment) }}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"><i class="fas fa-ranking-star mr-2" aria-hidden="true"></i> Hasil</a>
+                    <form action="{{ route('admin.assessments.destroy', $assessment) }}" method="POST" onsubmit="return confirm('Hapus {{ e($assessment->title) }}?');" class="md:mt-2 md:text-center">
                         @csrf @method('DELETE')
-                        <button type="submit" class="text-red-600 hover:text-red-800"><i class="fas fa-trash mr-1" aria-hidden="true"></i> Hapus</button>
+                        <button type="submit" class="min-h-[44px] px-2 text-sm font-medium text-red-600 hover:text-red-800"><i class="fas fa-trash mr-1" aria-hidden="true"></i> Hapus</button>
                     </form>
                 </div>
             </div>

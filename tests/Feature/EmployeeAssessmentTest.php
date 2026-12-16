@@ -253,7 +253,7 @@ class EmployeeAssessmentTest extends TestCase
         $this->assertSame(12, $course->dimensions()->count());
         $this->assertSame(40, $course->dimensions()->sum('weight'));
         $this->assertSame(3, $course->dimensions()->where('pillar', 'Smart Human')->count());
-        $this->get(route('admin.assessments.results', $course))->assertOk()->assertSee('Indikator: Kejujuran')->assertSee('Bagi rata');
+        $this->get(route('admin.curriculum.show', [$course, 'tab' => 'kompetensi']))->assertOk()->assertSee('Indikator: Kejujuran')->assertSee('Bagi rata');
 
         // All weights are saved together and must come to 100%, or all 0 for a plain average.
         $ids = $course->dimensions()->orderBy('id')->pluck('id');

@@ -23,7 +23,7 @@ class AssessmentController extends Controller
 {
     public function index()
     {
-        $assessments = Course::assessments()->withCount(['enrollments', 'sections', 'questions'])->latest()->get();
+        $assessments = Course::assessments()->withCount(['enrollments', 'sections', 'questions', 'sections as profiling_count' => fn ($q) => $q->where('is_profiling', true)])->latest()->get();
 
         return view('admin.assessments.index', compact('assessments'));
     }
@@ -85,10 +85,7 @@ class AssessmentController extends Controller
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
 
-        $questionCounts = CourseQuestion::where('course_id', $assessment->id)->where('kind', 'post')->whereNotNull('dimension_id')
-            ->selectRaw('dimension_id, count(*) as total')->groupBy('dimension_id')->pluck('total', 'dimension_id');
-
-        return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'questionCounts' => $questionCounts]);
+        return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment)]);
     }
 
     /** All weights in one go, so the admin sees the total while typing; it must come to 100%, or all 0 for a plain average. */
@@ -109,7 +106,7 @@ class AssessmentController extends Controller
         }
         $weights->each(fn ($weight, $id) => AssessmentDimension::whereKey($id)->update(['weight' => $weight]));
 
-        return redirect()->route('admin.assessments.results', $assessment)->with('success', $weights->sum()
+        return redirect()->route('admin.curriculum.show', [$assessment, 'tab' => 'kompetensi'])->with('success', $weights->sum()
             ? 'Bobot disimpan. Nilai akhir peserta dihitung ulang memakai bobot ini.'
             : 'Semua bobot 0: nilai akhir memakai rata-rata semua soal.');
     }
@@ -291,7 +288,7 @@ class AssessmentController extends Controller
             'order' => (int) $assessment->dimensions()->max('order') + 1,
         ]);
 
-        return redirect()->route('admin.assessments.results', $assessment)->with('success', 'Kompetensi ditambahkan dengan bobot 0%. Atur bobotnya di tabel bobot, lalu pilih kompetensi ini di soal-soal yang mengukurnya.');
+        return redirect()->route('admin.curriculum.show', [$assessment, 'tab' => 'kompetensi'])->with('success', 'Kompetensi ditambahkan dengan bobot 0%. Atur bobotnya di tabel bobot, lalu pilih kompetensi ini di soal-soal yang mengukurnya.');
     }
 
     /** Adds the Human Framework V1.5 dimensions this assessment doesn't have yet (matched by their D01-D12 code) with weight 0. */
@@ -299,7 +296,7 @@ class AssessmentController extends Controller
     {
         $added = AssessmentDimension::installFramework($this->assessment($assessment));
 
-        return redirect()->route('admin.assessments.results', $assessment)->with('success', $added
+        return redirect()->route('admin.curriculum.show', [$assessment, 'tab' => 'kompetensi'])->with('success', $added
             ? "{$added} dimensi Human Framework ditambahkan dengan bobot 0. Isi bobotnya sesuai DOC 03, lalu pilih dimensi di setiap soal."
             : 'Ke-12 dimensi Human Framework sudah terpasang.');
     }
@@ -308,7 +305,7 @@ class AssessmentController extends Controller
     {
         $dimension->update($this->dimensionData($request));
 
-        return redirect()->route('admin.assessments.results', $dimension->course)->with('success', "Kompetensi {$dimension->name} disimpan.");
+        return redirect()->route('admin.curriculum.show', [$dimension->course, 'tab' => 'kompetensi'])->with('success', "Kompetensi {$dimension->name} disimpan.");
     }
 
     public function destroyDimension(AssessmentDimension $dimension)
@@ -316,7 +313,7 @@ class AssessmentController extends Controller
         // Its questions stay; they just no longer count toward a competency.
         $dimension->delete();
 
-        return redirect()->route('admin.assessments.results', $dimension->course)->with('success', "Kompetensi {$dimension->name} dihapus.");
+        return redirect()->route('admin.curriculum.show', [$dimension->course, 'tab' => 'kompetensi'])->with('success', "Kompetensi {$dimension->name} dihapus.");
     }
 
     /** Class ids and slugs share the route; only an assessment may be opened here. */

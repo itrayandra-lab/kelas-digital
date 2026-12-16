@@ -4,11 +4,8 @@
 
 @section('content')
 <div x-data="assessmentLive(@js(route('admin.assessments.live.data', $assessment)))" x-init="load()" class="space-y-6">
-    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div>
-            <a href="{{ route('admin.assessments.index') }}" class="text-sm text-gray-500 hover:text-gray-700"><i class="fas fa-arrow-left mr-1" aria-hidden="true"></i> Kelola Assessment</a>
-            <h1 class="mt-1 text-2xl font-bold text-gray-900">{{ $assessment->title }}</h1>
-        </div>
+    <div>
+        @include('admin.assessments._steps', ['active' => 'pantau'])
         <p class="text-sm text-gray-500 flex items-center gap-2" aria-live="polite">
             <span class="inline-block w-2.5 h-2.5 rounded-full" :class="error ? 'bg-red-500' : 'bg-green-500 animate-pulse'"></span>
             <span x-text="error ? 'Gagal memuat, mencoba lagi…' : 'Diperbarui otomatis tiap 10 detik · ' + updated"></span>

@@ -60,7 +60,7 @@ class AssessmentTest extends TestCase
         $this->post(route('admin.questions.store', [$section, 'post']), ['type' => 'single', 'question' => '2, 4, 8, ?',
             'dimension_id' => $logic->id, 'options' => [['text' => '16'], ['text' => '12']], 'correct' => ['0']])->assertSessionHasNoErrors();
         [$scale, $choice] = $section->testQuestions('post')->with('options')->get()->all();
-        $this->get(route('admin.curriculum.show', $course))->assertOk()->assertSee('Bagian &amp; Instruksi', false)->assertDontSee('Nilai lulus post-test');
+        $this->get(route('admin.curriculum.show', $course))->assertOk()->assertSee('aria-label="Langkah assessment"', false)->assertDontSee('Nilai lulus post-test');
 
         // A class can't have "skala sikap" questions.
         $class = Course::create(['title' => 'Kelas Biasa', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',

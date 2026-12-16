@@ -9,9 +9,13 @@
     $label = 'block text-sm font-semibold text-gray-800 mb-2';
 @endphp
 
+@if ($assessment)
+    @include('admin.assessments._steps', ['active' => 'jadwal'])
+@else
 <a href="{{ route('admin.assessments.index') }}" class="inline-flex items-center mb-4 text-sm font-medium text-gray-500 hover:text-gray-700">
     <i class="fas fa-arrow-left mr-2" aria-hidden="true"></i> Kembali ke Kelola Assessment
 </a>
+@endif
 
 @if ($errors->any())
     <div role="alert" tabindex="-1" x-data x-init="$el.focus()" class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-red-800 focus:outline-none">
