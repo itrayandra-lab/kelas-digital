@@ -14,13 +14,14 @@ use Illuminate\Validation\ValidationException;
 /**
  * Sets up the Annual Human Assessment the way Master Blueprint V1.6 lays it out: the profiling form, then five
  * parts, each filled from an Excel file in the question template ("...part-1-....xlsx" up to "...part-5-....xlsx").
- * The files stay out of git because the questions are confidential; upload them to the server and point here.
+ * Without a folder it uses the example questions in database/data/soal-awal-v16. The repo is public, so real
+ * (confidential) questions never go there: add them in the admin, or upload files to the server and point here.
  *
- * php artisan assessment:buat-v16 storage/app/soal-awal --tanggal=2026-12-20 --karyawan
+ * php artisan assessment:buat-v16 --tanggal=2026-12-20 --karyawan
  */
 class CreateAnnualAssessment extends Command
 {
-    protected $signature = 'assessment:buat-v16 {folder : folder berisi file Excel part-1 sampai part-5}
+    protected $signature = 'assessment:buat-v16 {folder=database/data/soal-awal-v16 : folder berisi file Excel part-1 sampai part-5}
         {--judul=Annual Human Assessment RayCorp} {--tanggal= : tanggal pelaksanaan, misal 2026-12-20} {--karyawan : otomatis untuk semua karyawan}';
 
     protected $description = 'Buat assessment format Blueprint V1.6 (form profil + 5 part) dan impor soalnya dari Excel';
