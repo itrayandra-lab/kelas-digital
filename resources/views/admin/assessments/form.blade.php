@@ -80,8 +80,12 @@
                             <label :for="'part-kind-' + i" class="sr-only">Isi bagian</label>
                             <select :id="'part-kind-' + i" :name="'parts[' + i + '][kind]'" x-model="row.kind" class="mt-2 w-full sm:w-auto px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white">
                                 <option value="exam">Isi: soal ujian</option>
-                                <option value="profiling">Isi: form profil karyawan (tanpa nilai, diatur di menu Form Profil Karyawan)</option>
+                                <option value="profiling">Isi: form profil karyawan (tanpa nilai)</option>
                             </select>
+                            <p x-show="row.kind === 'profiling'" x-cloak class="mt-1 text-xs text-gray-600">
+                                Pertanyaannya sama untuk semua assessment.
+                                <a href="{{ route('admin.profiling.index') }}" target="_blank" rel="noopener" class="font-semibold text-primary-700 underline">Ubah pertanyaan form profil</a>
+                            </p>
                         </div>
                         <div class="col-start-2 sm:col-start-auto">
                             <label :for="'part-start-' + i" class="block text-xs text-gray-600 mb-1">Mulai</label>
