@@ -1,9 +1,8 @@
 <?php
 
 /*
- * Employee Profiling Form V1.0 (RayCorp): 30 questions in 8 steps, no right or wrong answers, filled before the test.
- * Types: select (dropdown), radio (pick one), checks (pick several, optional max), short, long, matrix (one column per row).
- * An option named "Lainnya" opens a text field, stored as "<id>_lainnya".
+ * Employee Profiling Form V1.0 (RayCorp) as first installed: 30 questions in 8 steps, no right or wrong answers.
+ * Only the migration reads this file; admins edit the live form at Admin > Form Profil Karyawan.
  */
 
 $departments = ['Marketing & Sales', 'Customer Service', 'Research & Development', 'Produksi', 'Packaging', 'Quality Control',

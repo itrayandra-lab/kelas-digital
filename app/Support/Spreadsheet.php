@@ -19,14 +19,15 @@ class Spreadsheet
         $file = fopen($path, 'r');
         $first = fgets($file);
         $separator = substr_count($first, ';') > substr_count($first, ',') ? ';' : ',';
+        // Skip Excel's UTF-8 mark before parsing, so a quoted first cell still reads as a quoted cell.
         rewind($file);
+        if (fread($file, 3) !== "\xEF\xBB\xBF") {
+            rewind($file);
+        }
         while (($cells = fgetcsv($file, 0, $separator)) !== false) {
             $grid[] = $cells;
         }
         fclose($file);
-        if (isset($grid[0][0])) {
-            $grid[0][0] = preg_replace('/^\xEF\xBB\xBF/', '', $grid[0][0]);
-        }
 
         return $grid;
     }
