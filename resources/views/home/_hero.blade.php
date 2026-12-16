@@ -1,8 +1,15 @@
-{{-- Homepage hero: one slide per RayAcademy program. Content and colors come from config/homepage.php. --}}
-@php $firstImage = 'img/hero/hero-'.(config('homepage.hero.0.image') ?? 1); @endphp
+{{-- Homepage hero: one slide per RayAcademy program, edited in Admin > Slide Beranda (starting set: config/homepage.php).
+     image is a built-in picture number (public/img/hero/hero-N.webp) or an uploaded one (storage/hero/...); each has a -m.webp for phones. --}}
+@php
+    $slides = collect(\App\Models\Setting::heroSlides())->reject(fn ($slide) => ! empty($slide['hidden']))->values()
+        ->map(fn ($slide) => $slide + ['img' => \App\Models\Setting::heroImage($slide)]);
+    $firstImage = $slides->first()['img'] ?? null;
+@endphp
 @push('styles')
 {{-- The first slide is the largest thing on screen; fetch it before anything else, in the size the screen needs. --}}
+@if($firstImage)
 <link rel="preload" as="image" imagesrcset="{{ asset($firstImage.'-m.webp') }} 1000w, {{ asset($firstImage.'.webp') }} 1920w" imagesizes="100vw" fetchpriority="high">
+@endif
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&display=swap" rel="stylesheet">
 <style>
 .rh { position:relative; background:#071c3f; }
@@ -128,9 +135,9 @@
 <section class="rh splide" id="hero-slider" aria-label="Program RayAcademy">
     <div class="splide__track">
         <ul class="splide__list">
-            @foreach(config('homepage.hero') as $i => $slide)
+            @foreach($slides as $i => $slide)
                 @php
-                    $img = $slide['image'] && is_file(public_path("img/hero/hero-{$slide['image']}.webp")) ? "img/hero/hero-{$slide['image']}" : null;
+                    $img = $slide['img'];
                     $classes = implode(' ', [$slide['theme'], $slide['align'], $slide['italic'] ? 'slant' : '']);
                 @endphp
                 <li class="splide__slide">

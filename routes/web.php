@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\HeroSliderController as AdminHeroSliderController;
+use App\Http\Controllers\Admin\HomepageController as AdminHomepageController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ShareDomainController;
@@ -350,6 +351,21 @@ Route::prefix('admin')
         Route::middleware('can:manage site settings')->group(function () {
             Route::get('site-settings', [SiteSettingsController::class, 'index'])->name('site-settings.index');
             Route::put('site-settings', [SiteSettingsController::class, 'update'])->name('site-settings.update');
+
+            Route::controller(AdminHomepageController::class)->prefix('beranda')->name('homepage.')->group(function () {
+                Route::get('/', 'index')->name('index');
+                Route::put('teks', 'intro')->name('intro');
+                Route::get('slide/baru', 'create')->name('slides.create');
+                Route::post('slide', 'store')->name('slides.store');
+                Route::get('slide/{slide}', 'edit')->whereNumber('slide')->name('slides.edit');
+                Route::put('slide/{slide}', 'update')->whereNumber('slide')->name('slides.update');
+                Route::post('slide/{slide}/{direction}', 'move')->whereNumber('slide')->whereIn('direction', ['up', 'down'])->name('slides.move');
+                Route::delete('slide/{slide}', 'destroy')->whereNumber('slide')->name('slides.destroy');
+                Route::get('faq', 'faq')->name('faq');
+                Route::put('faq', 'saveFaq')->name('faq.save');
+                Route::get('faq/unduh', 'exportFaq')->name('faq.export');
+                Route::post('faq/unggah', 'importFaq')->middleware('throttle:10,1')->name('faq.import');
+            });
         });
 
         // Share Domains Management

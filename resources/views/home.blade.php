@@ -32,7 +32,7 @@
 {!! json_encode([
     '@@context' => 'https://schema.org',
     '@type' => 'FAQPage',
-    'mainEntity' => collect(config('faq'))->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->all(),
+    'mainEntity' => collect(\App\Models\Setting::faq())->map(fn ($f) => ['@type' => 'Question', 'name' => $f['q'], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f['a']]])->all(),
 ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) !!}
 </script>
 @endpush

@@ -2,7 +2,7 @@
 
 @section('seo')
     <title>Semua Sekolah - Ray Academy</title>
-    <meta name="description" content="{{ Str::limit(config('homepage.families_intro'), 155) }}">
+    <meta name="description" content="{{ Str::limit(\App\Models\Setting::get('families_intro', config('homepage.families_intro')), 155) }}">
 @endsection
 
 @include('schools._styles')
@@ -13,7 +13,7 @@
 <x-page-hero pill="RayAcademy School">
     <x-slot:crumbs><a href="{{ route('home') }}">Beranda</a> › Semua Sekolah</x-slot:crumbs>
     <x-slot:title>Semua <span>Sekolah</span></x-slot:title>
-    {{ config('homepage.families_intro') }}
+    {{ \App\Models\Setting::get('families_intro', config('homepage.families_intro')) }}
 </x-page-hero>
 
 <section class="sc-sec">

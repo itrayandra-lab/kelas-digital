@@ -204,7 +204,7 @@ class SeoController extends Controller
 
             $out[] = '';
             $out[] = '## FAQ';
-            foreach (config('faq') as $f) {
+            foreach (Setting::faq() as $f) {
                 $out[] = "- **{$f['q']}** {$f['a']}";
             }
 
@@ -268,7 +268,7 @@ class SeoController extends Controller
             }
 
             array_push($out, '', '=====', 'FAQ', '=====');
-            foreach (config('faq') as $f) {
+            foreach (Setting::faq() as $f) {
                 array_push($out, "T: {$f['q']}", "J: {$f['a']}", '');
             }
 

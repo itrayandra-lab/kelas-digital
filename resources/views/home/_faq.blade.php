@@ -1,6 +1,6 @@
 {{-- FAQ accordion from config/faq.php. All closed on load, one open at a time; the first six show,
      "Lihat Semua FAQ" reveals the rest in place (there is no separate FAQ page). --}}
-@php $faqs = config('faq'); $faqShown = 6; @endphp
+@php $faqs = \App\Models\Setting::faq(); $faqShown = 6; @endphp
 @push('styles')
 <style>
 .fq{background:#eef5fd;}

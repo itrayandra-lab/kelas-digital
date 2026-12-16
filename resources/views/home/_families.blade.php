@@ -31,7 +31,7 @@
             <span class="hs-bar"></span>
             <p class="hs-eyebrow">Explore our learning families</p>
             <h2 class="hs-title" id="lf-title">Explore what you <span>can learn.</span></h2>
-            <p class="hs-lead">{{ config('homepage.families_intro') }}</p>
+            <p class="hs-lead">{{ \App\Models\Setting::get('families_intro', config('homepage.families_intro')) }}</p>
         </header>
 
         @if($flagship)

@@ -165,9 +165,11 @@
                         <i class="fas fa-tags mr-3 text-base" aria-hidden="true"></i> Tag
                     </a>
                     @endcan
-                    <a href="{{ route('admin.hero-slider.index') }}" class="{{ $link(request()->routeIs('admin.hero-slider.*')) }}">
-                        <i class="fas fa-images mr-3 text-base" aria-hidden="true"></i> Hero Slider
+                    @can('manage site settings')
+                    <a href="{{ route('admin.homepage.index') }}" class="{{ $link(request()->routeIs('admin.homepage.*')) }}">
+                        <i class="fas fa-images mr-3 text-base" aria-hidden="true"></i> Slide &amp; FAQ Beranda
                     </a>
+                    @endcan
                     @can('view users')
                     <a href="{{ route('admin.users.index', ['role' => 'penulis,content-manager']) }}" class="{{ $link($people('penulis,content-manager')) }}">
                         <i class="fas fa-pen-nib mr-3 text-base" aria-hidden="true"></i> Penulis &amp; Pengelola
