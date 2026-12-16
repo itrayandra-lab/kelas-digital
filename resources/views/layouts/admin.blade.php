@@ -280,9 +280,6 @@
         </div>
     </div>
 
-    <!-- Alpine.js -->
-    <script defer src="{{ asset('vendor/alpinejs/alpine.min.js') }}"></script>
-
     <script>
     document.querySelectorAll('main table:not(.no-stack)').forEach(function (table) {
         var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) {
