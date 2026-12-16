@@ -10,6 +10,8 @@
 @section('form')
     <h2>Masuk ke akunmu</h2>
     <p class="au-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar gratis</a></p>
+    {{-- Employees have no password here; when their session runs out they land on this page and need a way back. --}}
+    <p class="au-switch" style="font-size:.85rem">Karyawan RayCorp? <a href="{{ route('employee.sso') }}">Masuk lewat halaman karyawan</a></p>
 
     @if (session('message'))
         <div class="au-alert" role="status" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">{{ session('message') }}</div>

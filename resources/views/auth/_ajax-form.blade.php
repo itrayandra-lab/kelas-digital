@@ -4,6 +4,7 @@
 (function () {
     const form = document.querySelector('form[data-ajax]');
     const box = document.getElementById('form-errors');
+    if (!form || !box) return; // pages like /karyawan and /assessment have no such form
     const btn = form.querySelector('button[type="submit"]');
     const label = btn.innerHTML;
 

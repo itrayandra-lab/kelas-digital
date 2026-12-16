@@ -2,6 +2,8 @@
 
 @section('title', $assessment ? $assessment->title : 'Masuk Assessment')
 
+@section('own-points', '1')
+
 @section('side')
     <h1>Masuk Assessment</h1>
     <p>Halaman khusus peserta assessment. Siapkan kode akses yang dibagikan panitia.</p>
@@ -28,6 +30,7 @@
 <h2>{{ $assessment ? 'Kode ditemukan' : 'Masukkan kode akses' }}</h2>
 <p class="au-switch">
     @auth Masuk sebagai <b>{{ auth()->user()->name }}</b>.
+    @elseif ($assessment) Tekan tombol di bawah, lalu masuk dengan akun Anda atau daftar kalau belum punya.
     @else Belum punya akun? Setelah kode diisi, Anda diminta <a href="{{ route('login') }}">masuk</a> atau <a href="{{ route('register') }}">daftar</a>.
     @endauth
 </p>
@@ -37,7 +40,7 @@
         <p class="aj-eyebrow"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Assessment</p>
         <h3>{{ $assessment->title }}</h3>
         @if ($assessment->description)<p class="aj-desc">{{ \Illuminate\Support\Str::limit(strip_tags($assessment->description), 220) }}</p>@endif
-        @php $parts = $assessment->sections()->orderBy('order')->get(['id', 'title', 'opens_at', 'closes_at']); @endphp
+        @php $parts = $assessment->sections()->get(['id', 'title', 'opens_at', 'closes_at']); @endphp
         @if ($parts->isNotEmpty())
             <ul class="aj-parts">
                 @foreach ($parts as $part)

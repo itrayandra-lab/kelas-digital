@@ -132,7 +132,7 @@
                 <form method="POST" action="{{ route('admin.assessments.dimensions.store', $assessment) }}" class="mt-4 grid grid-cols-2 md:grid-cols-12 gap-2 items-end">
                     @csrf
                     <p class="col-span-2 md:col-span-12 text-sm font-semibold text-gray-800">Tambah kompetensi</p>
-                    @include('admin.assessments._dimension-fields', ['dimension' => null, 'withWeight' => true])
+                    @include('admin.assessments._dimension-fields', ['dimension' => null, 'withWeight' => false])
                     <button type="submit" class="col-span-2 md:col-span-2 px-4 py-2 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700"><i class="fas fa-plus mr-1" aria-hidden="true"></i> Tambah</button>
                 </form>
             </div>

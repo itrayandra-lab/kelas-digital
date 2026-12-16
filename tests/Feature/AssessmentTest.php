@@ -46,8 +46,11 @@ class AssessmentTest extends TestCase
         $course = Course::where('title', 'Assessment Magang Batch 2')->firstOrFail();
         $this->assertTrue($course->is_assessment);
 
-        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Sosial', 'weight' => 40, 'low_label' => 'Introvert', 'high_label' => 'Ekstrovert']);
-        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Logika', 'weight' => 60]);
+        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Sosial', 'low_label' => 'Introvert', 'high_label' => 'Ekstrovert']);
+        $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Logika']);
+        [$social, $logic] = $course->dimensions()->get()->all();
+        // New competencies start at 0%; the weight table sets them all at once.
+        $this->put(route('admin.assessments.weights', $course), ['weights' => [$social->id => 40, $logic->id => 60]])->assertSessionHasNoErrors();
         [$social, $logic] = $course->dimensions()->get()->all();
 
         $section = $course->sections()->sole();
@@ -154,6 +157,12 @@ class AssessmentTest extends TestCase
         $this->actingAs($invited)->get(route('assessment.join'))->assertOk()->assertSee('Masuk ke ruang assessment');
         $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])->assertRedirect(route('assessment.room', $exam->slug));
         $this->assertTrue($joined($invited));
+        // An employee assessment turns away people who aren't on the HR list, and a closed one takes nobody new.
+        $exam->update(['for_employees' => true]);
+        $this->actingAs(User::factory()->create(['username' => 'luar2']))->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])
+            ->assertSessionHasErrors(['kode' => 'Assessment ini khusus karyawan RayCorp. Masuk lewat halaman karyawan dengan akun Raycorp Anda.']);
+        $exam->update(['for_employees' => false, 'assessment_end_datetime' => now()->subDay()]);
+        $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])->assertSessionHasErrors(['kode' => 'Assessment ini sudah ditutup.']);
     }
 
     public function test_csv_downloads_show_formula_like_text_as_text(): void

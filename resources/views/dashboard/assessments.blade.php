@@ -15,7 +15,7 @@
         <label for="kode-akses" style="display:block;font-weight:700;margin-bottom:.15rem"><i class="fas fa-key" aria-hidden="true" style="color:var(--blue);margin-right:.35rem"></i>Punya kode akses dari panitia?</label>
         <p class="lx-note" style="margin:0 0 .5rem">Ketik di sini, assessment-nya langsung terbuka.</p>
         <input type="text" name="kode" id="kode-akses" required maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RAYA-7KQ2M"
-            value="{{ old('kode', session('assessment_code')) }}" style="width:100%;min-height:46px;padding:.6rem .9rem;border:1px solid var(--border);border-radius:12px;font:inherit;font-family:ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase">
+            value="{{ old('kode') }}" style="width:100%;min-height:46px;padding:.6rem .9rem;border:1px solid var(--border);border-radius:12px;font:inherit;font-family:ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase">
         @error('kode')<p role="alert" style="margin:.4rem 0 0;color:#dc2626;font-size:.85rem">{{ $message }}</p>@enderror
     </div>
     <button type="submit" class="lx-btn" style="min-height:46px">Masuk assessment</button>

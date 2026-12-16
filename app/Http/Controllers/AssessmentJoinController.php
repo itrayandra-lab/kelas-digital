@@ -45,17 +45,28 @@ class AssessmentJoinController extends Controller
             return back()->withErrors(['kode' => 'Kode akses tidak ditemukan. Cek lagi huruf dan angkanya, atau tanyakan ke panitia.'])->withInput();
         }
 
+        if ($assessment->assessment_end_datetime && now()->gt($assessment->assessment_end_datetime)) {
+            return back()->withErrors(['kode' => 'Assessment ini sudah ditutup.'])->withInput();
+        }
+        // An employee assessment is for people on the HR list, who come in through SSO.
+        if ($assessment->for_employees && $request->user() && ! $request->user()->employee && ! $assessment->isManageableBy($request->user())) {
+            return back()->withErrors(['kode' => 'Assessment ini khusus karyawan RayCorp. Masuk lewat halaman karyawan dengan akun Raycorp Anda.'])->withInput();
+        }
+
         $request->session()->put('assessment_code', $code);
         if (! $request->user()) {
-            return redirect()->guest(route('login'))->with('message', "Kode {$code} sudah tersimpan. Masuk atau daftar dulu, lalu Anda kembali ke assessment ini.");
+            // Back to the join page itself, not to an older ?kode= link that would overwrite the code just typed.
+            $request->session()->put('url.intended', route('assessment.join'));
+
+            return redirect()->route('login')->with('message', "Kode {$code} sudah tersimpan. Masuk atau daftar dulu, lalu Anda kembali ke assessment ini.");
         }
 
         DB::transaction(function () use ($request, $assessment) {
             // The user's row is locked so a double click can't make two enrollments.
             User::whereKey($request->user()->id)->lockForUpdate()->value('id');
-            Enrollment::firstOrCreate(['user_id' => $request->user()->id, 'course_id' => $assessment->id], [
-                'status' => 'active', 'enrolled_at' => now(), 'payment_status' => 'completed', 'payment_method' => 'free',
-            ]);
+            // A leftover pending row would otherwise keep sending them back here.
+            $enrollment = Enrollment::firstOrNew(['user_id' => $request->user()->id, 'course_id' => $assessment->id]);
+            $enrollment->fill(['status' => 'active', 'payment_status' => 'completed', 'payment_method' => 'free', 'enrolled_at' => $enrollment->enrolled_at ?? now()])->save();
         });
         $request->session()->forget('assessment_code');
 

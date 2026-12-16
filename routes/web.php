@@ -72,7 +72,7 @@ Route::middleware('guest')->controller(SsoController::class)->group(function () 
     Route::get('/auth/sso/callback', 'callback')->middleware('throttle:300,1')->name('sso.callback');
 });
 // Participants type the organiser's code here; an invite link /assessment?kode=XXXX fills it in.
-Route::get('/assessment', [AssessmentJoinController::class, 'show'])->name('assessment.join');
+Route::get('/assessment', [AssessmentJoinController::class, 'show'])->middleware('throttle:120,1')->name('assessment.join');
 Route::post('/assessment', [AssessmentJoinController::class, 'join'])->middleware('throttle:60,1')->name('assessment.join.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

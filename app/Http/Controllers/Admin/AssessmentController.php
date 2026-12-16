@@ -100,6 +100,10 @@ class AssessmentController extends Controller
             'weights.*' => 'required|integer|min:0|max:100',
         ], array_fill_keys(['weights.*.required', 'weights.*.integer', 'weights.*.min', 'weights.*.max'], 'Bobot diisi angka 0 sampai 100.'))['weights'];
         $weights = collect($weights)->only($ids->all());
+        // A competency added in another tab after this form opened would be missing from the total.
+        if ($weights->count() !== $ids->count()) {
+            return back()->withErrors(['weights' => 'Daftar kompetensi baru saja berubah. Muat ulang halaman, lalu isi bobotnya lagi.']);
+        }
         if (! in_array($weights->sum(), [0, 100], true)) {
             return back()->withErrors(['weights' => "Total bobot {$weights->sum()}%. Buat pas 100%, atau semuanya 0."]);
         }
@@ -281,11 +285,13 @@ class AssessmentController extends Controller
 
     public function storeDimension(Request $request, Course $assessment)
     {
+        // A new one starts at 0% so the total stays as the weight table left it.
         $this->assessment($assessment)->dimensions()->create($this->dimensionData($request) + [
+            'weight' => 0,
             'order' => (int) $assessment->dimensions()->max('order') + 1,
         ]);
 
-        return redirect()->route('admin.assessments.results', $assessment)->with('success', 'Kompetensi ditambahkan. Pilih kompetensi ini di soal-soal yang mengukurnya.');
+        return redirect()->route('admin.assessments.results', $assessment)->with('success', 'Kompetensi ditambahkan dengan bobot 0%. Atur bobotnya di tabel bobot, lalu pilih kompetensi ini di soal-soal yang mengukurnya.');
     }
 
     /** Adds the Human Framework V1.5 dimensions this assessment doesn't have yet (matched by their D01-D12 code) with weight 0. */

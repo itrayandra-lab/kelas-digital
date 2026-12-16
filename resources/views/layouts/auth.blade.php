@@ -76,11 +76,14 @@
             <a href="{{ route('home') }}"><img src="{{ asset('logo-white.png') }}" alt="Ray Academy" style="height:44px;"></a>
             <div>
                 @yield('side')
+                {{-- The class selling points; the employee and assessment pages bring their own steps instead. --}}
+                @unless (View::hasSection('own-points'))
                 <ul class="au-points">
                     <li><i class="fas fa-layer-group" aria-hidden="true"></i><span><b>Belajar bertahap per modul</b>Video dan bacaan disusun berurutan, mudah diikuti dari awal.</span></li>
                     <li><i class="fas fa-clipboard-check" aria-hidden="true"></i><span><b>Pre-test dan post-test</b>Kamu bisa lihat sendiri seberapa jauh kemajuanmu.</span></li>
                     <li><i class="fas fa-gift" aria-hidden="true"></i><span><b>Ada kelas gratis</b>Coba dulu tanpa bayar sebelum memilih kelas lain.</span></li>
                 </ul>
+                @endunless
             </div>
             <p class="au-foot">&copy; {{ date('Y') }} Ray Academy</p>
         </aside>

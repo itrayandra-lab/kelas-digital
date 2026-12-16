@@ -2,6 +2,8 @@
 
 @section('title', 'Masuk Karyawan')
 
+@section('own-points', '1')
+
 @section('side')
     @include('auth._employee-side')
 @endsection
