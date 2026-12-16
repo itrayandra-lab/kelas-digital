@@ -3,9 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
-/** One person's Employee Profiling Form answers for one assessment part (config/profiling.php). */
+/** One person's Employee Profiling Form answers for one assessment part (form: ProfilingStep and ProfilingQuestion). */
 class ProfilingResponse extends Model
 {
     protected $fillable = ['user_id', 'section_id', 'answers', 'step', 'submitted_at'];
@@ -17,9 +18,19 @@ class ProfilingResponse extends Model
         return $this->belongsTo(User::class);
     }
 
+    /** The live form: steps with their questions, cached until an admin changes it. */
     public static function sections(): array
     {
-        return config('profiling.sections');
+        return Cache::rememberForever('profiling-form', fn () => ProfilingStep::with('questions')->orderBy('order')->get()
+            ->map(fn (ProfilingStep $step) => [
+                'title' => $step->title, 'intro' => $step->intro,
+                'questions' => $step->questions->map->toForm()->all(),
+            ])->filter(fn ($step) => $step['questions'])->values()->all());
+    }
+
+    public static function forgetForm(): void
+    {
+        Cache::forget('profiling-form');
     }
 
     /** Validation for one step of the form. Answers must be one of the listed options; free text is capped. */

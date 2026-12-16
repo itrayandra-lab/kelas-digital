@@ -193,7 +193,7 @@ class AssessmentController extends Controller
         $userIds = $assessment->enrollments()->pluck('user_id')->merge($attempts->keys())->unique();
         $users = User::whereIn('id', $userIds)->with('employee:id,user_id,company')->get(['id', 'name', 'username', 'company_code'])->keyBy('id');
 
-        // The profiling form has no questions in the bank: its progress is the step reached (30 questions in 8 steps).
+        // The profiling form has no questions in the bank: its progress is the step reached.
         $formParts = $sections->where('is_profiling', true);
         $forms = ProfilingResponse::whereIn('section_id', $formParts->pluck('id'))->get(['user_id', 'section_id', 'step', 'submitted_at'])->groupBy('user_id');
         $steps = ProfilingResponse::sections();
