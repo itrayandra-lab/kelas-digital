@@ -86,6 +86,16 @@ class EmployeeAssessmentTest extends TestCase
         auth()->logout();
         $signIn()->assertRedirect('/dashboard');
         $this->assertSame(1, User::where('email', 'siti@raycorp.test')->count());
+
+        // Someone signed up with Budi's office email first: SSO hands the account to Budi and the old password stops working.
+        auth()->logout();
+        Employee::create(['code' => '10235', 'name' => 'Budi Contoh', 'email' => 'budi@raycorp.test', 'company' => 'PT Contoh', 'division' => 'Gudang']);
+        $squatter = User::create(['name' => 'Bukan Budi', 'username' => 'bukanbudi', 'email' => 'budi@raycorp.test', 'password' => 'Rahasia123!']);
+        $squatter->assignRole('student');
+        $email = 'budi@raycorp.test';
+        $signIn()->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($squatter);
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Rahasia123!', $squatter->fresh()->password));
     }
 
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void

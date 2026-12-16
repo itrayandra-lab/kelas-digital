@@ -95,6 +95,11 @@ class WordImportTest extends TestCase
         $this->post(route('admin.questions.import', [$this->section, 'pre']), ['file' => $broken])
             ->assertSessionHasErrors(['file' => 'Soal no. 1: kunci jawaban belum diisi.']);
         $this->assertSame(0, CourseQuestion::where('kind', 'pre')->count());
+
+        // "A dan C" is two keys; the letters inside "dan" are not.
+        $both = $this->docx($this->p('1. Mana yang benar?').$this->p('A. Satu').$this->p('B. Dua').$this->p('C. Tiga').$this->p('D. Empat').$this->p('Kunci: A dan C'));
+        $this->post(route('admin.questions.import', [$this->section, 'pre']), ['file' => $both])->assertSessionHasNoErrors();
+        $this->assertSame(['Satu', 'Tiga'], CourseQuestion::where('kind', 'pre')->first()->options()->where('is_correct', true)->orderBy('id')->pluck('text')->all());
     }
 
     public function test_test_questions_import_from_the_assessment_package(): void

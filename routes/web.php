@@ -67,8 +67,8 @@ Route::post('/register/maganghub', [InternshipRegistrationController::class, 're
 // Employees sign up by finding their own name in the HR list.
 Route::middleware('guest')->controller(SsoController::class)->group(function () {
     Route::get('/karyawan', 'page')->name('employee.sso');
-    Route::get('/auth/sso/redirect', 'redirect')->middleware('throttle:30,1')->name('sso.redirect');
-    Route::get('/auth/sso/callback', 'callback')->middleware('throttle:30,1')->name('sso.callback');
+    Route::get('/auth/sso/redirect', 'redirect')->middleware('throttle:300,1')->name('sso.redirect');
+    Route::get('/auth/sso/callback', 'callback')->middleware('throttle:300,1')->name('sso.callback');
 });
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 

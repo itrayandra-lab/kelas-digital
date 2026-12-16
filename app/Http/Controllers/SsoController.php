@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
@@ -59,7 +60,7 @@ class SsoController extends Controller
             return $fail('Sesi masuk sudah kedaluwarsa. Tekan tombol masuk sekali lagi.');
         }
 
-        $token = Http::asForm()->timeout(15)
+        $token = Http::asForm()->timeout(8)
             ->withBasicAuth($config['client_id'], (string) $config['client_secret'])
             ->post($config['issuer'].'/oauth/token', [
                 'grant_type' => 'authorization_code',
@@ -70,11 +71,11 @@ class SsoController extends Controller
         if ($token->failed() || ! $token->json('access_token')) {
             return $fail('SSO tidak bisa dihubungi. Coba lagi beberapa saat.');
         }
-        if ($token->json('id_token') && ! $this->validIdToken($token->json('id_token'), $config, (string) $nonce)) {
+        if (! $this->validIdToken((string) $token->json('id_token'), $config, (string) $nonce)) {
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
-        $profile = Http::withToken($token->json('access_token'))->timeout(15)->get($config['issuer'].'/oauth/userinfo');
+        $profile = Http::withToken($token->json('access_token'))->timeout(8)->get($config['issuer'].'/oauth/userinfo');
         $email = strtolower(trim((string) $profile->json('email')));
         if ($profile->failed() || $email === '') {
             return $fail('Profil dari SSO tidak bisa dibaca. Coba lagi.');
@@ -92,11 +93,19 @@ class SsoController extends Controller
             }
 
             $user = User::where('email', $email)->first();
+            if ($user && $user->getRoleNames()->diff(['student'])->isEmpty()) {
+                // Anyone could have signed up with this office email before; from now on only SSO opens this account.
+                $user->forceFill(['password' => Hash::make(Str::random(40)), 'remember_token' => Str::random(60)]);
+            }
             if (! $user) {
+                $username = $employee->code;
+                for ($i = 2; User::where('username', $username)->exists(); $i++) {
+                    $username = 'k'.$employee->code.($i > 2 ? $i : '');
+                }
                 // The employee ID is the username; SSO users never type a password, so theirs is random.
                 $user = User::create([
                     'name' => $employee->name,
-                    'username' => User::where('username', $employee->code)->exists() ? 'k'.$employee->code : $employee->code,
+                    'username' => $username,
                     'email' => $email,
                     'password' => Hash::make(Str::random(40)),
                     'job_title' => $employee->division,
@@ -138,12 +147,14 @@ class SsoController extends Controller
         $aud = (array) ($claims['aud'] ?? []);
 
         if (($claims['iss'] ?? null) !== $config['issuer'] || ! in_array($config['client_id'], $aud, true)
-            || ($claims['exp'] ?? 0) < time() || ! hash_equals($nonce, (string) ($claims['nonce'] ?? $nonce))) {
+            || ($claims['exp'] ?? 0) < time() || $nonce === '' || ! hash_equals($nonce, (string) ($claims['nonce'] ?? ''))) {
             return false;
         }
 
-        foreach (Http::timeout(15)->get($config['issuer'].'/oauth/jwks')->json('keys', []) as $jwk) {
-            if (($jwk['kty'] ?? null) !== 'RSA' || (isset($header['kid'], $jwk['kid']) && $jwk['kid'] !== $header['kid'])) {
+        // The keys rarely change, and 200 employees signing in at once should not each fetch them.
+        $keys = Cache::remember('sso_jwks', 3600, fn () => Http::timeout(8)->get($config['issuer'].'/oauth/jwks')->json('keys', []));
+        foreach ($keys as $jwk) {
+            if (($jwk['kty'] ?? null) !== 'RSA' || ! isset($jwk['n'], $jwk['e']) || (isset($header['kid'], $jwk['kid']) && $jwk['kid'] !== $header['kid'])) {
                 continue;
             }
             $key = openssl_pkey_get_public($this->pem($jwk['n'], $jwk['e']));

@@ -253,7 +253,8 @@ class QuestionImport
     /** "A, C dan E" => ['A', 'C', 'E']. */
     private static function letters(string $text): array
     {
-        preg_match_all('/[A-H]/i', $text, $m);
+        // Whole letters only, so the "d" and "a" of "A dan C" are not read as keys.
+        preg_match_all('/\b[A-H]\b/i', $text, $m);
 
         return array_values(array_unique(array_map('strtoupper', $m[0])));
     }
@@ -393,7 +394,7 @@ class QuestionImport
      */
     public static function pdfParagraphs(string $text): array
     {
-        $start = '/^(\d+[.)]\s|[A-H][.)]\s|\[\s*[A-H]\s*\]|(Kunci|Skor|Dimensi|Kompetensi|Waktu|Durasi)\b|SOAL\b|PANDUAN\b|KUNCI\b)/iu';
+        $start = '/^(\d+[.)]\s|[A-H][.)]\s|\[\s*[A-H]\s*\]|(?i:Kunci|Skor|Dimensi|Kompetensi|Waktu|Durasi)\s*:|SOAL ESSAY\b|SOAL Q\d|PANDUAN JAWABAN\b|KUNCI JAWABAN\b)/u';
         $paragraphs = [];
         foreach (preg_split('/\R/u', $text) as $line) {
             $line = trim(preg_replace('/[ \t\x{00A0}]+/u', ' ', $line));

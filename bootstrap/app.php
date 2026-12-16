@@ -29,7 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             '2a06:98c0::/29', '2c0f:f248::/32',
         ]);
 
-        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class]);
+        // AuthenticateSession signs out other sessions once a password changes (SSO takes over an account by resetting it).
+        $middleware->web(append: [\App\Http\Middleware\SecurityHeaders::class, \Illuminate\Session\Middleware\AuthenticateSession::class]);
 
         $middleware->validateCsrfTokens(except: [
             'payment/notification',

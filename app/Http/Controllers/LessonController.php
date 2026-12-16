@@ -121,7 +121,7 @@ class LessonController extends Controller
 
         abort_unless($lesson->course_id === $course->id && $lesson->isPdf() && $lesson->pdf_path, 404);
         // An assessment's instruction pages open on the part's start screen, not one after another like class lessons.
-        abort_unless(CourseProgress::canStart($user, $course) && ($course->is_assessment || (new CourseProgress($course, $user))->isUnlocked($lesson)), 403);
+        abort_unless(CourseProgress::canStart($user, $course) && ($course->is_assessment ? $lesson->section?->schedule() !== 'soon' : (new CourseProgress($course, $user))->isUnlocked($lesson)), 403);
 
         return response()->file(Storage::disk('local')->path($lesson->pdf_path), [
             'Content-Type' => 'application/pdf',

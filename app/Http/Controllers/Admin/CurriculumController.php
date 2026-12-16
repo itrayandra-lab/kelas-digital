@@ -264,6 +264,15 @@ class CurriculumController extends Controller
             throw ValidationException::withMessages(['file' => 'Soal skala (kolom Skor) hanya untuk assessment. Di kelas, pakai kolom Kunci.']);
         }
 
+        if ($section->course->is_assessment) {
+            foreach ($questions as $i => $q) {
+                if (($q['type'] ?? null) === 'multiple' && count($q['options']) > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS
+                    && collect($q['options'])->where('is_correct', true)->count() !== QuizAttempt::ASSESSMENT_MULTIPLE_PICKS) {
+                    throw ValidationException::withMessages(['file' => 'Soal no. '.($i + 1).': Multiple Choice assessment harus punya tepat '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' kunci, karena peserta wajib memilih '.QuizAttempt::ASSESSMENT_MULTIPLE_PICKS.' jawaban.']);
+                }
+            }
+        }
+
         // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
         $dimensions = $section->course->dimensions()->get(['id', 'name']);
         $unknown = [];
@@ -626,6 +635,11 @@ class CurriculumController extends Controller
         $rubric = array_values(array_map(fn ($c) => ['name' => $c['name'], 'weight' => (int) $c['weight'], 'description' => (string) ($c['description'] ?? '')], $data['rubric'] ?? []));
         if ($rubric && array_sum(array_column($rubric, 'weight')) !== 100) {
             throw \Illuminate\Validation\ValidationException::withMessages(['rubric' => 'Total bobot rubrik harus 100%.']);
+        }
+
+        $picks = QuizAttempt::ASSESSMENT_MULTIPLE_PICKS;
+        if ($course->is_assessment && $data['type'] === 'multiple' && count($data['options']) > $picks && count($data['correct']) !== $picks) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['correct' => "Peserta wajib memilih {$picks} jawaban, jadi tandai tepat {$picks} jawaban benar."]);
         }
 
         if (in_array($data['type'], ['single', 'true_false']) && count($data['correct']) !== 1) {
