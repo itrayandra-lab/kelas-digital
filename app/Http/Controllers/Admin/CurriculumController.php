@@ -285,28 +285,29 @@ class CurriculumController extends Controller
             }
         }
 
-        // A file using the blueprint codes D01 to D12 brings the Human Framework with it, so the admin needn't set it up first.
-        $installed = 0;
-        $codes = collect($questions)->pluck('dimension')->filter()->map(fn ($d) => strtoupper(trim($d)));
-        if ($section->course->is_assessment && $codes->contains(fn ($c) => preg_match('/^D(0[1-9]|1[0-2])\b/', $c))) {
-            $installed = AssessmentDimension::installFramework($section->course);
-        }
-
-        // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
-        $dimensions = $section->course->dimensions()->get(['id', 'name']);
-        $unknown = [];
-        foreach ($questions as $i => $q) {
-            $wanted = strtolower(trim((string) ($q['dimension'] ?? '')));
-            $questions[$i]['dimension_id'] = $wanted === '' ? null : $dimensions->first(fn ($d) => strtolower($d->name) === $wanted || str_starts_with(strtolower($d->name), $wanted.' '))?->id;
-            if ($wanted !== '' && ! $questions[$i]['dimension_id']) {
-                $unknown[] = $q['dimension'];
+        // One transaction: a file refused below (an unknown competency) leaves no framework or questions behind.
+        $installed = DB::transaction(function () use ($questions, $section, $kind) {
+            // A file using the blueprint codes D01 to D12 brings the Human Framework with it, so the admin needn't set it up first.
+            $installed = 0;
+            $codes = collect($questions)->pluck('dimension')->filter()->map(fn ($d) => strtoupper(trim($d)));
+            if ($section->course->is_assessment && $codes->contains(fn ($c) => preg_match('/^D(0[1-9]|1[0-2])\b/', $c))) {
+                $installed = AssessmentDimension::installFramework($section->course);
             }
-        }
-        if ($unknown) {
-            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
-        }
 
-        DB::transaction(function () use ($questions, $section, $kind) {
+            // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
+            $dimensions = $section->course->dimensions()->get(['id', 'name']);
+            $unknown = [];
+            foreach ($questions as $i => $q) {
+                $wanted = strtolower(trim((string) ($q['dimension'] ?? '')));
+                $questions[$i]['dimension_id'] = $wanted === '' ? null : $dimensions->first(fn ($d) => strtolower($d->name) === $wanted || str_starts_with(strtolower($d->name), $wanted.' '))?->id;
+                if ($wanted !== '' && ! $questions[$i]['dimension_id']) {
+                    $unknown[] = $q['dimension'];
+                }
+            }
+            if ($unknown) {
+                throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
+            }
+
             foreach ($questions as $i => $q) {
                 $question = $section->questions()->create([
                     'course_id' => $section->course_id, 'kind' => $kind, 'type' => $q['type'], 'question' => $q['question'],
@@ -315,6 +316,8 @@ class CurriculumController extends Controller
                 ]);
                 $question->options()->createMany($q['options'] ?? []);
             }
+
+            return $installed;
         });
 
         $count = collect($questions)->countBy('type');

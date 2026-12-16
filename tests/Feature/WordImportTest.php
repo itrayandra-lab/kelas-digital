@@ -188,6 +188,24 @@ class WordImportTest extends TestCase
         \App\Support\QuestionImport::fromSheet([$head, [1, '', 'Soal satu?', 'x', 'y', 'A'], [2, '', '', 'x', 'y', 'B']], 'post');
     }
 
+    public function test_a_refused_import_leaves_nothing_behind(): void
+    {
+        $course = $this->section->course;
+        $course->update(['is_assessment' => true]);
+        $this->actingAs(User::factory()->create(['username' => 'admin'])->assignRole('admin'));
+        $csv = fn (string $rows) => UploadedFile::fake()->createWithContent('soal.csv', "No,Jenis,Soal,A,B,Kunci,Dimensi,Detik,Panduan Essay\n".$rows);
+
+        // One good D01 row and one typo: the file is refused, and the framework it would have installed is not left behind.
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $csv("1,,Satu?,x,y,A,D01,,\n2,,Dua?,x,y,A,Problm,,\n")])
+            ->assertSessionHasErrors(['file' => 'Dimensi Problm tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
+        $this->assertSame(0, $course->dimensions()->count());
+        $this->assertSame(0, $this->section->questions()->count());
+
+        // An essay gets the same 5 to 600 seconds as the question form.
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $csv("1,Essay,Ceritakan.,,,,,1000,Panduan\n")])
+            ->assertSessionHasErrors(['file' => 'Baris 2 (soal 1): waktu harus 5 sampai 600 detik.']);
+    }
+
     public function test_a_question_moves_to_another_part_until_someone_has_answered_it(): void
     {
         $second = CourseSection::create(['course_id' => $this->section->course_id, 'title' => 'Modul 03', 'order' => 2]);

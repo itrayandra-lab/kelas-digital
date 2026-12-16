@@ -241,6 +241,7 @@ class QuestionImport
             if (empty($guides[$no])) {
                 $problems[] = "Essay {$no}: bagian \"PANDUAN JAWABAN IDEAL ESSAY {$no}\" tidak ditemukan. AI butuh panduan ini untuk menilai.";
             }
+            $problems = array_merge($problems, self::secondsProblem($essayMeta[$no]['seconds'] ?? null, "Essay {$no}"));
 
             $questions[] = ['type' => 'essay', 'question' => implode("\n", $lines), 'answer_key' => implode("\n", $guides[$no] ?? []),
                 'dimension' => $essayMeta[$no]['dimension'] ?? null, 'duration_seconds' => $essayMeta[$no]['seconds'] ?? null];
@@ -310,11 +311,14 @@ class QuestionImport
         } elseif ($wrong = array_diff($q['key'], $letters)) {
             $problems[] = "{$where}: kunci ".implode(', ', $wrong).' tidak ada di pilihan jawabannya.';
         }
-        if (isset($q['seconds']) && ($q['seconds'] < 5 || $q['seconds'] > 600)) {
-            $problems[] = "{$where}: waktu harus 5 sampai 600 detik.";
-        }
 
-        return $problems;
+        return array_merge($problems, self::secondsProblem($q['seconds'] ?? null, $where));
+    }
+
+    /** The same 5 to 600 seconds the question form allows. */
+    private static function secondsProblem(?int $seconds, string $where): array
+    {
+        return $seconds !== null && ($seconds < 5 || $seconds > 600) ? ["{$where}: waktu harus 5 sampai 600 detik."] : [];
     }
 
     /** One parsed choice question in the shape the controller saves: single, multiple (several keys) or scale (scores). */
@@ -378,6 +382,7 @@ class QuestionImport
                 } elseif ($cell($row, $at['guide']) === '') {
                     $problems[] = "{$where}: essay wajib diberi panduan jawaban di kolom \"Panduan Essay\".";
                 }
+                $problems = array_merge($problems, self::secondsProblem($meta['seconds'] ?? null, $where));
                 $questions[] = ['type' => 'essay', 'question' => $cell($row, $at['question']), 'answer_key' => $cell($row, $at['guide']),
                     'dimension' => $meta['dimension'], 'duration_seconds' => $meta['seconds'] ?? null];
 
