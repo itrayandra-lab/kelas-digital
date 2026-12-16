@@ -29,7 +29,7 @@ class QuestionImport
             return self::parsePackage($paragraphs, $kind);
         }
 
-        $choices = $keys = $essays = $guides = [];
+        $choices = $keys = $essays = $guides = $essayMeta = [];
         $mode = null;
         $current = null;
 
@@ -37,18 +37,24 @@ class QuestionImport
             if (preg_match('/^SOAL\s+ESSAY\s+(\d+)/i', $text, $m)) {
                 [$mode, $current] = ['essay', (int) $m[1]];
                 $essays[$current] = [$text];
+                $essayMeta[$current] ??= [];
 
                 continue;
             }
             if (preg_match('/^PANDUAN\s+JAWABAN\b.*?\bESSAY\s+(\d+)/i', $text, $m)) {
                 [$mode, $current] = ['guide', (int) $m[1]];
                 $guides[$current] = [$text];
+                $essayMeta[$current] ??= [];
 
                 continue;
             }
             if (preg_match('/^(KUNCI\s+JAWABAN|PANDUAN\s+JAWABAN)/i', $text)) {
                 [$mode, $current] = ['keys', null];
 
+                continue;
+            }
+            // "Dimensi:" or "Waktu:" under an essay or its guide belongs to that essay, not to its text.
+            if (in_array($mode, ['essay', 'guide'], true) && self::readMeta($text, $essayMeta[$current])) {
                 continue;
             }
             if ($mode === 'essay') {
@@ -90,7 +96,7 @@ class QuestionImport
             }
         }
 
-        return self::build($choices, $keys, $essays, $guides, $kind);
+        return self::build($choices, $keys, $essays, $guides, $kind, $essayMeta);
     }
 
     /** "SOAL Q01 ..." or "SOAL 01 [Lesson ...]" starts a question; "Soal 01, 02, 03" in a key table does not. */
@@ -216,7 +222,7 @@ class QuestionImport
         }
     }
 
-    private static function build(array $choices, array $keys, array $essays, array $guides, string $kind): array
+    private static function build(array $choices, array $keys, array $essays, array $guides, string $kind, array $essayMeta = []): array
     {
         $problems = [];
         $questions = [];
@@ -236,7 +242,8 @@ class QuestionImport
                 $problems[] = "Essay {$no}: bagian \"PANDUAN JAWABAN IDEAL ESSAY {$no}\" tidak ditemukan. AI butuh panduan ini untuk menilai.";
             }
 
-            $questions[] = ['type' => 'essay', 'question' => implode("\n", $lines), 'answer_key' => implode("\n", $guides[$no] ?? [])];
+            $questions[] = ['type' => 'essay', 'question' => implode("\n", $lines), 'answer_key' => implode("\n", $guides[$no] ?? []),
+                'dimension' => $essayMeta[$no]['dimension'] ?? null, 'duration_seconds' => $essayMeta[$no]['seconds'] ?? null];
         }
 
         if (! $questions) {
@@ -344,14 +351,22 @@ class QuestionImport
             throw new InvalidArgumentException('Kolom "Soal" tidak ditemukan di baris pertama. Pakai template Excel dari halaman ini.');
         }
         $optionCols = collect(range('A', 'H'))->mapWithKeys(fn ($l) => [$l => array_search(strtolower($l), $titles, true)])->filter(fn ($i) => $i !== false);
+        if ($optionCols->isEmpty() && $at['guide'] === null) {
+            throw new InvalidArgumentException('Kolom pilihan jawaban (A, B, C, ...) tidak ditemukan di baris pertama. Samakan judul kolom dengan template Excel.');
+        }
 
         $cell = fn (array $row, ?int $i) => $i === null ? '' : trim((string) ($row[$i] ?? ''));
         $questions = $problems = [];
         foreach ($grid as $r => $row) {
+            $where = 'Baris '.($r + 2).($cell($row, $at['no']) !== '' ? ' (soal '.$cell($row, $at['no']).')' : '');
             if ($cell($row, $at['question']) === '') {
+                // A blank row is skipped; a row with options but no question text would otherwise vanish without a word.
+                if ($optionCols->contains(fn ($i) => $cell($row, $i) !== '') || $cell($row, $at['key']) !== '') {
+                    $problems[] = "{$where}: kolom Soal masih kosong.";
+                }
+
                 continue;
             }
-            $where = 'Baris '.($r + 2).($cell($row, $at['no']) !== '' ? ' (soal '.$cell($row, $at['no']).')' : '');
             $type = strtolower($cell($row, $at['type']));
             $options = $optionCols->map(fn ($i) => $cell($row, $i))->filter(fn ($t) => $t !== '')->all();
             $seconds = $cell($row, $at['seconds']);

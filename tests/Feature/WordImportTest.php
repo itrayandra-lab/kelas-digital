@@ -174,6 +174,18 @@ class WordImportTest extends TestCase
         $this->assertSame(['D07', 'D07', 'D03', 'D08'], $questions->map(fn ($q) => substr($q->dimension->name, 0, 3))->all());
         $this->assertSame(240, $questions[3]->duration_seconds);
         $this->assertNotEmpty($questions[3]->answer_key);
+
+        // The Word template gives the same four questions, and its essay keeps its competency and time too.
+        $word = CourseSection::create(['course_id' => $course->id, 'title' => 'Word', 'order' => 2]);
+        $this->post(route('admin.questions.import', [$word, 'post']), ['file' => new UploadedFile(public_path('templates/template-soal.docx'), 'template-soal.docx', null, null, true)])->assertSessionHasNoErrors();
+        $essay = $word->questions()->with('dimension')->where('type', 'essay')->firstOrFail();
+        $this->assertSame(['D08', 240], [substr($essay->dimension->name, 0, 3), $essay->duration_seconds]);
+        $this->assertSame(4, $word->questions()->count());
+
+        // A row whose question cell was left empty is reported instead of silently dropped.
+        $head = ['No', 'Jenis', 'Soal', 'A', 'B', 'Kunci'];
+        $this->expectExceptionMessage('Baris 3 (soal 2): kolom Soal masih kosong.');
+        \App\Support\QuestionImport::fromSheet([$head, [1, '', 'Soal satu?', 'x', 'y', 'A'], [2, '', '', 'x', 'y', 'B']], 'post');
     }
 
     private function p(string $text, ?string $style = null): string
