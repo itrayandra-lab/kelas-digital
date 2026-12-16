@@ -25,7 +25,9 @@ class WordDocument
     {
         $zip = new ZipArchive;
 
-        if ($zip->open($path) !== true || ($xml = $zip->getFromName('word/document.xml')) === false) {
+        // A 10 MB upload can unpack to gigabytes (zip bomb); real documents stay far below 30 MB of XML.
+        $tooBig = fn (string $name) => ($zip->statName($name)['size'] ?? 0) > 30 * 1024 * 1024;
+        if ($zip->open($path) !== true || $tooBig('word/document.xml') || $tooBig('word/styles.xml') || ($xml = $zip->getFromName('word/document.xml')) === false) {
             throw new RuntimeException('File ini bukan dokumen Word (.docx) yang bisa dibaca. Simpan ulang dari Word sebagai .docx lalu coba lagi.');
         }
 

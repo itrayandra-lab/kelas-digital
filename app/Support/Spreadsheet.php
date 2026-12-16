@@ -35,7 +35,9 @@ class Spreadsheet
     private static function xlsx(string $path): array
     {
         $zip = new ZipArchive;
-        if ($zip->open($path) !== true || ($sheet = $zip->getFromName('xl/worksheets/sheet1.xml')) === false) {
+        // A 10 MB upload can unpack to gigabytes (zip bomb); real sheets stay far below 30 MB of XML.
+        $tooBig = fn (string $name) => ($zip->statName($name)['size'] ?? 0) > 30 * 1024 * 1024;
+        if ($zip->open($path) !== true || $tooBig('xl/worksheets/sheet1.xml') || $tooBig('xl/sharedStrings.xml') || ($sheet = $zip->getFromName('xl/worksheets/sheet1.xml')) === false) {
             throw new RuntimeException('File Excel tidak bisa dibaca. Simpan ulang sebagai .xlsx atau .csv.');
         }
         $strings = [];
