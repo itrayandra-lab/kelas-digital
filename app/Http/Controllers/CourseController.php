@@ -126,8 +126,9 @@ class CourseController extends Controller
             return redirect()->route('login')->with('error', 'Silakan login terlebih dahulu');
         }
         abort_unless($course->isVisibleTo($user), 404);
-        if ($course->needsAccessCode($user) && ! $course->accessCodeMatches(request('kode') ?? session("access_code.{$course->id}"))) {
-            return back()->withErrors(['kode' => 'Kode akses salah. Cek lagi kode dari penyelenggara.'])->withInput();
+        // Assessments are joined only through /assessment, which also checks the employee-only and closing rules.
+        if ($course->is_assessment && ! $course->isManageableBy($user)) {
+            return redirect()->route('assessment.join', array_filter(['kode' => request('kode')]));
         }
 
         // The user's row is locked while this runs, so a double click can't make two enrollments.

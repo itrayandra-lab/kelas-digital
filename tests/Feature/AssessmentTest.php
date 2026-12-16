@@ -161,6 +161,11 @@ class AssessmentTest extends TestCase
         $exam->update(['for_employees' => true]);
         $this->actingAs(User::factory()->create(['username' => 'luar2']))->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])
             ->assertSessionHasErrors(['kode' => 'Assessment ini khusus karyawan RayCorp. Masuk lewat halaman karyawan dengan akun Raycorp Anda.']);
+        // The old class enroll button can't be used to slip past that check.
+        $outsider = User::factory()->create(['username' => 'luar3']);
+        $this->actingAs($outsider)->post(route('course.enroll', $exam->slug), ['kode' => 'RAYA-2026'])
+            ->assertRedirect(route('assessment.join', ['kode' => 'RAYA-2026']));
+        $this->assertFalse($joined($outsider));
         $exam->update(['for_employees' => false, 'assessment_end_datetime' => now()->subDay()]);
         $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])->assertSessionHasErrors(['kode' => 'Assessment ini sudah ditutup.']);
     }
