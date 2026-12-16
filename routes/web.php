@@ -305,7 +305,7 @@ Route::prefix('admin')
                 ->middlewareFor(['edit', 'update'], 'can:edit articles')
                 ->middlewareFor('destroy', 'can:delete articles');
             Route::post('articles/{id}/publish', [AdminArticleController::class, 'publish'])->middleware('can:publish articles')->name('articles.publish');
-            Route::post('articles/{id}/unschedule', [AdminArticleController::class, 'unschedule'])->name('articles.unschedule');
+            Route::post('articles/{id}/unschedule', [AdminArticleController::class, 'unschedule'])->middleware('can:publish articles')->name('articles.unschedule');
         });
 
         // Hero slider management

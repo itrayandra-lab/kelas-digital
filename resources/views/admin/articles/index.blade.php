@@ -96,7 +96,7 @@
                                 <a href="{{ route('admin.articles.edit', $article->id) }}"
                                     class="text-primary-600 hover:text-primary-800">Edit</a>
                                 
-                                @if($article->isScheduled())
+                                @if($article->isScheduled() && auth()->user()->can('publish articles'))
                                     <form action="{{ route('admin.articles.publish', $article->id) }}" method="POST" class="inline">
                                         @csrf
                                         <button type="submit" class="text-green-600 hover:text-green-800" 
