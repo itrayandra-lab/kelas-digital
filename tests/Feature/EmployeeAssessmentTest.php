@@ -44,15 +44,16 @@ class EmployeeAssessmentTest extends TestCase
         $email = 'siti@raycorp.test';
         $idToken = function (string $nonce) use ($key, $b64) {
             $head = $b64(json_encode(['alg' => 'RS256', 'kid' => 'k1']));
-            $body = $b64(json_encode(['iss' => 'https://sso.test', 'aud' => 'rayacademy', 'exp' => time() + 300, 'nonce' => $nonce]));
+            $body = $b64(json_encode(['iss' => 'https://sso.test', 'aud' => 'rayacademy', 'exp' => time() + 300, 'nonce' => $nonce, 'sub' => 'u-siti']));
             openssl_sign("$head.$body", $sig, $key, OPENSSL_ALGO_SHA256);
 
             return "$head.$body.".$b64($sig);
         };
-        Http::fake(function ($request) use (&$email, $idToken, $rsa, $b64) {
+        $sub = 'u-siti';
+        Http::fake(function ($request) use (&$email, &$sub, $idToken, $rsa, $b64) {
             return match (true) {
                 str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at', 'id_token' => $idToken(session('sso_test_nonce'))]),
-                str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => $email, 'name' => 'Siti']),
+                str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => $email, 'name' => 'Siti', 'sub' => $sub]),
                 str_ends_with($request->url(), '/oauth/jwks') => Http::response(['keys' => [
                     ['kty' => 'RSA', 'kid' => 'other', 'n' => $b64(str_repeat("\x01", 256)), 'e' => 'AQAB'],
                     ['kty' => 'RSA', 'kid' => 'k1', 'n' => $b64($rsa['n']), 'e' => $b64($rsa['e'])],
@@ -75,7 +76,12 @@ class EmployeeAssessmentTest extends TestCase
         $signIn()->assertSessionHasErrors('sso');
         $this->assertGuest();
 
-        $email = 'siti@raycorp.test';
+        // A profile for someone other than the person the id_token names is refused, even with a known email.
+        [$email, $sub] = ['siti@raycorp.test', 'u-lain'];
+        $signIn()->assertSessionHasErrors('sso');
+        $this->assertGuest();
+
+        $sub = 'u-siti';
         $signIn()->assertRedirect('/dashboard');
         $user = User::where('username', '10234')->firstOrFail();
         $this->assertAuthenticatedAs($user);

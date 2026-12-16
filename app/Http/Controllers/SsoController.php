@@ -71,7 +71,7 @@ class SsoController extends Controller
         if ($token->failed() || ! $token->json('access_token')) {
             return $fail('SSO tidak bisa dihubungi. Coba lagi beberapa saat.');
         }
-        if (! $this->validIdToken((string) $token->json('id_token'), $config, (string) $nonce)) {
+        if (! $claims = $this->idTokenClaims((string) $token->json('id_token'), $config, (string) $nonce)) {
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
@@ -79,6 +79,10 @@ class SsoController extends Controller
         $email = strtolower(trim((string) $profile->json('email')));
         if ($profile->failed() || $email === '') {
             return $fail('Profil dari SSO tidak bisa dibaca. Coba lagi.');
+        }
+        // OIDC: the profile must belong to the person the id_token names.
+        if (isset($claims['sub'], $profile['sub']) && (string) $claims['sub'] !== (string) $profile['sub']) {
+            return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
         $employee = Employee::where('email', $email)->first();
@@ -135,11 +139,12 @@ class SsoController extends Controller
     }
 
     /** Checks iss, aud, exp and nonce, then the RS256 signature against the issuer's key with the token's kid. */
-    private function validIdToken(string $idToken, array $config, string $nonce): bool
+    /** The id_token's claims when it is genuine and made for this sign-in, otherwise null. */
+    private function idTokenClaims(string $idToken, array $config, string $nonce): ?array
     {
         $parts = explode('.', $idToken);
         if (count($parts) !== 3) {
-            return false;
+            return null;
         }
         [$head, $body, $sig] = $parts;
         $header = json_decode($this->b64($head), true) ?: [];
@@ -148,7 +153,7 @@ class SsoController extends Controller
 
         if (($claims['iss'] ?? null) !== $config['issuer'] || ! in_array($config['client_id'], $aud, true)
             || ($claims['exp'] ?? 0) < time() || $nonce === '' || ! hash_equals($nonce, (string) ($claims['nonce'] ?? ''))) {
-            return false;
+            return null;
         }
 
         // The keys rarely change, and 200 employees signing in at once should not each fetch them.
@@ -159,10 +164,10 @@ class SsoController extends Controller
             }
             $key = openssl_pkey_get_public($this->pem($jwk['n'], $jwk['e']));
 
-            return $key && openssl_verify("$head.$body", $this->b64($sig), $key, OPENSSL_ALGO_SHA256) === 1;
+            return $key && openssl_verify("$head.$body", $this->b64($sig), $key, OPENSSL_ALGO_SHA256) === 1 ? $claims : null;
         }
 
-        return false;
+        return null;
     }
 
     /** RSA modulus and exponent from a JWK, wrapped as a PEM public key (SubjectPublicKeyInfo). */
