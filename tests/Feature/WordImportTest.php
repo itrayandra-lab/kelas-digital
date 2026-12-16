@@ -160,12 +160,12 @@ class WordImportTest extends TestCase
         $course = $this->section->course;
         $course->update(['is_assessment' => true]);
         $this->actingAs(User::factory()->create(['username' => 'admin'])->assignRole('admin'));
-        foreach (['D03 Ownership & Sense of Belonging', 'D07 Accuracy & Attention', 'D08 Problem Solving & Decision Making'] as $name) {
-            $course->dimensions()->create(['name' => $name, 'weight' => 0]);
-        }
         $template = new UploadedFile(public_path('templates/template-soal.xlsx'), 'template-soal.xlsx', null, null, true);
 
-        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $template])->assertRedirect()->assertSessionHasNoErrors();
+        // A fresh assessment has no competencies yet: the D01-D12 codes in the file install the Human Framework on their own.
+        $this->post(route('admin.questions.import', [$this->section, 'post']), ['file' => $template])->assertRedirect()->assertSessionHasNoErrors()
+            ->assertSessionHas('success', fn ($m) => str_contains($m, '12 kompetensi Human Framework'));
+        $this->assertSame(12, $course->dimensions()->count());
 
         $questions = $this->section->questions()->with('options', 'dimension')->orderBy('order')->get();
         $this->assertSame(['single', 'multiple', 'scale', 'essay'], $questions->pluck('type')->all());

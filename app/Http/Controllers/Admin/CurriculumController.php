@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AssessmentDimension;
 use App\Models\Course;
 use App\Models\CourseQuestion;
 use App\Models\CourseSection;
@@ -273,6 +274,13 @@ class CurriculumController extends Controller
             }
         }
 
+        // A file using the blueprint codes D01 to D12 brings the Human Framework with it, so the admin needn't set it up first.
+        $installed = 0;
+        $codes = collect($questions)->pluck('dimension')->filter()->map(fn ($d) => strtoupper(trim($d)));
+        if ($section->course->is_assessment && $codes->contains(fn ($c) => preg_match('/^D(0[1-9]|1[0-2])\b/', $c))) {
+            $installed = AssessmentDimension::installFramework($section->course);
+        }
+
         // "D08" or "Problem Solving" finds the competency whose name starts with or equals it.
         $dimensions = $section->course->dimensions()->get(['id', 'name']);
         $unknown = [];
@@ -284,7 +292,7 @@ class CurriculumController extends Controller
             }
         }
         if ($unknown) {
-            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' belum ada di assessment ini. Pasang dulu lewat menu Hasil & peringkat, bagian Kompetensi yang dinilai (tombol Pasang Human Framework), lalu impor lagi. Atau kosongkan kolom Dimensi.']);
+            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' tidak dikenal. Pakai kode D01 sampai D12, atau kosongkan kolom Dimensi.']);
         }
 
         DB::transaction(function () use ($questions, $section, $kind) {
@@ -302,7 +310,7 @@ class CurriculumController extends Controller
         $parts = collect(['single' => 'pilihan tunggal', 'multiple' => 'pilih beberapa', 'scale' => 'skala skor', 'essay' => 'essay'])
             ->filter(fn ($label, $type) => $count->has($type))->map(fn ($label, $type) => $count[$type].' '.$label)->implode(', ');
 
-        return $this->back($section->course, count($questions)." soal diimpor ({$parts}). Cek lagi kunci jawabannya sebelum peserta mengerjakan.", 'tes');
+        return $this->back($section->course, count($questions)." soal diimpor ({$parts}).".($installed ? " {$installed} kompetensi Human Framework (D01 sampai D12) ikut dipasang otomatis." : '').' Cek lagi kunci jawabannya sebelum peserta mengerjakan.', 'tes');
     }
 
     /**

@@ -41,6 +41,29 @@ class AssessmentDimension extends Model
 
     protected $casts = ['weight' => 'integer'];
 
+    /**
+     * Adds the 12 Human Framework dimensions an assessment lacks, with weight 0 until DOC 03 sets them.
+     * One the admin already made with the same code keeps its name and weight and only gets its pillar.
+     */
+    public static function installFramework(Course $course): int
+    {
+        $existing = $course->dimensions()->get()->keyBy(fn ($d) => strtoupper(substr($d->name, 0, 3)));
+        $order = (int) $course->dimensions()->max('order');
+        $added = 0;
+        foreach (self::HUMAN_FRAMEWORK as $pillar => $dimensions) {
+            foreach (array_keys($dimensions) as $name) {
+                if ($mine = $existing->get(substr($name, 0, 3))) {
+                    $mine->pillar ?? $mine->update(['pillar' => $pillar]);
+                } else {
+                    $course->dimensions()->create(['name' => $name, 'pillar' => $pillar, 'weight' => 0, 'order' => ++$order]);
+                    $added++;
+                }
+            }
+        }
+
+        return $added;
+    }
+
     public function course()
     {
         return $this->belongsTo(Course::class);
