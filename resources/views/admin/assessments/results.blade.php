@@ -2,7 +2,7 @@
 
 @section('title', 'Hasil & Peringkat — '.$assessment->title)
 
-{{-- Expects $assessment (with dimensions) and $rows from AssessmentResults::for(). --}}
+{{-- Expects $assessment (with dimensions), $rows from AssessmentResults::for() and $pillars (Human Framework pillar names in use). --}}
 @section('content')
 @php
     $dimensions = $assessment->dimensions;
@@ -18,6 +18,24 @@
 @endif
 @if ($errors->any())
     <div role="alert" class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
+@endif
+
+{{-- ===================== Pilar ===================== --}}
+@if ($pillars->isNotEmpty() && $rows->isNotEmpty())
+    <section class="mb-6 bg-white rounded-lg shadow-sm p-5" aria-labelledby="pillar-title">
+        <h2 id="pillar-title" class="text-lg font-bold text-gray-900">Rata-rata per pilar</h2>
+        <p class="mt-1 text-sm text-gray-600">Nilai pilar = persentase poin dari semua soal di kompetensi pilar itu. Rata-rata dari peserta yang sudah punya nilai di pilar tersebut.</p>
+        <dl class="mt-4 grid grid-cols-2 lg:grid-cols-4 gap-3">
+            @foreach ($pillars as $pillar)
+                @php $scored = $rows->pluck('pillars')->map(fn ($p) => $p[$pillar])->reject(fn ($v) => $v === null); @endphp
+                <div class="p-4 rounded-lg bg-indigo-50 border border-indigo-100">
+                    <dt class="text-sm font-semibold text-indigo-900">{{ $pillar }}</dt>
+                    <dd class="mt-1 text-2xl font-bold text-gray-900 tabular-nums">{{ $scored->isEmpty() ? '–' : round($scored->avg(), 1).'%' }}</dd>
+                    <dd class="text-xs text-gray-600">{{ $scored->count() }} peserta</dd>
+                </div>
+            @endforeach
+        </dl>
+    </section>
 @endif
 
 {{-- ===================== Peringkat ===================== --}}
@@ -36,6 +54,9 @@
                     <th scope="col" class="px-4 py-3">#</th>
                     <th scope="col" class="px-4 py-3">Peserta</th>
                     <th scope="col" class="px-4 py-3">Bagian</th>
+                    @foreach ($pillars as $pillar)
+                        <th scope="col" class="px-4 py-3 whitespace-nowrap bg-indigo-50 text-indigo-800">Pilar {{ $pillar }}</th>
+                    @endforeach
                     @foreach ($dimensions as $dimension)
                         <th scope="col" class="px-4 py-3 whitespace-nowrap">{{ $dimension->name }}@if ($dimension->weight) <span class="font-normal normal-case">({{ $dimension->weight }}%)</span>@endif</th>
                     @endforeach
@@ -56,6 +77,9 @@
                             </div>
                         </td>
                         <td class="px-4 py-3 text-gray-700 tabular-nums">{{ $row['parts'] }}</td>
+                        @foreach ($pillars as $pillar)
+                            <td class="px-4 py-3 font-semibold text-gray-900 tabular-nums whitespace-nowrap bg-indigo-50/40">{{ $row['pillars'][$pillar] === null ? '–' : $row['pillars'][$pillar].'%' }}</td>
+                        @endforeach
                         @foreach ($dimensions as $dimension)
                             @php $score = $row['scores'][$dimension->id]; @endphp
                             <td class="px-4 py-3 text-gray-700 tabular-nums whitespace-nowrap">
@@ -66,7 +90,7 @@
                         <td class="px-4 py-3 font-bold text-gray-900 tabular-nums">{{ $row['final'] ?? '–' }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="{{ 4 + $dimensions->count() }}" class="px-4 py-8 text-center text-gray-500">Belum ada peserta yang mengumpulkan jawaban.</td></tr>
+                    <tr><td colspan="{{ 4 + $pillars->count() + $dimensions->count() }}" class="px-4 py-8 text-center text-gray-500">Belum ada peserta yang mengumpulkan jawaban.</td></tr>
                 @endforelse
             </tbody>
         </table>

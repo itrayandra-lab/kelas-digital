@@ -245,4 +245,35 @@ class AssessmentTest extends TestCase
         $this->assertSame(1, $course->enrollments()->count());
         $this->get(route('course.index'))->assertDontSee('Assessment Program Maganghub Kemnaker');
     }
+
+    public function test_pillar_scores_pool_the_questions_of_each_pillars_competencies(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Assessment Pilar', 'description' => 'd', 'parts' => [['title' => 'Bagian 1']]]);
+        $course = Course::where('title', 'Assessment Pilar')->firstOrFail();
+        $section = $course->sections()->sole();
+        $empathy = $course->dimensions()->create(['name' => 'D01 Empati', 'pillar' => 'Good Human', 'weight' => 0, 'order' => 1]);
+        $honesty = $course->dimensions()->create(['name' => 'D02 Jujur', 'pillar' => 'Good Human', 'weight' => 0, 'order' => 2]);
+        $logic = $course->dimensions()->create(['name' => 'D04 Logika', 'pillar' => 'Smart Human', 'weight' => 0, 'order' => 3]);
+
+        $answers = [];
+        foreach ([[$empathy, true], [$honesty, false], [$honesty, true], [$logic, true]] as $i => [$dimension, $right]) {
+            $question = CourseQuestion::create(['course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post', 'type' => 'single',
+                'question' => 'Soal '.$i, 'order' => $i, 'dimension_id' => $dimension->id]);
+            $good = $question->options()->create(['text' => 'benar', 'is_correct' => true, 'order' => 0]);
+            $bad = $question->options()->create(['text' => 'salah', 'is_correct' => false, 'order' => 1]);
+            $answers[$question->id] = $right ? $good->id : $bad->id;
+        }
+        $user = User::factory()->create(['name' => 'Sari Pilar', 'username' => 'sari']);
+        QuizAttempt::create(['user_id' => $user->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+            'status' => 'graded', 'answers' => $answers, 'question_started_at' => now(), 'passed' => false, 'score' => 0]);
+
+        // Good Human: 2 of its 3 questions right, pooled over both competencies.
+        $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()
+            ->assertSeeInOrder(['Rata-rata per pilar', 'Good Human', '66.7%', 'Smart Human', '100%'])
+            ->assertSeeInOrder(['Pilar Good Human', 'Pilar Smart Human', 'D01 Empati', 'Sari Pilar', '66.7%', '100%', '100%', '50%', '100%']);
+        $csv = $this->get(route('admin.assessments.results.export', $course))->streamedContent();
+        $this->assertStringContainsString('"Pilar Good Human (%)";"Pilar Smart Human (%)";"D01 Empati (%)"', $csv);
+        $this->assertStringContainsString(';66.7;100;100;50;100;', $csv);
+    }
 }

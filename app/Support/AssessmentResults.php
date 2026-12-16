@@ -9,18 +9,21 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 
 /**
- * The ranking of an assessment. Per participant: the share of points earned in each competency, and a final score
- * weighted by the competencies' weights (a plain average of every question when no weight is set).
+ * The ranking of an assessment. Per participant: the share of points earned in each competency and in each Human
+ * Framework pillar (all questions of the pillar's competencies pooled), and a final score weighted by the competencies'
+ * weights (a plain average of every question when no weight is set).
  *
  * Computed from the stored answers against the questions as they are now, so scores and competencies an admin adds
  * after the test still count for everyone who already took it. Parts not handed in score 0.
  */
 class AssessmentResults
 {
-    /** @return Collection<int, array{rank:int, user:User, parts:int, scores:Collection, final:?float, unmarked:int, duplicate:bool}> */
+    /** @return Collection<int, array{rank:int, user:User, parts:int, scores:Collection, pillars:Collection, final:?float, unmarked:int, duplicate:bool}> */
     public static function for(Course $course): Collection
     {
         $dimensions = $course->dimensions;
+        $pillarOf = $dimensions->pluck('pillar', 'id')->filter();
+        $pillars = self::pillars($course);
         $bySection = CourseQuestion::with('options')->where('course_id', $course->id)->where('kind', 'post')->get()->groupBy('section_id');
 
         // shortcut: every handed-in attempt is loaded at once; fine for a few thousand participants, chunk per user past that.
@@ -28,7 +31,7 @@ class AssessmentResults
             ->where('course_id', $course->id)->where('kind', 'post')->whereIn('status', ['graded', 'pending'])
             ->orderBy('id')->get(['id', 'user_id', 'section_id', 'answers', 'essay_marks']);
 
-        $rows = $attempts->groupBy('user_id')->map(function (Collection $userAttempts) use ($bySection, $dimensions) {
+        $rows = $attempts->groupBy('user_id')->map(function (Collection $userAttempts) use ($bySection, $dimensions, $pillarOf, $pillars) {
             $earned = $count = [];
             $unmarked = 0;
             // The first hand-in of each part is the one that counts.
@@ -50,7 +53,8 @@ class AssessmentResults
 
                         continue;
                     }
-                    foreach (['all', $question->dimension_id ?? 'none'] as $key) {
+                    $pillar = $pillarOf[$question->dimension_id] ?? null;
+                    foreach (array_filter(['all', $question->dimension_id ?? 'none', $pillar ? 'pillar:'.$pillar : null]) as $key) {
                         $earned[$key] = ($earned[$key] ?? 0) + $credit;
                         $count[$key] = ($count[$key] ?? 0) + 1;
                     }
@@ -65,6 +69,7 @@ class AssessmentResults
                 'user' => $userAttempts->first()->user,
                 'parts' => $handedIn->count(),
                 'scores' => $scores,
+                'pillars' => $pillars->mapWithKeys(fn ($p) => [$p => $percent('pillar:'.$p)]),
                 'final' => $weighted->isNotEmpty()
                     ? round($weighted->sum(fn ($d) => $d->weight * $scores[$d->id]) / $weighted->sum('weight'), 1)
                     : $percent('all'),
@@ -80,6 +85,12 @@ class AssessmentResults
             'rank' => $i + 1,
             'duplicate' => ($phones[self::phoneKey($row['user']->phone)] ?? 0) > 1 || $names[mb_strtolower(trim($row['user']->name))] > 1,
         ]);
+    }
+
+    /** Pillar names used by this assessment's competencies, in their order. */
+    public static function pillars(Course $course): Collection
+    {
+        return $course->dimensions->pluck('pillar')->filter()->unique()->values();
     }
 
     /** 0812-3456 7890, +62 812 3456 7890 and 6281234567890 are one number. */

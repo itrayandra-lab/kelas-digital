@@ -85,7 +85,9 @@ class AssessmentController extends Controller
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
 
-        return view('admin.assessments.results', ['assessment' => $assessment, 'rows' => AssessmentResults::for($assessment)]);
+        return view('admin.assessments.results', [
+            'assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'pillars' => AssessmentResults::pillars($assessment),
+        ]);
     }
 
     /** All weights in one go, so the admin sees the total while typing; it must come to 100%, or all 0 for a plain average. */
@@ -261,16 +263,18 @@ class AssessmentController extends Controller
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
         $rows = AssessmentResults::for($assessment);
+        $pillars = AssessmentResults::pillars($assessment);
 
-        return response()->streamDownload(function () use ($assessment, $rows) {
+        return response()->streamDownload(function () use ($assessment, $rows, $pillars) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads the names as UTF-8
             Csv::put($out, ['Peringkat', 'Nama', 'Username', 'Email', 'Telepon', 'Perusahaan', 'Posisi', 'Bagian selesai',
-                ...$assessment->dimensions->map(fn ($d) => $d->name.' (%)'), 'Nilai akhir', 'Catatan']);
+                ...$pillars->map(fn ($p) => 'Pilar '.$p.' (%)'), ...$assessment->dimensions->map(fn ($d) => $d->name.' (%)'), 'Nilai akhir', 'Catatan']);
             foreach ($rows as $row) {
                 $u = $row['user'];
                 Csv::put($out, [
                     $row['rank'], $u->name, $u->username, $u->email, $u->phone, $u->company_code, $u->internship_position, $row['parts'],
+                    ...$pillars->map(fn ($p) => $row['pillars'][$p]),
                     ...$assessment->dimensions->map(fn ($d) => $row['scores'][$d->id]),
                     $row['final'],
                     collect([$row['unmarked'] ? "{$row['unmarked']} essay belum dinilai" : null, $row['duplicate'] ? 'Kemungkinan akun ganda' : null])->filter()->implode(', '),
