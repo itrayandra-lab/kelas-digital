@@ -284,7 +284,7 @@ class CurriculumController extends Controller
             }
         }
         if ($unknown) {
-            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' belum ada di assessment ini. Tambahkan dulu di Pengaturan, atau kosongkan kolom Dimensi.']);
+            throw ValidationException::withMessages(['file' => 'Dimensi '.implode(', ', array_unique($unknown)).' belum ada di assessment ini. Pasang dulu lewat menu Hasil & peringkat, bagian Kompetensi yang dinilai (tombol Pasang Human Framework), lalu impor lagi. Atau kosongkan kolom Dimensi.']);
         }
 
         DB::transaction(function () use ($questions, $section, $kind) {
