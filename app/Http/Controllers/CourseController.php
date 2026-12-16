@@ -72,9 +72,11 @@ class CourseController extends Controller
 
         $user = Auth::user();
         abort_unless($course->isVisibleTo($user), 404);
-        // An invite link carries the access code; keep it through login or sign-up so nobody has to type it.
-        if ($course->is_assessment && request()->filled('kode')) {
-            session()->put("access_code.{$course->id}", (string) request('kode'));
+        // Participants never see an assessment dressed as a class: they go to its room, or to the code page.
+        if ($course->is_assessment && ! ($user && $course->isManageableBy($user))) {
+            return CourseProgress::canStart($user, $course)
+                ? redirect()->route('assessment.room', $course->slug)
+                : redirect()->route('assessment.join', array_filter(['kode' => request('kode')]));
         }
 
         $userHasAccess = false;

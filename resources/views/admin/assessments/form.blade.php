@@ -101,11 +101,11 @@
     </fieldset>
 
     <div>
-        <label for="access_code" class="{{ $label }}">Kode akses <span class="font-normal text-gray-500">(boleh dikosongkan)</span></label>
+        <label for="access_code" class="{{ $label }}">Kode akses <span class="font-normal text-gray-500">(kosongkan untuk dibuatkan otomatis)</span></label>
         <input type="text" name="access_code" id="access_code" maxlength="32" autocomplete="off" spellcheck="false" class="{{ $input }} uppercase sm:max-w-xs"
             placeholder="Misalnya MAGANG-2026" value="{{ old('access_code', $assessment?->access_code) }}">
         @error('access_code')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-        <p class="mt-1 text-xs text-gray-500">Kalau diisi, hanya orang yang memasukkan kode ini (atau membuka tautan undangan) yang bisa ikut. Kosongkan kalau siapa pun yang punya tautan boleh ikut. Peserta yang sudah terdaftar tidak terpengaruh.</p>
+        <p class="mt-1 text-xs text-gray-500">Peserta mengetik kode ini di <b>{{ route('assessment.join') }}</b>, atau membuka tautan undangan yang kodenya sudah terisi. Setiap assessment punya kode sendiri. Peserta yang sudah terdaftar tidak terpengaruh kalau kodenya diganti.</p>
     </div>
 
     <div class="rounded-lg border border-gray-200 p-4">

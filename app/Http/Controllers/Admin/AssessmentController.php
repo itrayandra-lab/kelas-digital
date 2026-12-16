@@ -61,7 +61,7 @@ class AssessmentController extends Controller
 
     public function update(Request $request, Course $assessment)
     {
-        [$data, $parts] = $this->validated($request);
+        [$data, $parts] = $this->validated($request, $assessment);
         $this->assessment($assessment)->update($data);
         $kept = $this->syncParts($assessment, $parts);
         $this->enrollEmployees($assessment);
@@ -305,12 +305,17 @@ class AssessmentController extends Controller
      *
      * @return array{0: array, 1: array<int, array{id:?int, title:string, opens_at:?\Illuminate\Support\Carbon, closes_at:?\Illuminate\Support\Carbon}>}
      */
-    private function validated(Request $request): array
+    private function validated(Request $request, ?Course $assessment = null): array
     {
+        if ($request->filled('access_code')) {
+            $request->merge(['access_code' => strtoupper(trim((string) $request->input('access_code')))]);
+        }
         $data = $request->validate([
             'title' => 'required|string|max:255',
             'description' => 'required|string|max:5000',
-            'access_code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9-]+$/'],
+            // Participants find the assessment by its code alone, so no two may share one.
+            'access_code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9-]+$/',
+                \Illuminate\Validation\Rule::unique('courses', 'access_code')->where('is_assessment', true)->ignore($assessment?->id)],
             'date' => 'nullable|date',
             'parts' => 'required|array|min:1|max:20',
             'parts.*.id' => 'nullable|integer',
@@ -321,6 +326,7 @@ class AssessmentController extends Controller
             'for_employees' => 'boolean',
         ], [
             'access_code.regex' => 'Kode akses hanya boleh huruf, angka, dan tanda minus, tanpa spasi.',
+            'access_code.unique' => 'Kode akses ini sudah dipakai assessment lain. Pakai kode lain.',
             'parts.required' => 'Tambahkan minimal satu bagian.',
             'parts.*.title.required' => 'Setiap bagian perlu nama.',
             'parts.*.start.required_with' => 'Isi jam mulai setiap bagian, atau kosongkan tanggal kalau tanpa jadwal.',
@@ -349,7 +355,7 @@ class AssessmentController extends Controller
         return [[
             'title' => $data['title'],
             'description' => $data['description'],
-            'access_code' => $data['access_code'] ?? null,
+            'access_code' => ($data['access_code'] ?? null) ?: ($assessment?->access_code ?? Course::newAccessCode()),
             'for_employees' => (bool) ($data['for_employees'] ?? false),
             'assessment_start_datetime' => $parts->first()['opens_at'],
             'assessment_end_datetime' => $parts->last()['closes_at'],

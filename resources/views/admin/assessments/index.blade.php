@@ -48,14 +48,17 @@
                             Tanpa jadwal: bisa dikerjakan kapan saja.
                         @endif
                     </p>
-                    @php $invite = route('course.show', array_filter(['slug' => $assessment->slug, 'kode' => $assessment->access_code])); @endphp
-                    <p class="mt-1 text-sm text-gray-500 break-all">
-                        {{ $assessment->access_code ? 'Tautan undangan (kode sudah terisi otomatis):' : 'Tautan peserta (terbuka, tanpa kode):' }}
-                        <a href="{{ $invite }}" target="_blank" class="text-primary-600 hover:underline">{{ $invite }}</a>
-                    </p>
-                    @if($assessment->access_code)
-                        <p class="mt-1 text-sm text-gray-500">Kode akses: <strong class="font-mono text-gray-800">{{ $assessment->access_code }}</strong></p>
-                    @endif
+                    @php $invite = route('assessment.join', ['kode' => $assessment->access_code]); @endphp
+                    <div class="mt-2 p-3 rounded-lg bg-gray-50 border border-gray-200 text-sm text-gray-600 space-y-1" x-data="{ copied: false }">
+                        <p>Kode akses: <strong class="font-mono text-base text-gray-900 tracking-wider">{{ $assessment->access_code }}</strong></p>
+                        <p class="break-all">Tautan undangan (kode terisi otomatis):
+                            <a href="{{ $invite }}" target="_blank" class="text-primary-600 hover:underline">{{ $invite }}</a>
+                            <button type="button" class="ml-1 text-primary-700 font-semibold hover:underline" @click="navigator.clipboard.writeText(@js($invite)); copied = true; setTimeout(() => copied = false, 2000)">
+                                <span x-show="!copied">Salin</span><span x-show="copied" x-cloak>Tersalin</span>
+                            </button>
+                        </p>
+                        <p class="text-xs text-gray-500">Peserta bisa juga membuka {{ route('assessment.join') }} lalu mengetik kodenya.@if($assessment->for_employees) Karyawan tidak perlu kode: cukup masuk lewat {{ route('employee.sso') }}.@endif</p>
+                    </div>
                 </div>
                 <div class="flex flex-wrap md:flex-col items-start gap-x-4 gap-y-2 text-sm font-medium shrink-0">
                     <a href="{{ route('admin.curriculum.show', $assessment) }}" class="text-primary-600 hover:text-primary-800"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i> Bagian &amp; soal</a>

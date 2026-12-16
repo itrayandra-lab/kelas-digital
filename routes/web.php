@@ -36,6 +36,7 @@ use App\Http\Controllers\SsoController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TestController;
 use App\Http\Controllers\AssessmentExamController;
+use App\Http\Controllers\AssessmentJoinController;
 use App\Http\Controllers\Admin\EmployeeController as AdminEmployeeController;
 use App\Http\Controllers\ProfilingFormController;
 use App\Http\Controllers\TicketController;
@@ -64,12 +65,15 @@ Route::get('/register', [AuthController::class, 'showRegister'])->name('register
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::get('/register/maganghub', [InternshipRegistrationController::class, 'showRegister'])->name('internship.show');
 Route::post('/register/maganghub', [InternshipRegistrationController::class, 'register'])->middleware('throttle:register')->name('internship.register');
-// Employees sign up by finding their own name in the HR list.
+// Employees sign in with their Raycorp SSO account.
 Route::middleware('guest')->controller(SsoController::class)->group(function () {
     Route::get('/karyawan', 'page')->name('employee.sso');
     Route::get('/auth/sso/redirect', 'redirect')->middleware('throttle:300,1')->name('sso.redirect');
     Route::get('/auth/sso/callback', 'callback')->middleware('throttle:300,1')->name('sso.callback');
 });
+// Participants type the organiser's code here; an invite link /assessment?kode=XXXX fills it in.
+Route::get('/assessment', [AssessmentJoinController::class, 'show'])->name('assessment.join');
+Route::post('/assessment', [AssessmentJoinController::class, 'join'])->middleware('throttle:60,1')->name('assessment.join.submit');
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 Route::get('/courses', [CourseController::class, 'index'])->name('course.index');

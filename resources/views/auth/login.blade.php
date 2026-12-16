@@ -9,8 +9,11 @@
 
 @section('form')
     <h2>Masuk ke akunmu</h2>
-    <p class="au-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar gratis</a> · Karyawan RayCorp? <a href="{{ route('employee.sso') }}">Masuk dengan akun Raycorp</a></p>
+    <p class="au-switch">Belum punya akun? <a href="{{ route('register') }}">Daftar gratis</a></p>
 
+    @if (session('message'))
+        <div class="au-alert" role="status" style="background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a">{{ session('message') }}</div>
+    @endif
     @if (session('error'))
         <div class="au-alert">{{ session('error') }}</div>
     @endif

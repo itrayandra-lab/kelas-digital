@@ -21,6 +21,11 @@ class AssessmentExamController extends Controller
 {
     public function room(string $slug)
     {
+        // Not in yet: the code page lets them in, and an employee assessment points to the SSO page.
+        $assessment = Course::where('slug', $slug)->where('is_assessment', true)->firstOrFail();
+        if (! CourseProgress::canStart(auth()->user(), $assessment)) {
+            return redirect()->route('assessment.join')->withErrors(['kode' => 'Anda belum terdaftar di assessment ini. Masukkan kode akses dari panitia.']);
+        }
         [$course, $progress] = $this->context($slug);
         $sections = $course->sections()->get()->filter(fn ($s) => $s->is_profiling || $progress->sectionHasTest($s, 'post'))->values();
         $forms = ProfilingResponse::where('user_id', auth()->id())->whereIn('section_id', $sections->where('is_profiling', true)->pluck('id'))

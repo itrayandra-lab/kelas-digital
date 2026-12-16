@@ -196,6 +196,16 @@ class Course extends Model
             && ! $this->enrollments()->where('user_id', $user->id)->exists();
     }
 
+    /** A short code nobody else has, without the look-alike 0/O and 1/I, for an assessment the admin left without one. */
+    public static function newAccessCode(): string
+    {
+        do {
+            $code = 'RAYA-'.collect(range(1, 5))->map(fn () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[random_int(0, 31)])->implode('');
+        } while (self::where('access_code', $code)->exists());
+
+        return $code;
+    }
+
     /** Case and spaces don't matter, so a code read out over the phone still works. */
     public function accessCodeMatches(?string $code): bool
     {

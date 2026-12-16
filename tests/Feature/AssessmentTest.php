@@ -28,7 +28,7 @@ class AssessmentTest extends TestCase
     private function take(User $user, Course $course, $section, array $answers)
     {
         $this->actingAs($user);
-        $this->post(route('course.enroll', $course->slug));
+        $this->post(route('assessment.join.submit'), ['kode' => $course->fresh()->access_code]);
         $this->postJson(route('assessment.start', [$course->slug, $section]));
         $response = null;
         foreach ($answers as $i => $answer) {
@@ -123,28 +123,36 @@ class AssessmentTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'tes internal', 'parts' => [['title' => 'Bagian 1']]])
             ->assertSessionHasErrors('access_code');
-        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'RAYA-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'raya-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
         $exam = Course::where('title', 'Tes Internal')->firstOrFail();
-        $this->get(route('admin.assessments.index'))->assertSee(route('course.show', ['slug' => $exam->slug, 'kode' => 'RAYA-2026']), false);
+        $this->assertSame('RAYA-2026', $exam->access_code);
+        $this->get(route('admin.assessments.index'))->assertSee(route('assessment.join', ['kode' => 'RAYA-2026']), false);
+        // No two assessments share a code, and one left empty gets its own.
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Lain', 'description' => 'd', 'access_code' => 'RAYA-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasErrors('access_code');
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Lain', 'description' => 'd', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
+        $this->assertMatchesRegularExpression('/^RAYA-[A-Z2-9]{5}$/', Course::where('title', 'Tes Lain')->value('access_code'));
         $joined = fn (User $user) => $user->enrollments()->where('course_id', $exam->id)->exists();
 
-        // Without the code, or with a wrong one, nobody gets in; the page asks for it.
+        // The class-style page and the room both send an outsider to the code page; a wrong code lets nobody in.
         $outsider = User::factory()->create(['username' => 'luar1']);
-        $this->actingAs($outsider)->get(route('course.show', $exam->slug))->assertOk()->assertSee('Kode akses dari penyelenggara');
-        $this->post(route('course.enroll', $exam->slug))->assertSessionHasErrors('kode');
-        $this->post(route('course.enroll', $exam->slug), ['kode' => 'SALAH'])->assertSessionHasErrors('kode');
+        $this->actingAs($outsider)->get(route('course.show', $exam->slug))->assertRedirect(route('assessment.join'));
+        $this->get(route('assessment.room', $exam->slug))->assertRedirect(route('assessment.join'));
+        $this->get(route('assessment.join'))->assertOk()->assertSee('Masukkan kode akses');
+        $this->post(route('assessment.join.submit'), ['kode' => 'SALAH'])->assertSessionHasErrors('kode');
         $this->assertFalse($joined($outsider));
 
-        // Typed by hand (case and spaces don't matter) ...
-        $this->post(route('course.enroll', $exam->slug), ['kode' => ' raya-2026 '])->assertSessionHasNoErrors();
+        // Typed by hand (case and spaces don't matter), it opens the room.
+        $this->post(route('assessment.join.submit'), ['kode' => ' raya-2026 '])->assertRedirect(route('assessment.room', $exam->slug));
         $this->assertTrue($joined($outsider));
-        $this->get(route('course.show', $exam->slug))->assertDontSee('Kode akses dari penyelenggara');
+        $this->get(route('course.show', $exam->slug))->assertRedirect(route('assessment.room', $exam->slug));
 
-        // ... or carried by the invite link, even when the person only signs in afterwards.
+        // The invite link keeps the code through sign-in: one press after logging in and they're in.
         $invited = User::factory()->create(['username' => 'undangan1']);
         auth()->logout();
-        $this->get(route('course.show', ['slug' => $exam->slug, 'kode' => 'RAYA-2026']))->assertOk();
-        $this->actingAs($invited)->post(route('course.enroll', $exam->slug))->assertSessionHasNoErrors();
+        $this->get(route('assessment.join', ['kode' => 'RAYA-2026']))->assertOk()->assertSee('Tes Internal');
+        $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])->assertRedirect(route('login'));
+        $this->actingAs($invited)->get(route('assessment.join'))->assertOk()->assertSee('Masuk ke ruang assessment');
+        $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-2026'])->assertRedirect(route('assessment.room', $exam->slug));
         $this->assertTrue($joined($invited));
     }
 
