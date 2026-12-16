@@ -42,7 +42,8 @@ class AssessmentExamTest extends TestCase
         // The class flow sends participants to the room, which lists the hours.
         $this->get(route('course.learn', $course->slug))->assertRedirect(route('assessment.room', $course->slug));
         $this->get(route('assessment.room', $course->slug))->assertOk()
-            ->assertSeeInOrder(['14.45', 'Single Choice', 'Belum dibuka', 'Istirahat 65 menit', '16.30', 'Essay']);
+            ->assertSeeInOrder(['14.45', 'Single Choice', 'Belum dibuka', 'Istirahat 65 menit', '16.30', 'Essay'])
+            ->assertSee('±4 menit'); // one assessment essay gets 4 minutes
 
         // Before its hour a part can't be started.
         $this->postJson($part('start'))->assertJson(['status' => 'soon']);

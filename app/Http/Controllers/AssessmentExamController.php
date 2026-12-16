@@ -41,7 +41,7 @@ class AssessmentExamController extends Controller
             }
         }
 
-        $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['section_id', 'type', 'duration_seconds'])->groupBy('section_id');
+        $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['course_id', 'section_id', 'type', 'duration_seconds'])->groupBy('section_id');
 
         $formCount = collect(ProfilingResponse::sections())->sum(fn ($step) => count($step['questions']));
         $parts = $sections->map(fn (CourseSection $s) => $s->is_profiling ? [
@@ -70,7 +70,7 @@ class AssessmentExamController extends Controller
             return redirect()->route('course.test', [$slug, $section, 'post']);
         }
 
-        $questions = $section->testQuestions('post')->get(['id', 'type', 'duration_seconds']);
+        $questions = $section->testQuestions('post')->get(['id', 'course_id', 'type', 'duration_seconds']);
 
         return view('assessments.exam', [
             'course' => $course, 'section' => $section, 'user' => auth()->user(),
