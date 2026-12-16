@@ -342,7 +342,7 @@ class AssessmentController extends Controller
             'title' => 'required|string|max:255',
             'description' => 'required|string|max:5000',
             // Participants find the assessment by its code alone, so no two may share one.
-            'access_code' => ['nullable', 'string', 'max:32', 'regex:/^[A-Za-z0-9-]+$/',
+            'access_code' => ['nullable', 'string', 'min:6', 'max:32', 'regex:/^[A-Za-z0-9-]+$/',
                 \Illuminate\Validation\Rule::unique('courses', 'access_code')->where('is_assessment', true)->ignore($assessment?->id)],
             'date' => 'nullable|date',
             'parts' => 'required|array|min:1|max:20',
@@ -355,6 +355,7 @@ class AssessmentController extends Controller
         ], [
             'access_code.regex' => 'Kode akses hanya boleh huruf, angka, dan tanda minus, tanpa spasi.',
             'access_code.unique' => 'Kode akses ini sudah dipakai assessment lain. Pakai kode lain.',
+            'access_code.min' => 'Kode akses minimal 6 karakter supaya tidak mudah ditebak. Kosongkan untuk dibuatkan otomatis.',
             'parts.required' => 'Tambahkan minimal satu bagian.',
             'parts.*.title.required' => 'Setiap bagian perlu nama.',
             'parts.*.start.required_with' => 'Isi jam mulai setiap bagian, atau kosongkan tanggal kalau tanpa jadwal.',

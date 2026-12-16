@@ -126,6 +126,9 @@ class AssessmentTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'tes internal', 'parts' => [['title' => 'Bagian 1']]])
             ->assertSessionHasErrors('access_code');
+        // A short code is easy to guess.
+        $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'TES1', 'parts' => [['title' => 'Bagian 1']]])
+            ->assertSessionHasErrors(['access_code' => 'Kode akses minimal 6 karakter supaya tidak mudah ditebak. Kosongkan untuk dibuatkan otomatis.']);
         $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'raya-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
         $exam = Course::where('title', 'Tes Internal')->firstOrFail();
         $this->assertSame('RAYA-2026', $exam->access_code);
