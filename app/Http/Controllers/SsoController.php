@@ -80,14 +80,15 @@ class SsoController extends Controller
         if (filled($token->json('id_token')) && ! $claims = $this->idTokenClaims((string) $token->json('id_token'), $config, (string) $nonce)) {
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
-        if (! $claims) {
-            Log::info('SSO tanpa id_token, memakai userinfo', ['kolom' => array_keys((array) $token->json())]);
-        }
 
         $profile = Http::withToken($token->json('access_token'))->timeout(8)->get($config['issuer'].'/oauth/userinfo');
         $email = strtolower(trim((string) $profile->json('email')));
         if ($profile->failed() || $email === '') {
             return $fail('Profil dari SSO tidak bisa dibaca. Coba lagi.');
+        }
+        if (! $claims) {
+            // Names only, never values: shows what this SSO actually sends without logging anyone's data.
+            Log::info('SSO tanpa id_token, memakai userinfo', ['kolom token' => array_keys((array) $token->json()), 'kolom userinfo' => array_keys((array) $profile->json())]);
         }
         // OIDC: the profile must belong to the person the id_token names.
         if (isset($claims['sub'], $profile['sub']) && (string) $claims['sub'] !== (string) $profile['sub']) {
