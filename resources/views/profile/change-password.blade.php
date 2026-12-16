@@ -1,4 +1,4 @@
-@extends(auth()->user()->hasRole('student') ? 'layouts.learner' : 'layouts.app')
+@extends('layouts.learner')
 @section('title', 'Ubah Password')
 
 @push('styles')

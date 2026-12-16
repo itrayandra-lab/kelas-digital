@@ -194,11 +194,15 @@ a.lx-item-t:hover { color:var(--blue); }
 </head>
 @php
     $me = auth()->user();
-    $menu = [
+    // Staff only reach this layout through their profile; their home is the admin panel.
+    $menu = $me->hasRole('student') ? [
         ['dashboard', 'fa-gauge-high', 'Dashboard'],
         ['dashboard.assessments', 'fa-clipboard-check', 'Assessment'],
         ['dashboard.courses', 'fa-book-open', 'Kelas Saya'],
         ['dashboard.tickets', 'fa-ticket', 'Tiket'],
+        ['profile.index', 'fa-user', 'Profil'],
+    ] : [
+        ['admin.dashboard', 'fa-gauge-high', 'Panel admin'],
         ['profile.index', 'fa-user', 'Profil'],
     ];
     $active = fn ($route) => $route === 'profile.index' ? request()->routeIs('profile.*') : request()->routeIs($route);

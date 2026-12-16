@@ -1,8 +1,7 @@
-{{-- Shared by the profile pages, in both the learner and the site layout. --}}
+{{-- Shared by the profile pages. --}}
 <style>
 .pf { max-width:820px; margin:0 auto; padding:0 0 3rem; }
 .ln-content .pf { padding-top:0; }
-body:not(:has(.ln)) .pf { padding:2.5rem 1.25rem 4rem; }
 .pf-back { display:inline-flex; align-items:center; gap:.45rem; min-height:44px; margin-bottom:.5rem; font-size:.88rem; font-weight:600; color:var(--muted); text-decoration:none; }
 .pf-back:hover { color:var(--blue); }
 .pf-title { font-size:clamp(1.3rem,2.4vw,1.6rem); font-weight:700; letter-spacing:-.02em; margin:0; color:var(--ink); }

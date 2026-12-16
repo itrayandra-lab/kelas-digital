@@ -47,6 +47,11 @@ class LearnerAreaTest extends TestCase
         $this->get(route('dashboard.courses'))->assertOk()->assertSee('Sekolah Kosmetik › Formulasi')->assertSee('Dasar Formulasi')->assertDontSee('Tes Kesiapan Kerja');
         // No site header or footer, only the learner menu.
         $this->get(route('profile.index'))->assertOk()->assertSee('Menu peserta')->assertDontSee('site-footer');
+        // Staff get the same plain page, with a way back to their panel instead of the learner menu.
+        $this->actingAs(User::factory()->create(['username' => 'staf'])->assignRole('admin'));
+        foreach (['profile.index', 'profile.edit', 'profile.change-password'] as $page) {
+            $this->get(route($page))->assertOk()->assertDontSee('site-footer')->assertSee('Panel admin')->assertDontSee('Kelas Saya');
+        }
     }
 
     public function test_a_learner_adds_optional_biodata_and_a_photo(): void
