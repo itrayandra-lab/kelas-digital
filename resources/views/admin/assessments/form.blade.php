@@ -59,8 +59,8 @@
             </div>
             <div class="flex-1 rounded-lg bg-blue-50 border border-blue-100 p-3 text-sm text-blue-900">
                 <p class="font-semibold"><i class="fas fa-wand-magic-sparkles mr-1" aria-hidden="true"></i> Ikuti format atasan?</p>
-                <p class="text-blue-800">Isi otomatis 4 bagian Jadwal Final Assessment V1.5, pukul 14.30–17.10 WIB. Jeda antarbagian otomatis jadi waktu istirahat.</p>
-                <button type="button" @click="useTemplate()" class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-blue-200 font-semibold text-blue-700 hover:bg-blue-100">Pakai format V1.5</button>
+                <p class="text-blue-800">Isi otomatis form profil dan 5 part Jadwal Annual Human Assessment V1.6, pukul 14.30–17.10 WIB. Jeda antarbagian otomatis jadi waktu istirahat.</p>
+                <button type="button" @click="useTemplate()" class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-blue-200 font-semibold text-blue-700 hover:bg-blue-100">Pakai format V1.6</button>
             </div>
         </div>
         <p class="text-xs text-gray-500 -mt-2">Kosongkan tanggal kalau assessment boleh dikerjakan kapan saja. Dengan tanggal, setiap bagian hanya bisa dikerjakan pada jamnya, dan sisa waktu peserta mengikuti jam selesai bagian itu.</p>
@@ -145,13 +145,15 @@ function assessmentParts(rows) {
             this.rows.push({ id: null, title: 'Bagian ' + (this.rows.length + 1), start: last?.end || '', end: '', kind: 'exam', key: key++ });
         },
         useTemplate() {
-            // Jadwal Final Assessment V1.5; the gaps between parts are the breaks.
+            // Jadwal Master Blueprint V1.6; the gaps between parts are the breaks.
             const keep = this.rows.filter(r => r.id);
             this.rows = [
                 ['Employee Profiling Form', '14:30', '14:45', 'profiling'],
-                ['Single Choice', '14:45', '15:25', 'exam'],
-                ['Multiple Choice', '15:45', '16:25', 'exam'],
-                ['Structured Guided Essay', '16:30', '17:10', 'exam'],
+                ['Part 1: Single Choice Objective', '14:45', '15:10', 'exam'],
+                ['Part 2: Behavioral Judgment', '15:10', '15:35', 'exam'],
+                ['Part 3: Multiple Choice Objective', '15:55', '16:10', 'exam'],
+                ['Part 4: Multi-Dimensional Behavioral', '16:10', '16:25', 'exam'],
+                ['Part 5: Structured Guided Essay', '16:30', '17:10', 'exam'],
             ].map(([title, start, end, kind], i) => ({ id: keep[i]?.id ?? null, title, start, end, kind, key: key++ }));
         },
         minutes(row) { const a = toMin(row.start), b = toMin(row.end); return a !== null && b > a ? b - a : 0; },
