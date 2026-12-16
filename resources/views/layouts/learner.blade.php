@@ -57,6 +57,7 @@ h1,h2,h3,h4 { font-family:'Sora',sans-serif; }
     .ln-tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.2rem; min-height:52px; border-radius:12px; color:var(--muted); font-size:.7rem; font-weight:700; text-decoration:none; }
     .ln-tab i { font-size:1.1rem; }
     .ln-tab.on { color:var(--blue); }
+    body .ka-tour-btn { bottom:calc(78px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .ln-link { transition:none; } }
 
