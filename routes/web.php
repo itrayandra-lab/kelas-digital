@@ -228,6 +228,21 @@ Route::prefix('admin')
             Route::delete('kompetensi/{dimension}', 'destroyDimension')->name('assessments.dimensions.destroy');
         });
 
+        // Employee Profiling Form: the questions themselves, editable without a programmer.
+        Route::middleware('can:manage assessments')->controller(\App\Http\Controllers\Admin\ProfilingFormController::class)->prefix('form-profil')->name('profiling.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('unduh', 'export')->name('export');
+            Route::post('unggah', 'import')->middleware('throttle:10,1')->name('import');
+            Route::post('langkah', 'storeStep')->name('steps.store');
+            Route::put('langkah/{step}', 'updateStep')->name('steps.update');
+            Route::delete('langkah/{step}', 'destroyStep')->name('steps.destroy');
+            Route::post('langkah/{step}/pindah/{direction}', 'moveStep')->whereIn('direction', ['up', 'down'])->name('steps.move');
+            Route::post('langkah/{step}/pertanyaan', 'storeQuestion')->name('questions.store');
+            Route::put('pertanyaan/{question}', 'updateQuestion')->name('questions.update');
+            Route::delete('pertanyaan/{question}', 'destroyQuestion')->name('questions.destroy');
+            Route::post('pertanyaan/{question}/pindah/{direction}', 'moveQuestion')->whereIn('direction', ['up', 'down'])->name('questions.move');
+        });
+
         Route::middleware('can:manage assessments')->controller(AdminEmployeeController::class)->group(function () {
             Route::get('karyawan', 'index')->name('employees.index');
             Route::post('karyawan/unggah', 'import')->name('employees.import');

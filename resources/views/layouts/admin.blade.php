@@ -126,6 +126,9 @@
                     <a href="{{ route('admin.employees.index') }}" class="{{ $link(request()->routeIs('admin.employees.*')) }}">
                         <i class="fas fa-id-badge mr-3 text-base" aria-hidden="true"></i> Data Karyawan
                     </a>
+                    <a href="{{ route('admin.profiling.index') }}" class="{{ $link(request()->routeIs('admin.profiling.*')) }}">
+                        <i class="fas fa-clipboard-user mr-3 text-base" aria-hidden="true"></i> Form Profil Karyawan
+                    </a>
                 </div>
                 @endcan
 

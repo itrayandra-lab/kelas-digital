@@ -168,7 +168,7 @@
                     <div class="flex items-center gap-3 px-4 py-2 text-xs font-semibold {{ $postCount ? 'bg-purple-50 text-purple-700' : 'bg-gray-50 text-gray-500' }}">
                         <i class="fas fa-flag-checkered" aria-hidden="true"></i>
                         @if($assess)
-                            {{ $section->opens_at ? 'Dikerjakan pukul '.$section->opens_at->format('H.i').'–'.$section->closes_at->format('H.i').' WIB' : 'Bisa dikerjakan kapan saja' }} · {{ $section->is_profiling ? 'form profil karyawan, 30 pertanyaan tanpa nilai (tidak perlu soal)' : ($postCount ? $postCount.' soal' : 'belum ada soal, isi lewat tab Soal') }}
+                            {{ $section->opens_at ? 'Dikerjakan pukul '.$section->opens_at->format('H.i').'–'.$section->closes_at->format('H.i').' WIB' : 'Bisa dikerjakan kapan saja' }} · {{ $section->is_profiling ? 'form profil karyawan, tanpa nilai (isinya diatur di menu Form Profil Karyawan)' : ($postCount ? $postCount.' soal' : 'belum ada soal, isi lewat tab Soal') }}
                         @else
                             Post-test dikerjakan di sini, setelah semua materi · {{ $postCount ? $postCount.' soal' : 'belum ada soal' }}
                         @endif
@@ -249,7 +249,7 @@
             <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4">
                 <h3 class="font-semibold text-gray-900 mb-3">@unless(Str::startsWith(Str::lower($section->title), Str::lower($unit)))<span class="text-gray-500 font-normal">{{ $unit }} {{ $loop->iteration }}:</span> @endunless{{ $section->title }}</h3>
                 @if($assess && $section->is_profiling)
-                    <p class="text-sm text-gray-600">Bagian ini berisi form profil karyawan: {{ collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) }} pertanyaan tetap tanpa nilai. Tidak perlu menambah soal.</p>
+                    <p class="text-sm text-gray-600">Bagian ini berisi form profil karyawan: {{ collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) }} pertanyaan tanpa nilai. Pertanyaannya diubah di menu <a href="{{ route('admin.profiling.index') }}" class="text-primary-700 font-semibold underline">Form Profil Karyawan</a>.</p>
                 @elseif($assess)
                     @include('admin.curriculum._test-block', ['kind' => 'post'])
                 @else

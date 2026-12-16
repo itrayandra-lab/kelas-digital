@@ -80,7 +80,7 @@
                             <label :for="'part-kind-' + i" class="sr-only">Isi bagian</label>
                             <select :id="'part-kind-' + i" :name="'parts[' + i + '][kind]'" x-model="row.kind" class="mt-2 w-full sm:w-auto px-3 py-1.5 text-sm border border-gray-300 rounded-lg bg-white">
                                 <option value="exam">Isi: soal ujian</option>
-                                <option value="profiling">Isi: form profil karyawan (30 pertanyaan, tanpa nilai)</option>
+                                <option value="profiling">Isi: form profil karyawan (tanpa nilai, diatur di menu Form Profil Karyawan)</option>
                             </select>
                         </div>
                         <div class="col-start-2 sm:col-start-auto">
