@@ -149,7 +149,9 @@ class PaymentController extends Controller
 
             return response()->json(['snap_token' => $token, 'enrollment_id' => $enrollment->id]);
         } catch (\Exception $e) {
-            return response()->json(['error' => $e->getMessage()], 500);
+            report($e);
+
+            return response()->json(['error' => 'payment', 'message' => 'Pembayaran belum bisa dibuat. Coba lagi beberapa saat lagi.'], 500);
         }
     }
 
