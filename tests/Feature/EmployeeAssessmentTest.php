@@ -51,9 +51,10 @@ class EmployeeAssessmentTest extends TestCase
             return "$head.$body.".$b64($sig);
         };
         $sub = 'u-siti';
-        Http::fake(function ($request) use (&$email, &$sub, $idToken, $rsa, $b64) {
+        $sendIdToken = true;
+        Http::fake(function ($request) use (&$email, &$sub, &$sendIdToken, $idToken, $rsa, $b64) {
             return match (true) {
-                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at', 'id_token' => $idToken(session('sso_test_nonce') ?: null)]),
+                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at'] + ($sendIdToken ? ['id_token' => $idToken(session('sso_test_nonce') ?: null)] : [])),
                 str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => $email, 'name' => 'Siti', 'sub' => $sub]),
                 str_ends_with($request->url(), '/oauth/jwks') => Http::response(['keys' => [
                     ['kty' => 'RSA', 'kid' => 'other', 'n' => $b64(str_repeat("\x01", 256)), 'e' => 'AQAB'],
@@ -88,6 +89,14 @@ class EmployeeAssessmentTest extends TestCase
         session(['sso_test_nonce' => 'nonce-lain']);
         $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]))->assertSessionHasErrors('sso');
         $this->assertGuest();
+
+        // A token reply without an id_token signs in through userinfo.
+        $this->get(route('sso.redirect'));
+        session(['sso_test_nonce' => '']);
+        $sendIdToken = false;
+        $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]))->assertRedirect('/dashboard');
+        auth()->logout();
+        $sendIdToken = true;
 
         // Like Raycorp SSO: no nonce in the token, state and PKCE still guard the sign-in.
         $this->get(route('sso.redirect'));

@@ -70,10 +70,18 @@ class SsoController extends Controller
                 'code_verifier' => $verifier,
             ]);
         if ($token->failed() || ! $token->json('access_token')) {
+            Log::warning('SSO token gagal', ['status' => $token->status(), 'kolom' => array_keys((array) $token->json())]);
+
             return $fail('SSO tidak bisa dihubungi. Coba lagi beberapa saat.');
         }
-        if (! $claims = $this->idTokenClaims((string) $token->json('id_token'), $config, (string) $nonce)) {
+        // The access token came straight from the SSO over TLS with our secret and PKCE, so userinfo is trustworthy on its
+        // own; an id_token that is sent must still be genuine.
+        $claims = [];
+        if (filled($token->json('id_token')) && ! $claims = $this->idTokenClaims((string) $token->json('id_token'), $config, (string) $nonce)) {
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
+        }
+        if (! $claims) {
+            Log::info('SSO tanpa id_token, memakai userinfo', ['kolom' => array_keys((array) $token->json())]);
         }
 
         $profile = Http::withToken($token->json('access_token'))->timeout(8)->get($config['issuer'].'/oauth/userinfo');
@@ -146,6 +154,8 @@ class SsoController extends Controller
     {
         $parts = explode('.', $idToken);
         if (count($parts) !== 3) {
+            Log::warning('SSO id_token ditolak', ['alasan' => 'bentuk token', 'bagian' => count($parts)]);
+
             return null;
         }
         [$head, $body, $sig] = $parts;
