@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
  * weighted by the competencies' weights (a plain average of every question when no weight is set).
  *
  * Computed from the stored answers against the questions as they are now, so scores and competencies an admin adds
- * after the test still count for everyone who already took it.
+ * after the test still count for everyone who already took it. Parts not handed in score 0.
  */
 class AssessmentResults
 {
@@ -34,12 +34,16 @@ class AssessmentResults
             // The first hand-in of each part is the one that counts.
             $handedIn = $userAttempts->unique('section_id');
 
-            foreach ($handedIn as $attempt) {
-                $marks = (array) $attempt->essay_marks;
-                foreach ($bySection->get($attempt->section_id, collect()) as $question) {
-                    $credit = $question->type === 'essay'
-                        ? (array_key_exists($question->id, $marks) ? (float) $marks[$question->id] : null)
-                        : $question->scoreFor(($attempt->answers ?? [])[$question->id] ?? null);
+            // A part not handed in counts as 0 for its questions, so skipping a part can't lift anyone's score.
+            foreach ($bySection as $sectionId => $questions) {
+                $attempt = $handedIn->firstWhere('section_id', $sectionId);
+                $marks = (array) $attempt?->essay_marks;
+                foreach ($questions as $question) {
+                    $credit = match (true) {
+                        ! $attempt => 0.0,
+                        $question->type === 'essay' => array_key_exists($question->id, $marks) ? (float) $marks[$question->id] : null,
+                        default => $question->scoreFor(($attempt->answers ?? [])[$question->id] ?? null),
+                    };
 
                     if ($credit === null) {
                         $unmarked++;

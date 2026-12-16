@@ -179,6 +179,32 @@ class AssessmentTest extends TestCase
         $this->assertSame(-12.5, \App\Support\Csv::cell(-12.5));
     }
 
+    public function test_skipping_a_part_does_not_lift_the_final_score(): void
+    {
+        $course = Course::create(['title' => 'Dua Bagian', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'trailer_video_id' => '', 'level' => 'Beginner', 'is_assessment' => true]);
+        $picks = [];
+        foreach (['Logika', 'Masalah'] as $i => $name) {
+            $dimension = $course->dimensions()->create(['name' => $name, 'weight' => 50, 'order' => $i]);
+            $section = $course->sections()->create(['title' => "Bagian $i", 'order' => $i]);
+            $question = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => 'q', 'dimension_id' => $dimension->id]);
+            $picks[] = [$section, $question, $question->options()->create(['text' => 'benar', 'is_correct' => true])];
+        }
+        $hand = fn (User $u, $part) => QuizAttempt::create(['user_id' => $u->id, 'course_id' => $course->id, 'section_id' => $part[0]->id, 'kind' => 'post',
+            'status' => 'graded', 'score' => 100, 'passed' => true, 'current_index' => 1, 'question_started_at' => now(), 'answers' => [$part[1]->id => $part[2]->id]]);
+
+        $skipper = User::factory()->create(['username' => 'lewat']);
+        $hand($skipper, $picks[0]);
+        $both = User::factory()->create(['username' => 'lengkap']);
+        $hand($both, $picks[0]);
+        $hand($both, $picks[1]);
+
+        $rows = \App\Support\AssessmentResults::for($course->fresh())->keyBy(fn ($row) => $row['user']->username);
+        $this->assertEquals(100, $rows['lengkap']['final']);
+        $this->assertEquals(50, $rows['lewat']['final']);
+        $this->assertSame(1, $rows['lengkap']['rank']);
+    }
+
     public function test_an_intern_in_a_normal_class_must_pass_its_post_test(): void
     {
         $course = Course::create(['title' => 'Marketing', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
