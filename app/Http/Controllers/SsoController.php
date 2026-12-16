@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
@@ -82,6 +83,7 @@ class SsoController extends Controller
         }
         // OIDC: the profile must belong to the person the id_token names.
         if (isset($claims['sub'], $profile['sub']) && (string) $claims['sub'] !== (string) $profile['sub']) {
+            Log::warning('SSO ditolak: sub profil berbeda dengan id_token');
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
@@ -151,8 +153,17 @@ class SsoController extends Controller
         $claims = json_decode($this->b64($body), true) ?: [];
         $aud = (array) ($claims['aud'] ?? []);
 
-        if (($claims['iss'] ?? null) !== $config['issuer'] || ! in_array($config['client_id'], $aud, true)
-            || ($claims['exp'] ?? 0) < time() || $nonce === '' || ! hash_equals($nonce, (string) ($claims['nonce'] ?? ''))) {
+        // Raycorp SSO doesn't list nonce among its claims; when it is left out, state and PKCE still tie the code to this sign-in.
+        $problem = match (true) {
+            ($claims['iss'] ?? null) !== $config['issuer'] => 'iss',
+            ! in_array($config['client_id'], $aud, true) => 'aud',
+            ($claims['exp'] ?? 0) < time() => 'exp',
+            isset($claims['nonce']) && ($nonce === '' || ! hash_equals($nonce, (string) $claims['nonce'])) => 'nonce',
+            default => null,
+        };
+        if ($problem) {
+            Log::warning('SSO id_token ditolak', ['alasan' => $problem, 'klaim' => array_keys($claims)]);
+
             return null;
         }
 
@@ -164,8 +175,14 @@ class SsoController extends Controller
             }
             $key = openssl_pkey_get_public($this->pem($jwk['n'], $jwk['e']));
 
-            return $key && openssl_verify("$head.$body", $this->b64($sig), $key, OPENSSL_ALGO_SHA256) === 1 ? $claims : null;
+            if ($key && openssl_verify("$head.$body", $this->b64($sig), $key, OPENSSL_ALGO_SHA256) === 1) {
+                return $claims;
+            }
+            Log::warning('SSO id_token ditolak', ['alasan' => 'tanda tangan']);
+
+            return null;
         }
+        Log::warning('SSO id_token ditolak', ['alasan' => 'kunci tidak ditemukan', 'jumlah_kunci' => count($keys)]);
 
         return null;
     }

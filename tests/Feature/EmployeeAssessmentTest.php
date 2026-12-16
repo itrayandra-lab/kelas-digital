@@ -42,9 +42,10 @@ class EmployeeAssessmentTest extends TestCase
         $rsa = openssl_pkey_get_details($key)['rsa'];
         $b64 = fn (string $s) => rtrim(strtr(base64_encode($s), '+/', '-_'), '=');
         $email = 'siti@raycorp.test';
-        $idToken = function (string $nonce) use ($key, $b64) {
+        // Raycorp SSO leaves nonce out of its tokens (it isn't in its claims_supported); null mimics that.
+        $idToken = function (?string $nonce) use ($key, $b64) {
             $head = $b64(json_encode(['alg' => 'RS256', 'kid' => 'k1']));
-            $body = $b64(json_encode(['iss' => 'https://sso.test', 'aud' => 'rayacademy', 'exp' => time() + 300, 'nonce' => $nonce, 'sub' => 'u-siti']));
+            $body = $b64(json_encode(['iss' => 'https://sso.test', 'aud' => 'rayacademy', 'exp' => time() + 300, 'sub' => 'u-siti'] + array_filter(['nonce' => $nonce])));
             openssl_sign("$head.$body", $sig, $key, OPENSSL_ALGO_SHA256);
 
             return "$head.$body.".$b64($sig);
@@ -52,7 +53,7 @@ class EmployeeAssessmentTest extends TestCase
         $sub = 'u-siti';
         Http::fake(function ($request) use (&$email, &$sub, $idToken, $rsa, $b64) {
             return match (true) {
-                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at', 'id_token' => $idToken(session('sso_test_nonce'))]),
+                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at', 'id_token' => $idToken(session('sso_test_nonce') ?: null)]),
                 str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => $email, 'name' => 'Siti', 'sub' => $sub]),
                 str_ends_with($request->url(), '/oauth/jwks') => Http::response(['keys' => [
                     ['kty' => 'RSA', 'kid' => 'other', 'n' => $b64(str_repeat("\x01", 256)), 'e' => 'AQAB'],
@@ -81,8 +82,17 @@ class EmployeeAssessmentTest extends TestCase
         $signIn()->assertSessionHasErrors('sso');
         $this->assertGuest();
 
+        // A nonce that is sent must match this sign-in.
         $sub = 'u-siti';
-        $signIn()->assertRedirect('/dashboard');
+        $this->get(route('sso.redirect'));
+        session(['sso_test_nonce' => 'nonce-lain']);
+        $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]))->assertSessionHasErrors('sso');
+        $this->assertGuest();
+
+        // Like Raycorp SSO: no nonce in the token, state and PKCE still guard the sign-in.
+        $this->get(route('sso.redirect'));
+        session(['sso_test_nonce' => '']);
+        $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]))->assertRedirect('/dashboard');
         $user = User::where('username', '10234')->firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertSame($user->id, $siti->fresh()->user_id);
