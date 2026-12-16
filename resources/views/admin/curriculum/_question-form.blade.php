@@ -43,9 +43,17 @@
             @foreach(\App\Models\CourseQuestion::TYPES as $value => $label)
                 @continue($kind === 'pre' && ! in_array($value, \App\Models\CourseQuestion::PRE_TYPES))
                 @continue($value === 'scale' && ! $assess)
-                <option value="{{ $value }}">{{ $assess ? (['single' => 'Single Choice (1 jawaban benar)', 'multiple' => 'Multiple Choice (peserta memilih 3 jawaban)'][$value] ?? $label) : $label }}</option>
+                <option value="{{ $value }}">{{ $assess ? (['single' => 'Single Choice: 1 jawaban benar', 'multiple' => 'Multiple Choice: peserta memilih 3 jawaban benar', 'scale' => 'Tanpa jawaban salah: tiap pilihan punya skor', 'essay' => 'Essay: peserta menulis jawaban'][$value] ?? $label) : $label }}</option>
             @endforeach
         </select>
+        @if($assess)
+            <p class="mt-1 text-xs text-gray-500" x-text="{
+                single: 'Tulis pilihan jawaban, lalu tekan Benar pada satu jawaban yang benar.',
+                multiple: 'Tulis pilihan jawaban, lalu centang Benar pada tepat 3 jawaban yang benar.',
+                scale: 'Untuk soal perilaku atau sikap. Tidak ada jawaban salah: setiap pilihan diberi skor, makin besar makin baik.',
+                essay: 'Peserta menulis jawabannya. Isi kunci jawaban supaya AI bisa memberi saran nilai; keputusan akhir tetap di admin.',
+            }[type]"></p>
+        @endif
     </div>
 
     <div>
@@ -69,9 +77,9 @@
                 <span class="w-6 text-sm text-gray-500" x-text="String.fromCharCode(65 + i) + '.'"></span>
                 <input type="text" :name="'options[' + i + '][text]'" x-model="opt.text" :required="type === 'single' || type === 'multiple'"
                     :disabled="!(type === 'single' || type === 'multiple')" placeholder="Teks opsi"
-                    class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
                 <button type="button" x-show="options.length > 2" @click="options.splice(i, 1); correct = correct.filter(c => c !== String(i)).map(c => Number(c) > i ? String(Number(c) - 1) : c)"
-                    class="text-red-500 hover:text-red-700 px-2" title="Hapus opsi"><i class="fas fa-times"></i></button>
+                    class="shrink-0 text-red-500 hover:text-red-700 p-2" title="Hapus opsi" aria-label="Hapus opsi"><i class="fas fa-times"></i></button>
             </div>
         </template>
         <button type="button" @click="options.push({ text: '', score: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1"></i> Tambah opsi</button>
@@ -90,11 +98,11 @@
                     <span class="w-6 text-sm text-gray-500" x-text="String.fromCharCode(65 + i) + '.'"></span>
                     <input type="text" :name="'options[' + i + '][text]'" x-model="opt.text" :required="type === 'scale'" :disabled="type !== 'scale'"
                         placeholder="Teks pilihan" aria-label="Teks pilihan"
-                        class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                        class="flex-1 min-w-0 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
                     <input type="number" :name="'options[' + i + '][score]'" x-model="opt.score" :required="type === 'scale'" :disabled="type !== 'scale'"
                         min="-100" max="100" step="1" placeholder="Skor" aria-label="Skor pilihan"
-                        class="w-24 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
-                    <button type="button" x-show="options.length > 2" @click="options.splice(i, 1)" class="text-red-500 hover:text-red-700 px-2" title="Hapus pilihan" aria-label="Hapus pilihan"><i class="fas fa-times"></i></button>
+                        class="w-20 shrink-0 px-2 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+                    <button type="button" x-show="options.length > 2" @click="options.splice(i, 1)" class="shrink-0 text-red-500 hover:text-red-700 p-2" title="Hapus pilihan" aria-label="Hapus pilihan"><i class="fas fa-times"></i></button>
                 </div>
             </template>
             <button type="button" @click="options.push({ text: '', score: '' })" class="text-sm text-primary-600 font-semibold"><i class="fas fa-plus mr-1"></i> Tambah pilihan</button>

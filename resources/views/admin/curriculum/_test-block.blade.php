@@ -13,7 +13,7 @@
             {{ $kind === 'pre' ? 'Pre-test' : ($assess ? 'Soal' : 'Post-test') }}
             <span class="font-normal text-gray-500">· {{ $questions->count() }} soal</span>
         </div>
-        <span class="text-xs text-gray-500">{{ $kind === 'pre' ? 'Pilihan ganda & benar/salah' : ($assess ? 'Boleh skala sikap dan essay' : 'Boleh essay (dinilai AI)') }}</span>
+        @unless($assess)<span class="text-xs text-gray-500">{{ $kind === 'pre' ? 'Pilihan ganda & benar/salah' : 'Boleh essay (dinilai AI)' }}</span>@endunless
     </div>
 
     <div class="divide-y divide-gray-100">
@@ -22,10 +22,10 @@
                 <div class="flex items-start gap-2 p-3">
                     <div class="flex flex-col pt-0.5">
                         <form method="POST" action="{{ route('admin.questions.move', [$question, 'up']) }}">@csrf
-                            <button class="text-gray-300 hover:text-gray-700 disabled:opacity-30" @disabled($loop->first)><i class="fas fa-chevron-up text-xs"></i></button>
+                            <button class="p-1.5 text-gray-400 hover:text-gray-700 disabled:opacity-30" @disabled($loop->first) aria-label="Naikkan soal"><i class="fas fa-chevron-up text-xs" aria-hidden="true"></i></button>
                         </form>
                         <form method="POST" action="{{ route('admin.questions.move', [$question, 'down']) }}">@csrf
-                            <button class="text-gray-300 hover:text-gray-700 disabled:opacity-30" @disabled($loop->last)><i class="fas fa-chevron-down text-xs"></i></button>
+                            <button class="p-1.5 text-gray-400 hover:text-gray-700 disabled:opacity-30" @disabled($loop->last) aria-label="Turunkan soal"><i class="fas fa-chevron-down text-xs" aria-hidden="true"></i></button>
                         </form>
                     </div>
                     <div class="flex-1 min-w-0">
@@ -41,10 +41,10 @@
                             <div class="mt-1 text-xs text-green-700"><i class="fas fa-check-circle"></i> {{ $question->options->where('is_correct', true)->pluck('text')->implode(', ') }}</div>
                         @endif
                     </div>
-                    <button type="button" @click="editing = !editing" class="text-sm text-gray-500 hover:text-primary-600"><i class="fas fa-pen"></i></button>
+                    <button type="button" @click="editing = !editing" class="p-2.5 -m-1 text-sm text-gray-500 hover:text-primary-600" aria-label="Ubah soal"><i class="fas fa-pen" aria-hidden="true"></i></button>
                     <form method="POST" action="{{ route('admin.questions.destroy', $question) }}" onsubmit="return confirm('Hapus soal ini?')">
                         @csrf @method('DELETE')
-                        <button class="text-sm text-gray-500 hover:text-red-600"><i class="fas fa-trash"></i></button>
+                        <button class="p-2.5 -m-1 text-sm text-gray-500 hover:text-red-600" aria-label="Hapus soal"><i class="fas fa-trash" aria-hidden="true"></i></button>
                     </form>
                 </div>
                 <div x-show="editing" x-cloak class="px-3 pb-3 pt-2 bg-gray-50">
@@ -62,7 +62,7 @@
     </div>
 
     <div class="p-3 border-t border-gray-100" x-data="{ adding: {{ old('_form') === 'new_question_'.$section->id.'_'.$kind ? 'true' : 'false' }} }" @close-form="adding = false">
-        <button type="button" x-show="!adding" @click="adding = true" class="text-sm font-semibold text-primary-600 hover:text-primary-700" data-tour="add-question">
+        <button type="button" x-show="!adding" @click="adding = true" class="inline-flex items-center min-h-[44px] px-4 rounded-lg border border-primary-300 bg-primary-50 text-sm font-semibold text-primary-700 hover:bg-primary-100" data-tour="add-question">
             <i class="fas fa-plus mr-1"></i> Tambah soal{{ $assess ? '' : ' '.$label($kind) }}
         </button>
         <div x-show="adding" x-cloak>
@@ -91,9 +91,11 @@
         </div>
 
         @if($questions->isEmpty())
-            <form method="POST" action="{{ route('admin.questions.import', [$section, $kind]) }}" enctype="multipart/form-data" x-show="!adding" onsubmit="this.querySelector('button').disabled = true" class="mt-3 pt-3 border-t border-dashed border-gray-200">
+            <details x-show="!adding" class="mt-3 pt-3 border-t border-dashed border-gray-200" @if(old('_form') === 'import' || $errors->has('file')) open @endif>
+            <summary class="cursor-pointer text-sm font-semibold text-gray-700 min-h-[44px] flex items-center"><i class="fas fa-file-import text-primary-600 mr-2" aria-hidden="true"></i> Impor banyak soal dari file (Excel atau Word)</summary>
+            <form method="POST" action="{{ route('admin.questions.import', [$section, $kind]) }}" enctype="multipart/form-data" onsubmit="this.querySelector('button').disabled = true" class="mt-2">
                 @csrf
-                <label for="import-{{ $section->id }}-{{ $kind }}" class="block text-sm font-medium text-gray-700 mb-1"><i class="fas fa-file-import text-primary-600 mr-1" aria-hidden="true"></i> Atau masukkan banyak soal sekaligus dari file</label>
+                <label for="import-{{ $section->id }}-{{ $kind }}" class="sr-only">File soal</label>
                 <ol class="mb-2 text-xs text-gray-600 list-decimal list-inside space-y-0.5">
                     <li>Unduh template:
                         <a href="{{ asset('templates/template-soal.xlsx') }}" download class="font-semibold text-green-700 underline"><i class="fas fa-file-excel" aria-hidden="true"></i> Excel</a> (paling mudah, satu baris satu soal) atau
@@ -109,6 +111,7 @@
                 </div>
                 <p class="mt-1 text-xs text-gray-500">Kalau ada yang salah, tidak ada soal yang tersimpan dan baris yang perlu diperbaiki ditampilkan. File paket assessment lama (SOAL Q01, opsi [ A ]) juga masih bisa diunggah.</p>
             </form>
+            </details>
         @endif
     </div>
 </div>
