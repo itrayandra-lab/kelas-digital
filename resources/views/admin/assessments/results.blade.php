@@ -37,6 +37,18 @@
         Bobot menentukan seberapa besar kompetensi itu dihitung di nilai akhir; jumlahkan sampai 100%.
     </p>
 
+    @php $hasFramework = $dimensions->filter(fn ($d) => $d->pillar)->count() >= 12; @endphp
+    @unless ($hasFramework)
+        <form method="POST" action="{{ route('admin.assessments.dimensions.framework', $assessment) }}" class="mt-4 p-4 rounded-lg bg-indigo-50 border border-indigo-100 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+            @csrf
+            <p class="text-sm text-indigo-900 max-w-2xl">
+                <strong>Annual Human Assessment V1.5?</strong> Pasang 12 dimensi Human Framework (Good, Smart, Responsible, Growing Human) sekaligus.
+                Bobotnya dimulai dari 0 karena blueprint menetapkan bobot di DOC 03; isi sendiri setelah DOC 03 disetujui.
+            </p>
+            <button type="submit" class="shrink-0 px-4 py-2 bg-indigo-600 text-white text-sm font-semibold rounded-lg hover:bg-indigo-700"><i class="fas fa-layer-group mr-1" aria-hidden="true"></i> Pasang Human Framework</button>
+        </form>
+    @endunless
+
     @if ($dimensions->isNotEmpty())
         <div class="mt-4 hidden md:grid grid-cols-12 gap-2 text-xs font-semibold text-gray-500 uppercase tracking-wide" aria-hidden="true">
             <span class="col-span-4">Nama</span><span class="col-span-2">Bobot (%)</span><span class="col-span-2">Skor rendah berarti</span><span class="col-span-2">Skor tinggi berarti</span>
@@ -51,11 +63,15 @@
                 </form>
                 <div class="col-span-2 md:col-span-2 flex gap-4 text-sm font-medium md:pb-2">
                     <button type="submit" form="dimension-{{ $dimension->id }}" class="text-primary-600 hover:text-primary-800">Simpan</button>
-                    <form method="POST" action="{{ route('admin.assessments.dimensions.destroy', $dimension) }}" onsubmit="return confirm('Hapus kompetensi {{ e($dimension->name) }}? Soalnya tetap ada.');">
+                    <form method="POST" action="{{ route('admin.assessments.dimensions.destroy', $dimension) }}" onsubmit="return confirm(@js('Hapus kompetensi '.$dimension->name.'? Soalnya tetap ada.'));">
                         @csrf @method('DELETE')
                         <button type="submit" class="text-red-600 hover:text-red-800">Hapus</button>
                     </form>
                 </div>
+                @if ($dimension->pillar)
+                    @php $indicators = collect(\App\Models\AssessmentDimension::HUMAN_FRAMEWORK[$dimension->pillar] ?? [])->first(fn ($i, $name) => str_starts_with($name, substr($dimension->name, 0, 3))); @endphp
+                    <p class="col-span-2 md:col-span-12 -mt-1 text-xs text-gray-500"><span class="font-semibold text-indigo-700">{{ $dimension->pillar }}</span>@if ($indicators) · Indikator: {{ $indicators }}@endif</p>
+                @endif
             </div>
         @endforeach
     </div>

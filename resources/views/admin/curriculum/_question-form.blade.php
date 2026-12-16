@@ -8,7 +8,7 @@
         'type' => $question?->type ?? 'single',
         'options' => ($question && ! $isTf && $question->options->isNotEmpty())
             ? $question->options->map(fn ($o) => ['text' => $o->text, 'score' => $o->score ?? ''])->values()
-            : [['text' => '', 'score' => ''], ['text' => '', 'score' => ''], ['text' => '', 'score' => ''], ['text' => '', 'score' => '']],
+            : array_fill(0, $assess ? 5 : 4, ['text' => '', 'score' => '']),
         'correct' => $question
             ? ($isTf
                 ? [$question->options->firstWhere('is_correct', true)?->text === 'Salah' ? 'false' : 'true']
@@ -37,12 +37,13 @@
 
     <div>
         <label class="block text-sm font-medium text-gray-700 mb-1">Jenis soal</label>
-        <select name="type" x-model="type" @change="correct = []"
+        {{-- V1.5: Single Choice has 5 options and Multiple Choice 6, so switching type tops the list up. --}}
+        <select name="type" x-model="type" @change="correct = []; @if($assess) while ((type === 'multiple' ? 6 : 5) > options.length && type !== 'essay') options.push({ text: '', score: '' }) @endif"
             class="w-full md:w-80 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
             @foreach(\App\Models\CourseQuestion::TYPES as $value => $label)
                 @continue($kind === 'pre' && ! in_array($value, \App\Models\CourseQuestion::PRE_TYPES))
                 @continue($value === 'scale' && ! $assess)
-                <option value="{{ $value }}">{{ $label }}</option>
+                <option value="{{ $value }}">{{ $assess ? (['single' => 'Single Choice (1 jawaban benar)', 'multiple' => 'Multiple Choice (peserta memilih 3 jawaban)'][$value] ?? $label) : $label }}</option>
             @endforeach
         </select>
     </div>
@@ -56,12 +57,15 @@
     <div x-show="type === 'single' || type === 'multiple'">
         <span class="block text-sm font-medium text-gray-700 mb-1">
             Opsi jawaban
-            <span class="font-normal text-gray-500" x-text="type === 'multiple' ? '— centang semua yang benar' : '— pilih satu yang benar'"></span>
+            <span class="font-normal text-gray-500" x-text="type === 'multiple' ? '— centang kotak \'Benar\' pada semua jawaban yang benar' : '— klik \'Benar\' pada satu jawaban yang benar'"></span>
         </span>
         <template x-for="(opt, i) in options" :key="i">
             <div class="flex items-center gap-2 mb-2">
-                <input :type="type === 'multiple' ? 'checkbox' : 'radio'" name="correct[]" :value="String(i)" x-model="correct"
-                    :disabled="!(type === 'single' || type === 'multiple')" class="h-4 w-4" title="Jawaban benar">
+                <label class="flex items-center gap-1.5 shrink-0 px-2 py-1.5 rounded-lg border cursor-pointer text-xs font-semibold"
+                    :class="correct.includes(String(i)) ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-300 text-gray-500'">
+                    <input :type="type === 'multiple' ? 'checkbox' : 'radio'" name="correct[]" :value="String(i)" x-model="correct"
+                        :disabled="!(type === 'single' || type === 'multiple')" class="h-4 w-4"> Benar
+                </label>
                 <span class="w-6 text-sm text-gray-500" x-text="String.fromCharCode(65 + i) + '.'"></span>
                 <input type="text" :name="'options[' + i + '][text]'" x-model="opt.text" :required="type === 'single' || type === 'multiple'"
                     :disabled="!(type === 'single' || type === 'multiple')" placeholder="Teks opsi"

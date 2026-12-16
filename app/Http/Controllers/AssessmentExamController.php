@@ -70,6 +70,7 @@ class AssessmentExamController extends Controller
         return view('assessments.exam', [
             'course' => $course, 'section' => $section, 'user' => auth()->user(),
             'count' => $questions->count(), 'minutes' => QuizAttempt::minutesFor($questions),
+            'pages' => $section->lessons()->get(['id', 'title', 'type', 'content', 'youtube_video_id', 'pdf_path']),
         ]);
     }
 

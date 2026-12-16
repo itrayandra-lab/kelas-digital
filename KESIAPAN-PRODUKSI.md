@@ -30,8 +30,8 @@ Perintah ini hanya membaca pengaturan, tidak mengubah apa pun, dan tidak menampi
 | Race condition kursi event | `EventController@register` (`lockForUpdate` dalam transaksi) | Dua orang yang mendaftar pada detik yang sama tidak bisa membuat kursi melebihi kuota. |
 | Timeout panggilan luar | `EssayGrader` (20 detik), `Raya\ChatService`, `IndexNow` (5 detik) | Halaman tidak ikut menggantung kalau layanan AI lambat. |
 | Queue dan retry dengan jeda | `app/Jobs/GradeEssayAnswers.php`, cron di `routes/console.php` | Penilaian essay dan email tiket jalan di belakang, jadi peserta tidak menunggu. Kalau AI gagal, job mencoba lagi setelah 5 menit, dan setelah 3 kali jawabannya menunggu dinilai admin. |
-| Upload file | Validasi `mimes` dan `max` di setiap controller upload | Hanya gambar, PDF, atau DOCX dengan batas ukuran. Nama file dibuat ulang oleh Laravel, jadi file `.php` tidak bisa diunggah lalu dijalankan. |
-| Pendaftaran karyawan (`/karyawan`) | `EmployeeRegistrationController`, limiter `employee-claim` di `AppServiceProvider` | Karyawan mencari namanya lalu wajib mengetik ID karyawan sendiri, jadi orang lain tidak bisa mengambil akun hanya bermodal nama. Baris karyawan dikunci (`lockForUpdate`) saat akun dibuat, jadi satu nama tidak bisa diklaim dua kali. Batasnya 60 percobaan per menit per IP dan 10 per jam per nama, longgar karena satu kantor memakai IP yang sama. Pencarian nama dibatasi 120 per menit dan paling banyak 8 hasil. |
+| Upload file | Validasi `mimes`/`extensions` dan `max` di setiap controller upload | Hanya gambar, PDF, DOCX, atau XLSX/CSV (import soal dan data karyawan) dengan batas ukuran. File soal dibaca lalu dibuang, tidak disimpan. Nama file dibuat ulang oleh Laravel, jadi file `.php` tidak bisa diunggah lalu dijalankan. |
+| Login karyawan lewat SSO Raycorp (`/karyawan`) | `SsoController`, `config/services.php` (`ssoraycorp`) | Karyawan login di sso.rayandra.com (OpenID Connect dengan PKCE), jadi password mereka tidak disimpan di sini. Kode `state` dan `nonce` dicek supaya tautan login tidak bisa dipalsukan, dan tanda tangan `id_token` dicek dengan kunci publik dari SSO. Email dari SSO harus ada di data karyawan HR; orang lain ditolak. Baris karyawan dikunci (`lockForUpdate`) saat akun dibuat. Setiap panggilan ke SSO punya timeout 15 detik, dan redirect/callback dibatasi 30 per menit. |
 | Data karyawan dari HR | `Admin\EmployeeController@import`, `app/Support/EmployeeSheet.php` | Hanya file xlsx atau csv sampai 2 MB. Nomor HP di file sengaja dibuang dan tidak disimpan. Server butuh ekstensi PHP `zip` untuk membaca xlsx. |
 | Mass assignment | `$fillable` di setiap model | Tidak ada `$request->all()` yang langsung disimpan. |
 | Hak akses | Middleware `admin` dan `can:` per halaman | Setiap menu admin dicek izinnya, bukan hanya disembunyikan dari tampilan. |
@@ -52,6 +52,12 @@ LOG_STACK=daily
 LOG_LEVEL=warning
 SESSION_SECURE_COOKIE=true
 QUEUE_CONNECTION=database
+
+# Login karyawan (SSO Raycorp). Secret diisi langsung di server, jangan di-commit.
+SSO_ISSUER=https://sso.rayandra.com
+SSO_CLIENT_ID=
+SSO_CLIENT_SECRET=
+SSO_REDIRECT_URI=https://rayacademy.id/auth/sso/callback
 ```
 
 Cron scheduler juga harus jalan setiap menit (di aaPanel, menu Cron):

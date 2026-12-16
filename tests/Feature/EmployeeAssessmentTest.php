@@ -12,6 +12,7 @@ use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class EmployeeAssessmentTest extends TestCase
@@ -183,5 +184,40 @@ class EmployeeAssessmentTest extends TestCase
         $answers = QuizAttempt::firstOrFail()->answers;
         $this->assertNull(array_values($answers)[0]);
         $this->assertCount(3, array_values($answers)[1]);
+    }
+
+    public function test_instruction_pages_of_a_part_show_before_it_starts(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->travelTo(now()->setTime(15, 0));
+        $course = $this->assessment();
+        $part = CourseSection::create(['course_id' => $course->id, 'title' => 'Single Choice', 'order' => 1,
+            'opens_at' => now()->setTime(14, 45), 'closes_at' => now()->setTime(15, 25)]);
+        $part->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => 'Soal?', 'order' => 1]);
+        $part->lessons()->create(['course_id' => $course->id, 'title' => 'Baca dulu', 'type' => 'text', 'content' => '<p>Kerjakan dengan teliti.</p>', 'order' => 1]);
+        Storage::disk('local')->put('lesson-pdfs/petunjuk.pdf', '%PDF-1.4 test');
+        $pdf = $part->lessons()->create(['course_id' => $course->id, 'title' => 'Petunjuk', 'type' => 'pdf', 'pdf_path' => 'lesson-pdfs/petunjuk.pdf', 'order' => 2]);
+        $user = User::factory()->create(['username' => 'rina'])->assignRole('student');
+        Employee::enroll([$user->id]);
+        $this->actingAs($user);
+
+        $this->get(route('assessment.exam', [$course->slug, $part]))->assertOk()->assertSee('Baca dulu')->assertSee('Kerjakan dengan teliti.')->assertSee('Buka petunjuk (PDF)');
+        $this->get(route('course.lesson.pdf', [$course->slug, $pdf]))->assertOk();
+    }
+
+    public function test_human_framework_adds_the_twelve_dimensions_once_without_weights(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = $this->assessment();
+        $course->dimensions()->create(['name' => 'D08 Problem Solving', 'weight' => 40]);
+        $this->actingAs(User::factory()->create(['username' => 'admin'])->assignRole('admin'));
+
+        $this->post(route('admin.assessments.dimensions.framework', $course))->assertSessionHas('success');
+        $this->post(route('admin.assessments.dimensions.framework', $course));
+
+        $this->assertSame(12, $course->dimensions()->count());
+        $this->assertSame(40, $course->dimensions()->sum('weight'));
+        $this->assertSame(3, $course->dimensions()->where('pillar', 'Smart Human')->count());
+        $this->get(route('admin.assessments.results', $course))->assertOk()->assertSee('Indikator: Kejujuran');
     }
 }

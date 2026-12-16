@@ -266,6 +266,29 @@ class AssessmentController extends Controller
         return redirect()->route('admin.assessments.results', $assessment)->with('success', 'Kompetensi ditambahkan. Pilih kompetensi ini di soal-soal yang mengukurnya.');
     }
 
+    /** Adds the Human Framework V1.5 dimensions this assessment doesn't have yet (matched by their D01-D12 code) with weight 0. */
+    public function storeFramework(Course $assessment)
+    {
+        // One the admin already made with the same code keeps its name and weight and only gets its pillar.
+        $existing = $this->assessment($assessment)->dimensions()->get()->keyBy(fn ($d) => strtoupper(substr($d->name, 0, 3)));
+        $order = (int) $assessment->dimensions()->max('order');
+        $added = 0;
+        foreach (AssessmentDimension::HUMAN_FRAMEWORK as $pillar => $dimensions) {
+            foreach (array_keys($dimensions) as $name) {
+                if ($mine = $existing->get(substr($name, 0, 3))) {
+                    $mine->pillar ?? $mine->update(['pillar' => $pillar]);
+                } else {
+                    $assessment->dimensions()->create(['name' => $name, 'pillar' => $pillar, 'weight' => 0, 'order' => ++$order]);
+                    $added++;
+                }
+            }
+        }
+
+        return redirect()->route('admin.assessments.results', $assessment)->with('success', $added
+            ? "{$added} dimensi Human Framework ditambahkan dengan bobot 0. Isi bobotnya sesuai DOC 03, lalu pilih dimensi di setiap soal."
+            : 'Ke-12 dimensi Human Framework sudah terpasang.');
+    }
+
     public function updateDimension(Request $request, AssessmentDimension $dimension)
     {
         $dimension->update($this->dimensionData($request));

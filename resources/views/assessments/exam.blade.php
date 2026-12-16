@@ -17,6 +17,14 @@
     body { font-family:'DM Sans',sans-serif; color:var(--ink); -webkit-font-smoothing:antialiased; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
     textarea { -webkit-user-select:text; user-select:text; }
     [hidden] { display:none !important; }
+    /* Instruction pages an admin adds to a part, shown before it starts. */
+    .ex-page { margin:1.25rem 0; padding:1.1rem 1.2rem; border:1px solid var(--border); border-radius:14px; background:#fff; text-align:left; }
+    .ex-page h3 { margin:0 0 .6rem; font-size:1.05rem; }
+    .ex-text { font-size:1rem; line-height:1.65; color:var(--ink-2); -webkit-user-select:text; user-select:text; }
+    .ex-text img { max-width:100%; height:auto; border-radius:10px; }
+    .ex-video { position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden; background:#000; }
+    .ex-video iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+    .ex-pdf { display:inline-flex; align-items:center; gap:.5rem; min-height:44px; padding:.6rem 1rem; border-radius:10px; background:var(--blue-xl); color:var(--blue-d); font-weight:700; text-decoration:none; }
     h1, h2, h3 { font-family:'Sora',sans-serif; letter-spacing:-.01em; }
     .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
@@ -148,6 +156,18 @@
             <div class="ex-stat"><b>±{{ $minutes }}</b><span>menit</span></div>
             <div class="ex-stat"><b>{{ $section->closes_at?->format('H.i') ?? '–' }}</b><span>jam tutup</span></div>
         </div>
+        @foreach($pages as $page)
+            <section class="ex-page" aria-labelledby="page-{{ $page->id }}">
+                <h3 id="page-{{ $page->id }}">{{ $page->title }}</h3>
+                @if($page->isVideo())
+                    <div class="ex-video"><iframe src="https://www.youtube-nocookie.com/embed/{{ $page->youtube_video_id }}?rel=0" title="{{ $page->title }}" allow="encrypted-media; picture-in-picture" allowfullscreen loading="lazy"></iframe></div>
+                @elseif($page->isPdf())
+                    <a class="ex-pdf" href="{{ route('course.lesson.pdf', [$course->slug, $page]) }}" target="_blank" rel="noopener"><i class="fas fa-file-pdf" aria-hidden="true"></i> Buka petunjuk (PDF)</a>
+                @else
+                    <div class="ex-text">{!! $page->safeContent() !!}</div>
+                @endif
+            </section>
+        @endforeach
         <ul class="ex-rules">
             <li><i class="fas fa-expand" aria-hidden="true"></i><span>Layar akan menjadi penuh. Tetap di layar ini sampai bagian selesai.</span></li>
             <li><i class="far fa-clock" aria-hidden="true"></i><span>Setiap soal punya waktu sendiri. Soal yang sudah lewat tidak bisa dibuka lagi.</span></li>

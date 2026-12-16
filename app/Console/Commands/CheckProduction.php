@@ -36,6 +36,9 @@ class CheckProduction extends Command
             // A job waiting over 10 minutes means the scheduler cron that empties the queue is not running.
             'Cron scheduler jalan (tidak ada antrean macet > 10 menit)' => $database && (! $queue || $queue > now()->subMinutes(10)->timestamp),
             'Folder gambar tersambung (php artisan storage:link)' => file_exists(public_path('storage')),
+            'Login karyawan SSO terisi (SSO_CLIENT_ID dan SSO_CLIENT_SECRET)' => filled(config('services.ssoraycorp.client_id')) && filled(config('services.ssoraycorp.client_secret')),
+            'Alamat callback SSO memakai domain situs (SSO_REDIRECT_URI)' => str_starts_with((string) config('services.ssoraycorp.redirect_uri'), rtrim((string) config('app.url'), '/').'/auth/sso/callback'),
+            'PHP bisa membaca file Excel (ekstensi zip)' => class_exists(\ZipArchive::class),
         ];
 
         $failed = 0;

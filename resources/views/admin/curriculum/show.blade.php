@@ -52,11 +52,18 @@
 
     {{-- Alur yang dilihat peserta --}}
     <div data-tour="flow" class="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-lg text-sm text-blue-900">
-        <strong>Alur peserta:</strong>
         @if($assess)
-            untuk setiap bagian: halaman instruksi (boleh tidak ada) → soal. Tiap bagian hanya bisa dikerjakan sekali, tanpa nilai lulus, dan skornya tidak ditampilkan ke peserta.
-            Assessment hanya bisa dimulai di antara jam buka dan tutupnya. Hasil per kompetensi dan peringkat ada di <a href="{{ route('admin.assessments.results', $course) }}" class="underline font-semibold">Hasil &amp; Peringkat</a>.
+            <strong>Cara menyiapkan assessment ini, berurutan:</strong>
+            <ol class="mt-2 space-y-1 list-decimal list-inside">
+                <li><strong>Jadwal bagian</strong> sudah diatur di form assessment (tombol Edit di daftar assessment).</li>
+                <li><strong>Petunjuk</strong> (boleh dilewati): di tab <em>Bagian &amp; Instruksi</em>, tekan "Tambah petunjuk" pada bagian yang perlu. Isinya bisa tulisan dengan gambar, video YouTube, atau PDF. Peserta membacanya sebelum menekan Mulai.</li>
+                <li><strong>Kompetensi</strong>: di <a href="{{ route('admin.assessments.results', $course) }}" class="underline font-semibold">Hasil &amp; Peringkat</a>, pasang daftar 12 dimensi Human Framework dengan satu tombol, lalu isi bobotnya.</li>
+                <li><strong>Soal</strong>: di tab <em>Soal</em>, ketik satu per satu, atau unduh template Excel lalu impor sekaligus.</li>
+                <li><strong>Terbitkan</strong>, lalu pantau di <em>Pantau langsung</em> saat hari pelaksanaan.</li>
+            </ol>
+            <p class="mt-2 text-blue-800">Peserta mengerjakan per bagian sesuai jam: petunjuk, lalu soal. Tiap bagian dikerjakan sekali dan nilainya tidak ditampilkan ke peserta.</p>
         @else
+        <strong>Alur peserta:</strong>
         untuk setiap modul: pre-test → materi berurutan → post-test (lulus minimal {{ $course->post_test_pass_score }}) → modul berikutnya terbuka.
         Setelah semua modul selesai, muncul halaman Selamat.
         @endif
@@ -191,7 +198,7 @@
 
                 <div class="px-4 py-3 border-t border-gray-100" @close-form="adding = false">
                     <button type="button" data-tour="add-lesson" x-show="!adding" @click="adding = true" class="text-sm font-semibold text-primary-600 hover:text-primary-700">
-                        <i class="fas fa-plus mr-1"></i> {{ $assess ? 'Tambah halaman instruksi di bagian ini' : 'Tambah materi di modul ini' }}
+                        <i class="fas fa-plus mr-1"></i> {{ $assess ? 'Tambah petunjuk (tulisan, gambar, video, atau PDF)' : 'Tambah materi di modul ini' }}
                     </button>
                     <div x-show="adding" x-cloak>
                         @include('admin.curriculum._lesson-form', [
