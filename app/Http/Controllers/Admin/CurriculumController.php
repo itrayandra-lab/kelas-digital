@@ -209,7 +209,7 @@ class CurriculumController extends Controller
     {
         $this->ensureNobodyIsTaking($section, $kind);
         DB::transaction(function () use ($request, $section, $kind) {
-            $question = $section->questions()->create($this->questionData($request, $kind, $section->course) + [
+            $question = $section->questions()->create($this->questionData($request, $kind, $section->course) + $this->questionImage($request) + [
                 'course_id' => $section->course_id,
                 'kind' => $kind,
                 'order' => (int) $section->testQuestions($kind)->max('order') + 1,
@@ -231,7 +231,7 @@ class CurriculumController extends Controller
         }
 
         DB::transaction(function () use ($request, $question, $move) {
-            $question->update($this->questionData($request, $question->kind, $question->course) + ($move ? [
+            $question->update($this->questionData($request, $question->kind, $question->course) + $this->questionImage($request, $question) + ($move ? [
                 'section_id' => $move->id,
                 'order' => (int) $move->questions()->where('kind', $question->kind)->max('order') + 1,
             ] : []));
@@ -632,6 +632,24 @@ class CurriculumController extends Controller
             'dimension_id' => $data['dimension_id'] ?? null,
             'duration_seconds' => $data['duration_seconds'] ?? null,
         ];
+    }
+
+    /** A new picture replaces the old one; ticking "hapus gambar" removes it. Returns the column to save, if any. */
+    private function questionImage(Request $request, ?CourseQuestion $question = null): array
+    {
+        $request->validate(['image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048'], [
+            'image.image' => 'Gambar soal harus berupa file gambar.',
+            'image.mimes' => 'Gambar soal harus JPG, PNG, atau WEBP.',
+            'image.max' => 'Gambar soal paling besar 2 MB.',
+        ]);
+        if (! $request->hasFile('image') && ! $request->boolean('remove_image')) {
+            return [];
+        }
+        if ($question?->image) {
+            Storage::disk('public')->delete($question->image);
+        }
+
+        return ['image' => $request->hasFile('image') ? $request->file('image')->store('questions', 'public') : null];
     }
 
     /**

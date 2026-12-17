@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 
 class CourseQuestion extends Model
 {
@@ -17,9 +19,64 @@ class CourseQuestion extends Model
     /** Pre-tests only measure the starting point, so they have no essays. */
     public const PRE_TYPES = ['single', 'multiple', 'true_false'];
 
-    protected $fillable = ['course_id', 'section_id', 'kind', 'dimension_id', 'type', 'question', 'answer_key', 'rubric', 'order', 'duration_seconds'];
+    protected $fillable = ['course_id', 'section_id', 'kind', 'dimension_id', 'type', 'question', 'image', 'answer_key', 'rubric', 'order', 'duration_seconds'];
 
     protected $casts = ['rubric' => 'array'];
+
+    protected static function booted(): void
+    {
+        static::deleted(fn (self $question) => $question->image && Storage::disk('public')->delete($question->image));
+    }
+
+    /**
+     * The question as safe HTML for participants: text lines stay as written, lines starting with "|" become a table
+     * (the first of them is the header row), and the uploaded picture follows the text.
+     */
+    public function html(): HtmlString
+    {
+        $out = $text = $rows = [];
+        $flushText = function () use (&$out, &$text) {
+            if ($text) {
+                $out[] = '<p style="margin:0 0 .6em">'.implode('<br>', array_map('e', $text)).'</p>';
+                $text = [];
+            }
+        };
+        $flushTable = function () use (&$out, &$rows) {
+            if (! $rows) {
+                return;
+            }
+            $cells = fn (array $row, string $tag, string $style) => implode('', array_map(fn ($c) => "<{$tag} style=\"{$style}\">".e($c)."</{$tag}>", $row));
+            $cell = 'border:1px solid #d5dee6;padding:6px 10px;text-align:left;vertical-align:top;font-weight:400';
+            $head = array_shift($rows);
+            $out[] = '<div style="overflow-x:auto;margin:0 0 .8em"><table style="border-collapse:collapse;width:100%;font-size:.92em">'
+                .'<thead><tr>'.$cells($head, 'th', $cell.';background:#eaf1f7;font-weight:600').'</tr></thead><tbody>'
+                .implode('', array_map(fn ($r) => '<tr>'.$cells($r, 'td', $cell).'</tr>', $rows)).'</tbody></table></div>';
+            $rows = [];
+        };
+
+        foreach (preg_split('/\R/', trim((string) $this->question)) as $line) {
+            $line = trim($line);
+            if (str_starts_with($line, '|')) {
+                $flushText();
+                // A "|---|---|" line under the header is optional and only there for people used to Markdown.
+                if (! preg_match('/^[|:\-\s]+$/', $line)) {
+                    $rows[] = array_map('trim', explode('|', trim($line, '|')));
+                }
+
+                continue;
+            }
+            $flushTable();
+            $text[] = $line;
+        }
+        $flushText();
+        $flushTable();
+
+        if ($this->image) {
+            $out[] = '<img src="'.e(asset('storage/'.$this->image)).'" alt="Gambar soal" loading="lazy" style="display:block;max-width:100%;height:auto;border-radius:10px;margin:0 0 .8em">';
+        }
+
+        return new HtmlString(implode('', $out));
+    }
 
     public function section()
     {

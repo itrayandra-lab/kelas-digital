@@ -51,7 +51,7 @@
             @csrf
             <input type="hidden" name="index" value="{{ $attempt->current_index }}">
 
-            <div style="font-size:1.05rem;font-weight:600;color:var(--ink);white-space:pre-line;line-height:1.6;">{{ $question->question }}</div>
+            <div style="font-size:1.05rem;font-weight:600;color:var(--ink);line-height:1.6;">{{ $question->html() }}</div>
 
             @if($question->type === 'essay')
                 <textarea name="answer" rows="12" maxlength="5000" autofocus placeholder="Tulis jawabanmu di sini..."

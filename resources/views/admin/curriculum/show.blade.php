@@ -298,7 +298,7 @@
                             @php $q = $questionsById->get($questionId); @endphp
                             @continue(! $q)
                             <div class="text-sm">
-                                <div class="font-medium text-gray-900">{{ $loop->iteration }}. {{ $q->question }}</div>
+                                <div class="font-medium text-gray-900"><span>{{ $loop->iteration }}.</span> {{ $q->html() }}</div>
                                 @if($q->type === 'essay')
                                     <div class="mt-1 p-3 bg-gray-50 rounded-lg text-gray-800 whitespace-pre-line">{{ $answer ?? '(tidak dijawab)' }}</div>
                                     <div class="mt-1 text-xs text-gray-500"><span class="font-semibold">Kunci jawaban:</span> {{ $q->answer_key }}</div>

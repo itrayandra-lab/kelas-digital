@@ -78,7 +78,7 @@
     .ex-ring b { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:'Sora',sans-serif; font-size:.92rem; font-variant-numeric:tabular-nums; }
     .ex-ring.low .fg { stroke:var(--red); }
     .ex-ring.low b { color:var(--red); }
-    .ex-text { margin:0 0 1.5rem; font-size:1.18rem; font-weight:600; line-height:1.6; white-space:pre-line; color:var(--ink); }
+    .ex-text { margin:0 0 1.5rem; font-size:1.18rem; font-weight:600; line-height:1.6; color:var(--ink); }
     .ex-opts { display:grid; gap:.7rem; }
     .ex-opt { position:relative; display:flex; align-items:center; gap:.9rem; min-height:58px; padding:.75rem 1rem; border:1.5px solid var(--border); border-radius:16px; background:#fff; cursor:pointer; line-height:1.5; font-size:1rem; transition:border-color .15s, background .15s, box-shadow .15s; }
     .ex-opt:hover { border-color:#b5c9df; background:#fbfdff; }
@@ -187,7 +187,7 @@
                 <b id="q-left">--</b>
             </div>
         </div>
-        <p class="ex-text" id="q-text"></p>
+        <div class="ex-text" id="q-text"></div>
         <fieldset style="border:0;margin:0;padding:0;min-width:0;">
             <legend class="sr">Pilihan jawaban</legend>
             <div class="ex-opts" id="q-opts"></div>
@@ -295,7 +295,7 @@
             : ({ single: 'Pilih satu jawaban', multiple: 'Pilih semua yang benar', essay: 'Esai' }[q.type] || 'Pilih satu jawaban');
         limit = s.limit;
         $('bar').style.width = (s.index / s.total * 100) + '%';
-        $('q-text').textContent = q.text;
+        $('q-text').innerHTML = q.html; // built and escaped on the server by CourseQuestion::html()
 
         var box = $('q-opts'); box.innerHTML = '';
         box.onchange = countPicks;

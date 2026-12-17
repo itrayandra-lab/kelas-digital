@@ -22,7 +22,7 @@
             <div style="font-size:.75rem;font-weight:700;color:var(--muted);margin-bottom:.4rem;">
                 Soal {{ $loop->iteration }} · {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }}
             </div>
-            <div style="font-size:.95rem;font-weight:600;color:var(--ink);white-space:pre-line;line-height:1.6;">{{ $question->question }}</div>
+            <div style="font-size:.95rem;font-weight:600;color:var(--ink);line-height:1.6;">{{ $question->html() }}</div>
 
             @if($question->type === 'essay')
                 <div style="margin-top:.75rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:.75rem .9rem;font-size:.85rem;color:#166534;white-space:pre-line;">

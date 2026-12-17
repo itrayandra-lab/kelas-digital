@@ -194,7 +194,7 @@ class AssessmentExamController extends Controller
             'left' => $left,
             'question' => [
                 'type' => $question->type,
-                'text' => $question->question,
+                'html' => (string) $question->html(),
                 // Only what the participant needs: never which option is right.
                 'options' => $question->type === 'essay' ? [] : $question->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),
                 'picks' => self::picks($question),

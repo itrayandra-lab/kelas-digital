@@ -32,7 +32,7 @@
                         <div class="text-xs text-gray-500 mb-0.5">{{ $loop->iteration }}. {{ \App\Models\CourseQuestion::TYPES[$question->type] ?? $question->type }} · {{ \App\Models\QuizAttempt::secondsFor($question) }} detik
                             @if($question->dimension)<span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">{{ $question->dimension->name }}</span>@endif
                         </div>
-                        <div class="text-sm text-gray-900 whitespace-pre-line">{{ $question->question }}</div>
+                        <div class="text-sm text-gray-900">{{ $question->html() }}</div>
                         @if($question->type === 'essay')
                             <div class="mt-1 text-xs text-gray-600"><span class="font-semibold text-green-700">Kunci:</span> {{ Str::limit($question->answer_key, 140) }}</div>
                         @elseif($question->type === 'scale')

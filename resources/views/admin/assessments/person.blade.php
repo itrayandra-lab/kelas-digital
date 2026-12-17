@@ -103,7 +103,7 @@
                         @endphp
                         <li class="bg-white rounded-lg shadow-sm p-4">
                             <p class="text-sm text-gray-500 font-semibold">Soal {{ $loop->iteration }}</p>
-                            <div class="mt-1 text-gray-900 leading-relaxed">{!! nl2br(e(strip_tags($q->question))) !!}</div>
+                            <div class="mt-1 text-gray-900 leading-relaxed">{{ $q->html() }}</div>
                             @if ($q->type === 'essay')
                                 <div class="mt-3 p-3 rounded-lg bg-gray-50 border border-gray-200 whitespace-pre-line">{{ filled($answer) ? $answer : 'Tidak dijawab' }}</div>
                                 <p class="mt-2 text-sm {{ array_key_exists($q->id, $marks) ? 'text-gray-700' : 'text-purple-700' }}">
