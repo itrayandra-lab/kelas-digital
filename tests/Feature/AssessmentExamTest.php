@@ -37,7 +37,7 @@ class AssessmentExamTest extends TestCase
         $rina = User::factory()->create(['username' => 'rina'])->assignRole('student');
         Enrollment::create(['user_id' => $rina->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed']);
         $this->actingAs($rina);
-        $part = fn (string $action, CourseSection $s = null) => route('assessment.'.$action, [$course->slug, $s ?? $choice]);
+        $part = fn (string $action, ?CourseSection $s = null) => route('assessment.'.$action, [$course->slug, $s ?? $choice]);
 
         // The class flow sends participants to the room, which lists the hours.
         $this->get(route('course.learn', $course->slug))->assertRedirect(route('assessment.room', $course->slug));
@@ -55,6 +55,8 @@ class AssessmentExamTest extends TestCase
         $this->assertArrayNotHasKey('is_correct', $start->json('question.options.0'));
         $first = $start->json('question.options.0.id');
         $this->postJson($part('answer'), ['index' => 0, 'answer' => $first])->assertJson(['index' => 1]);
+        // The next part waits for its hour while this one is still going.
+        $this->postJson($part('start', $essay))->assertJson(['status' => 'soon']);
 
         // Three warnings are counted; the fourth time the part starts over from question 1.
         foreach ([1, 2, 3] as $n) {
@@ -76,9 +78,9 @@ class AssessmentExamTest extends TestCase
         $this->postJson($part('start'))->assertJson(['status' => 'done']);
         $this->assertSame(1, QuizAttempt::count());
 
-        // During the break the room counts down to the next part.
-        $this->get(route('assessment.room', $course->slug))->assertSee('Waktunya istirahat')->assertSee('Essay');
-        $this->postJson($part('start', $essay))->assertJson(['status' => 'soon']);
+        // Once every earlier part is handed in, the next one opens right away instead of after the break.
+        $this->get(route('assessment.room', $course->slug))->assertDontSee('Waktunya istirahat')->assertSee('Essay');
+        $this->postJson($part('start', $essay))->assertJson(['status' => 'question', 'index' => 0]);
     }
 
     public function test_only_enrolled_participants_reach_the_exam(): void

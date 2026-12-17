@@ -7,7 +7,7 @@
         $s = $p['section'];
         $p['state'] = match (true) {
             $p['done'] => 'done',
-            $s->schedule() === 'soon' => 'soon',
+            $s->schedule(auth()->id()) === 'soon' => 'soon',
             $s->schedule() === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
             $p['started'] => 'going',
             default => 'ready',

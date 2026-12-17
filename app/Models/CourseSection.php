@@ -10,14 +10,32 @@ class CourseSection extends Model
 
     protected $casts = ['is_free' => 'boolean', 'pretest_after' => 'integer', 'opens_at' => 'datetime', 'closes_at' => 'datetime', 'is_profiling' => 'boolean'];
 
-    /** An assessment part with set hours: 'soon' before it opens, 'open' while it runs, 'closed' after. Parts without hours are always open. */
-    public function schedule(): string
+    /**
+     * An assessment part with set hours: 'soon' before it opens, 'open' while it runs, 'closed' after. Parts without hours are always open.
+     * Given a participant who handed in every earlier part, it opens right away instead of waiting out the break.
+     */
+    public function schedule(?int $userId = null): string
     {
         return match (true) {
-            $this->opens_at && now()->lt($this->opens_at) => 'soon',
+            $this->opens_at && now()->lt($this->opens_at) => $userId && $this->earlierPartsDone($userId) ? 'open' : 'soon',
             $this->closes_at && now()->gte($this->closes_at) => 'closed',
             default => 'open',
         };
+    }
+
+    public function earlierPartsDone(int $userId): bool
+    {
+        $earlier = static::where('course_id', $this->course_id)
+            ->where(fn ($q) => $q->where('order', '<', $this->order)->orWhere(fn ($q) => $q->where('order', $this->order)->where('id', '<', $this->id)))
+            ->get(['id', 'is_profiling']);
+        $forms = $earlier->where('is_profiling', true)->pluck('id');
+        // Parts without questions are skipped by the room too, so they never hold anyone back.
+        $exams = CourseQuestion::whereIn('section_id', $earlier->where('is_profiling', false)->pluck('id'))->where('kind', 'post')->distinct()->pluck('section_id');
+
+        return $forms->count() + $exams->count() > 0
+            && ProfilingResponse::where('user_id', $userId)->whereIn('section_id', $forms)->whereNotNull('submitted_at')->count() === $forms->count()
+            && QuizAttempt::where('user_id', $userId)->whereIn('section_id', $exams)->where('kind', 'post')->where('status', '!=', 'in_progress')
+                ->distinct()->count('section_id') === $exams->count();
     }
 
     /** Seconds until the part closes, or null when it has no closing time. */

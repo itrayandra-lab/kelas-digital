@@ -277,7 +277,7 @@
             return show('ready');
         }
         var texts = {
-            done: ['Bagian ini selesai', 'Jawabanmu sudah tersimpan. Kamu boleh menutup layar penuh dan istirahat sampai bagian berikutnya dibuka.', 'ok'],
+            done: ['Bagian ini selesai', 'Jawabanmu sudah tersimpan. Kembali ke jadwal untuk langsung lanjut ke bagian berikutnya, atau istirahat dulu selama bagian itu belum ditutup.', 'ok'],
             soon: ['Bagian ini belum dibuka', 'Bagian ini dibuka dalam ' + clock(s.opensIn) + '. Silakan kembali ke jadwal.', ''],
             closed: ['Bagian ini sudah ditutup', 'Waktu pengerjaan bagian ini sudah lewat.', 'warn'],
         }[s.status];

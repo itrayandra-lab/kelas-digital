@@ -92,7 +92,7 @@ class AssessmentExamController extends Controller
 
         return $this->locked($slug, function () use ($course, $section) {
             $attempt = $this->open($course, $section);
-            if (! $attempt && $section->schedule() === 'open' && $course->assessmentIsOpen() && ! $this->handedIn($course, $section)) {
+            if (! $attempt && $section->schedule(auth()->id()) === 'open' && $course->assessmentIsOpen() && ! $this->handedIn($course, $section)) {
                 $attempt = QuizAttempt::create([
                     'user_id' => auth()->id(), 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
                     'status' => 'in_progress', 'current_index' => 0, 'question_started_at' => now(), 'passed' => false, 'answers' => [],
@@ -170,7 +170,7 @@ class AssessmentExamController extends Controller
         if (! $attempt?->isInProgress()) {
             $status = match (true) {
                 $this->handedIn($course, $section) => 'done',
-                $section->schedule() === 'soon' => 'soon',
+                $section->schedule(auth()->id()) === 'soon' => 'soon',
                 $section->schedule() === 'closed' || ! $course->assessmentIsOpen() => 'closed',
                 default => 'ready',
             };

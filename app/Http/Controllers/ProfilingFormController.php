@@ -20,7 +20,7 @@ class ProfilingFormController extends Controller
         $response = ProfilingResponse::firstWhere(['user_id' => auth()->id(), 'section_id' => $section->id]);
         $sections = ProfilingResponse::sections();
 
-        if ($response?->submitted_at || $section->schedule() !== 'open') {
+        if ($response?->submitted_at || $section->schedule(auth()->id()) !== 'open') {
             return redirect()->route('assessment.room', $slug);
         }
 
@@ -39,7 +39,7 @@ class ProfilingFormController extends Controller
         $sections = ProfilingResponse::sections();
         $step = min(max(0, (int) $request->input('step')), count($sections) - 1);
 
-        if ($section->schedule() !== 'open') {
+        if ($section->schedule(auth()->id()) !== 'open') {
             return redirect()->route('assessment.room', $slug)->with('error', 'Waktu mengisi form sudah habis. Jawaban yang sudah tersimpan tetap dipakai.');
         }
 
