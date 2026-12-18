@@ -246,6 +246,8 @@ Route::prefix('admin')
 
         Route::middleware('can:manage assessments')->controller(AdminEmployeeController::class)->group(function () {
             Route::get('karyawan', 'index')->name('employees.index');
+            Route::post('karyawan', 'store')->name('employees.store');
+            Route::get('karyawan/pilihan-user', 'userOptions')->name('employees.user-options');
             Route::post('karyawan/unggah', 'import')->name('employees.import');
             Route::delete('karyawan/{employee}/akun', 'release')->name('employees.release');
         });

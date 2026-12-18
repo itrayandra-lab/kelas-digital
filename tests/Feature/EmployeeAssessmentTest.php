@@ -123,6 +123,47 @@ class EmployeeAssessmentTest extends TestCase
         $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Rahasia123!', $squatter->fresh()->password));
     }
 
+    public function test_admin_can_manually_create_an_employee_linked_to_an_existing_user(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = $this->assessment();
+        $admin = User::factory()->create(['username' => 'admin1'])->assignRole('admin');
+        $account = User::factory()->create([
+            'name' => 'Dewi Contoh', 'username' => 'dewi20001', 'email' => 'dewi@contoh.test',
+            'password' => \Illuminate\Support\Facades\Hash::make('rahasia123'),
+        ]);
+        $passwordBefore = $account->password;
+        $usersBefore = User::count();
+        $this->actingAs($admin);
+        $this->getJson(route('admin.employees.user-options', ['q' => 'dewi20001']))
+            ->assertOk()->assertJsonPath('users.0.id', $account->id)->assertJsonPath('users.0.username', 'dewi20001');
+
+        $this->from(route('admin.employees.index'));
+        $this->post(route('admin.employees.store'), [
+            'user_id' => $account->id, 'code' => '20001',
+            'company' => 'PT Contoh', 'division' => 'QC',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.employees.index'));
+
+        $employee = Employee::where('code', '20001')->sole();
+        $this->assertSame($account->id, $employee->user_id);
+        $this->assertSame('Dewi Contoh', $employee->name);
+        $this->assertSame('dewi@contoh.test', $employee->email);
+        $this->assertSame($usersBefore, User::count());
+        $this->assertSame($passwordBefore, $account->fresh()->password);
+        $this->assertTrue($account->enrollments()->where('course_id', $course->id)->where('payment_status', 'completed')->exists());
+
+        // The same account cannot be linked again.
+        $this->post(route('admin.employees.store'), [
+            'user_id' => $account->id, 'code' => '20002',
+        ])->assertSessionHasErrors('user_id');
+        $this->getJson(route('admin.employees.user-options', ['q' => 'dewi20001']))
+            ->assertOk()->assertJsonPath('users.0.employee_exists', true);
+
+        auth()->logout();
+        $this->post(route('login'), ['login' => 'dewi20001', 'password' => 'rahasia123'])->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($account);
+    }
+
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void
     {
         $this->seed(RolePermissionSeeder::class);

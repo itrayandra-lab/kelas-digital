@@ -9,9 +9,8 @@
     <div>
         <h1 class="text-2xl font-bold text-gray-900">Data Karyawan</h1>
         <p class="mt-1 text-gray-600 max-w-2xl">
-            Karyawan masuk di <a href="{{ route('employee.sso') }}" target="_blank" class="font-semibold text-primary-700 underline">{{ url('/karyawan') }}</a>
-            dengan akun Raycorp (SSO). Email akun Raycorp mereka harus sama dengan email di data ini. Karyawan tanpa email belum bisa masuk:
-            lengkapi emailnya di file HR, lalu unggah ulang.
+            Karyawan bisa masuk lewat <a href="{{ route('employee.sso') }}" target="_blank" class="font-semibold text-primary-700 underline">{{ url('/karyawan') }}</a>
+            dengan akun Raycorp (SSO). Untuk pembuatan manual, pilih user peserta yang sudah ada di form bawah ini; sistem hanya menghubungkannya ke data karyawan, tidak membuat akun atau password baru.
         </p>
     </div>
     <div class="flex gap-3 text-center">
@@ -27,6 +26,52 @@
 @if ($errors->any())
     <div role="alert" class="mb-6 p-4 rounded-lg bg-red-50 border border-red-200 text-sm text-red-800">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>
 @endif
+
+<section class="bg-white rounded-lg shadow-sm p-5 mb-6" aria-labelledby="create-title">
+    <h2 id="create-title" class="text-lg font-bold text-gray-900">Tambah karyawan manual</h2>
+    <p class="mt-1 text-sm text-gray-600">Cari user yang sudah ada berdasarkan nama, username, atau email, lalu buat data karyawannya. Nama dan email mengikuti user tersebut. Setelah disimpan, user langsung terhubung dan terdaftar di assessment karyawan.</p>
+    <form method="POST" action="{{ route('admin.employees.store') }}" class="mt-4 grid gap-4 md:grid-cols-2">
+        @csrf
+        <div>
+            <label for="code" class="block text-sm font-semibold text-gray-800 mb-1">ID karyawan <span class="text-red-600">*</span></label>
+            <input id="code" name="code" type="text" required maxlength="255" value="{{ old('code') }}" placeholder="Mis. 10234" class="{{ $input }} w-full">
+        </div>
+        <div x-data="employeeUserPicker(@js($selectedUser))" class="relative">
+            <label for="user-search" class="block text-sm font-semibold text-gray-800 mb-1">User yang sudah ada <span class="text-red-600">*</span></label>
+            <input type="hidden" name="user_id" x-model="userId" required>
+            <input type="search" id="user-search" x-model="query" @input.debounce.250ms="search()" @focus="open = results.length > 0"
+                placeholder="Ketik nama, username, atau email…" autocomplete="off" class="{{ $input }} w-full">
+            <ul x-show="open && results.length" x-cloak class="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                <template x-for="result in results" :key="result.id">
+                    <li>
+                        <button type="button" @click="choose(result)" :disabled="result.employee_exists"
+                            class="w-full px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-gray-50">
+                            <span class="font-medium text-gray-900" x-text="result.name"></span>
+                            <span class="text-gray-500">— <span x-text="result.username"></span> — <span x-text="result.email"></span></span>
+                            <span x-show="result.employee_exists" class="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Sudah terhubung</span>
+                        </button>
+                    </li>
+                </template>
+            </ul>
+            <p x-show="user" x-cloak class="mt-1 text-xs text-gray-600">
+                Terhubung ke: <span class="font-semibold" x-text="user?.name"></span>
+                (<span x-text="user?.username"></span> · <span x-text="user?.email"></span>)
+            </p>
+            <p x-show="!user" class="mt-1 text-xs text-gray-500">Semua user dari semua role. User yang sudah terhubung ke karyawan lain ditandai dan tidak bisa dipilih.</p>
+        </div>
+        <div>
+            <label for="company" class="block text-sm font-semibold text-gray-800 mb-1">Perusahaan</label>
+            <input id="company" name="company" type="text" maxlength="255" value="{{ old('company') }}" placeholder="Mis. PT Lunaray" class="{{ $input }} w-full">
+        </div>
+        <div>
+            <label for="division" class="block text-sm font-semibold text-gray-800 mb-1">Divisi / jabatan</label>
+            <input id="division" name="division" type="text" maxlength="255" value="{{ old('division') }}" placeholder="Mis. Produksi" class="{{ $input }} w-full">
+        </div>
+        <div class="md:col-span-2">
+            <button type="submit" class="px-5 py-2.5 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700"><i class="fas fa-link mr-2" aria-hidden="true"></i>Buat karyawan & hubungkan ke user</button>
+        </div>
+    </form>
+</section>
 
 <section class="bg-white rounded-lg shadow-sm p-5 mb-6" aria-labelledby="upload-title">
     <h2 id="upload-title" class="text-lg font-bold text-gray-900">Unggah data dari HR</h2>
@@ -101,4 +146,31 @@
     </div>
     <div class="p-4">{{ $employees->links() }}</div>
 </section>
+
+<script>
+function employeeUserPicker(selected) {
+    return {
+        user: selected,
+        userId: selected?.id ?? '',
+        query: selected ? `${selected.name} (@${selected.username})` : '',
+        results: [],
+        open: false,
+        async search() {
+            const term = this.query.trim();
+            if (term.length < 2) { this.results = []; this.open = false; return; }
+            const params = new URLSearchParams({ q: term });
+            const response = await fetch(`{{ route('admin.employees.user-options') }}?${params}`, { headers: { Accept: 'application/json' } });
+            this.results = (await response.json()).users ?? [];
+            this.open = true;
+        },
+        choose(result) {
+            this.user = result;
+            this.userId = result.id;
+            this.query = `${result.name} (@${result.username})`;
+            this.results = [];
+            this.open = false;
+        },
+    };
+}
+</script>
 @endsection
