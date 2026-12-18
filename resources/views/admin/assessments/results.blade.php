@@ -95,8 +95,8 @@
         <div class="mt-3 flex flex-wrap items-center gap-2">
             <label for="rank-by" class="text-sm font-semibold text-gray-700">Urutkan peringkat menurut</label>
             <select id="rank-by" class="min-h-[40px] rounded-lg border border-gray-300 text-sm px-3">
-                <option value="gabungan">Gabungan (4 pilar + konsistensi)</option>
                 <option value="nilai">Nilai akhir (rata-rata semua soal)</option>
+                <option value="gabungan">Gabungan (4 pilar + konsistensi)</option>
                 @foreach ($pillars as $pillar)<option value="pilar:{{ $pillar }}">Pilar {{ $pillar }}</option>@endforeach
                 @foreach (\App\Support\AssessmentInterpretation::LENSES as $k => $lens)<option value="lensa:{{ $k }}">Lensa: {{ $lens['nama'] }}</option>@endforeach
                 <option value="terkalibrasi">Terkalibrasi terhadap rekan</option>
@@ -175,10 +175,12 @@
 (function () {
     const sel = document.getElementById('rank-by'), body = document.querySelector('#ranking-title').closest('section').querySelector('tbody');
     if (!sel || !body) return;
-    const rows = Array.from(body.querySelectorAll('tr[data-rk]')), orig = new Map(rows.map((r, i) => [r, i]));
+    const rows = Array.from(body.querySelectorAll('tr[data-rk]')), orig = new Map(rows.map((r, i) => [r, i])), first = new Map(rows.map(r => [r, r.querySelector('[data-rank]').textContent]));
     const rk = r => { try { return JSON.parse(r.dataset.rk); } catch (e) { return {}; } };
     function apply() {
         const k = sel.value;
+        // Nilai akhir is the server order, which also covers people with fewer than three parts.
+        if (k === 'nilai') { rows.sort((a, b) => orig.get(a) - orig.get(b)); rows.forEach(r => { body.appendChild(r); r.querySelector('[data-rank]').textContent = first.get(r); }); return; }
         rows.sort((a, b) => { const x = rk(a)[k], y = rk(b)[k]; if (x == null && y == null) return orig.get(a) - orig.get(b); if (x == null) return 1; if (y == null) return -1; return x - y || orig.get(a) - orig.get(b); });
         rows.forEach(r => { body.appendChild(r); const v = rk(r)[k]; r.querySelector('[data-rank]').textContent = v == null ? '–' : v; });
     }
