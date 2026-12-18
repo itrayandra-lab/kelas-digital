@@ -8,7 +8,9 @@ use App\Models\CourseQuestion;
 use App\Models\Enrollment;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Support\AssessmentResults;
 use App\Support\CourseProgress;
+use App\Support\Csv;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -44,6 +46,7 @@ class AssessmentTest extends TestCase
         $this->actingAs($admin)->post(route('admin.assessments.store'), ['title' => 'Assessment Magang Batch 2', 'description' => 'Tes seleksi magang.', 'parts' => [['title' => 'Bagian 1']]])
             ->assertSessionHasNoErrors();
         $course = Course::where('title', 'Assessment Magang Batch 2')->firstOrFail();
+        $course->update(['assessment_start_datetime' => now()->subDay()]); // no date yet means participants don't see it
         $this->assertTrue($course->is_assessment);
 
         $this->post(route('admin.assessments.dimensions.store', $course), ['name' => 'Sosial', 'low_label' => 'Introvert', 'high_label' => 'Ekstrovert']);
@@ -99,7 +102,7 @@ class AssessmentTest extends TestCase
         $this->put(route('admin.questions.update', $scale), ['type' => 'scale', 'question' => $scale->question, 'dimension_id' => $social->id,
             'options' => [['text' => 'Menyendiri', 'score' => 3], ['text' => 'Ngobrol sebentar', 'score' => 2], ['text' => 'Memulai obrolan', 'score' => 1]]]);
         $this->assertSame($scale->options->pluck('id')->all(), $scale->fresh()->options->pluck('id')->all());
-        $rows = \App\Support\AssessmentResults::for($course->fresh());
+        $rows = AssessmentResults::for($course->fresh());
         // Rina now scores 0 on Sosial (final 60) and drops below the twin account (80); Budi Pendiam scores 100 (final 40).
         $this->assertSame([['Budi P', 50.0, 80.0], ['Rina Ekstrovert', 0.0, 60.0], ['Budi Pendiam', 100.0, 40.0]],
             $rows->map(fn ($row) => [$row['user']->name, $row['scores'][$social->id], $row['final']])->all());
@@ -134,6 +137,7 @@ class AssessmentTest extends TestCase
             ->assertSessionHasErrors(['access_code' => 'Kode akses minimal 6 karakter supaya tidak mudah ditebak. Kosongkan untuk dibuatkan otomatis.']);
         $this->post(route('admin.assessments.store'), ['title' => 'Tes Internal', 'description' => 'd', 'access_code' => 'raya-2026', 'parts' => [['title' => 'Bagian 1']]])->assertSessionHasNoErrors();
         $exam = Course::where('title', 'Tes Internal')->firstOrFail();
+        $exam->update(['assessment_start_datetime' => now()->subDay()]);
         $this->assertSame('RAYA-2026', $exam->access_code);
         $this->get(route('admin.assessments.index'))->assertSee(route('assessment.join', ['kode' => 'RAYA-2026']), false);
         // No two assessments share a code, and one left empty gets its own.
@@ -178,11 +182,11 @@ class AssessmentTest extends TestCase
 
     public function test_csv_downloads_show_formula_like_text_as_text(): void
     {
-        $this->assertSame("'=HYPERLINK(\"http://x\";\"Klik\")", \App\Support\Csv::cell('=HYPERLINK("http://x";"Klik")'));
-        $this->assertSame("'@SUM(A1)", \App\Support\Csv::cell('@SUM(A1)'));
-        $this->assertSame('+62 812-1111-2222', \App\Support\Csv::cell('+62 812-1111-2222'));
-        $this->assertSame('Budi', \App\Support\Csv::cell('Budi'));
-        $this->assertSame(-12.5, \App\Support\Csv::cell(-12.5));
+        $this->assertSame("'=HYPERLINK(\"http://x\";\"Klik\")", Csv::cell('=HYPERLINK("http://x";"Klik")'));
+        $this->assertSame("'@SUM(A1)", Csv::cell('@SUM(A1)'));
+        $this->assertSame('+62 812-1111-2222', Csv::cell('+62 812-1111-2222'));
+        $this->assertSame('Budi', Csv::cell('Budi'));
+        $this->assertSame(-12.5, Csv::cell(-12.5));
     }
 
     public function test_skipping_a_part_does_not_lift_the_final_score(): void
@@ -205,7 +209,7 @@ class AssessmentTest extends TestCase
         $hand($both, $picks[0]);
         $hand($both, $picks[1]);
 
-        $rows = \App\Support\AssessmentResults::for($course->fresh())->keyBy(fn ($row) => $row['user']->username);
+        $rows = AssessmentResults::for($course->fresh())->keyBy(fn ($row) => $row['user']->username);
         $this->assertEquals(100, $rows['lengkap']['final']);
         $this->assertEquals(50, $rows['lewat']['final']);
         $this->assertSame(1, $rows['lengkap']['rank']);
@@ -297,7 +301,7 @@ class AssessmentTest extends TestCase
                 'passed' => false, 'current_index' => 1, 'question_started_at' => now(), 'answers' => [$part[1]->id => $part[$pick - 1]->id]]);
         }
 
-        $this->assertEquals(100.0, \App\Support\AssessmentResults::for($course->fresh())->first()['final']);
+        $this->assertEquals(100.0, AssessmentResults::for($course->fresh())->first()['final']);
     }
 
     public function test_admin_can_try_out_an_assessment_without_saving_anything(): void

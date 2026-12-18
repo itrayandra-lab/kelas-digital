@@ -45,6 +45,9 @@ class AssessmentJoinController extends Controller
             return back()->withErrors(['kode' => 'Kode akses tidak ditemukan. Cek lagi huruf dan angkanya, atau tanyakan ke panitia.'])->withInput();
         }
 
+        if (! $assessment->isScheduled() && ! ($request->user() && $assessment->isManageableBy($request->user()))) {
+            return back()->withErrors(['kode' => 'Jadwal assessment ini belum ditentukan. Tunggu informasi dari panitia.'])->withInput();
+        }
         if ($assessment->assessment_end_datetime && now()->gt($assessment->assessment_end_datetime)) {
             return back()->withErrors(['kode' => 'Assessment ini sudah ditutup.'])->withInput();
         }

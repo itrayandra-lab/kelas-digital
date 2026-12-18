@@ -26,6 +26,7 @@ class LearnerAreaTest extends TestCase
             $course = Course::create([
                 'title' => $title, 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'is_assessment' => $assessment,
                 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => $program->id, 'level' => 'Beginner',
+                'assessment_start_datetime' => $assessment ? now()->subDay() : null,
             ]);
             $section = CourseSection::create(['course_id' => $course->id, 'title' => 'Bagian 1', 'order' => 1, 'is_free' => true]);
             $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => 'A?', 'order' => 1]);

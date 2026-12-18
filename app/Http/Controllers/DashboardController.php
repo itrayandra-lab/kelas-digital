@@ -112,6 +112,7 @@ class DashboardController extends Controller
             ->with('category.parent')
             ->orderByPivot('enrolled_at', 'desc')
             ->get()
+            ->reject(fn (Course $course) => $course->is_assessment && ! $course->isScheduled())
             ->map(fn (Course $course) => ['course' => $course, 'progress' => new CourseProgress($course, $user)]);
     }
 

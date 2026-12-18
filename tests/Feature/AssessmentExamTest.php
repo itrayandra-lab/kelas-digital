@@ -121,6 +121,30 @@ class AssessmentExamTest extends TestCase
         $this->getJson($route('state', 3))->assertJson(['status' => 'closed']);
     }
 
+    public function test_an_assessment_without_date_or_hours_stays_hidden_from_participants(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = Course::create([
+            'title' => 'Belum Dijadwalkan', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner', 'access_code' => 'RAYA-BELUM',
+        ]);
+        $section = CourseSection::create(['course_id' => $course->id, 'title' => 'Bagian 1', 'order' => 1]);
+        $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'A?', 'order' => 1]);
+        $rina = User::factory()->create(['username' => 'rina3'])->assignRole('student');
+        Enrollment::create(['user_id' => $rina->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed']);
+        $this->actingAs($rina);
+
+        $this->get(route('dashboard.assessments'))->assertOk()->assertDontSee('Belum Dijadwalkan');
+        $this->get(route('assessment.room', $course->slug))->assertRedirect(route('dashboard.assessments'));
+        $this->postJson(route('assessment.start', [$course->slug, $section]))->assertNotFound();
+        $this->post(route('assessment.join.submit'), ['kode' => 'RAYA-BELUM'])->assertSessionHasErrors('kode');
+
+        // Once a date is set it shows up.
+        $course->update(['assessment_start_datetime' => now()->subHour()]);
+        $this->get(route('dashboard.assessments'))->assertSee('Belum Dijadwalkan');
+        $this->get(route('assessment.room', $course->slug))->assertOk();
+    }
+
     public function test_only_enrolled_participants_reach_the_exam(): void
     {
         $this->seed(RolePermissionSeeder::class);

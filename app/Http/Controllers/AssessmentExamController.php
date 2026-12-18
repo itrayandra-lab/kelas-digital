@@ -26,6 +26,9 @@ class AssessmentExamController extends Controller
         if (! CourseProgress::canStart(auth()->user(), $assessment)) {
             return redirect()->route('assessment.join')->withErrors(['kode' => 'Anda belum terdaftar di assessment ini. Masukkan kode akses dari panitia.']);
         }
+        if (! $assessment->isScheduled() && ! $assessment->isManageableBy(auth()->user())) {
+            return redirect()->route('dashboard.assessments')->with('message', 'Jadwal assessment ini belum ditentukan. Tunggu informasi dari panitia.');
+        }
         [$course, $progress] = $this->context($slug);
         $sections = $course->sections()->get()->filter(fn ($s) => $s->is_profiling || $progress->sectionHasTest($s, 'post'))->values();
         $forms = ProfilingResponse::where('user_id', auth()->id())->whereIn('section_id', $sections->where('is_profiling', true)->pluck('id'))
@@ -233,6 +236,7 @@ class AssessmentExamController extends Controller
         $course = Course::where('slug', $slug)->where('is_assessment', true)->firstOrFail();
         abort_if($section && $section->course_id !== $course->id, 404);
         abort_unless(CourseProgress::canStart(auth()->user(), $course), 403);
+        abort_unless($course->isScheduled() || $course->isManageableBy(auth()->user()), 404);
 
         $progress = new CourseProgress($course, auth()->user());
         abort_if($section && ! $progress->sectionHasTest($section, 'post'), 404);

@@ -20,9 +20,9 @@ class Course extends Model
     }
 
     use HasFactory;
-    use SoftDeletes;
     use HasSEO;
     use Sluggable;
+    use SoftDeletes;
 
     /** Stored value => what learners and staff read. */
     public const LEVELS = ['Beginner' => 'Pemula', 'Intermediate' => 'Menengah', 'Advanced' => 'Mahir'];
@@ -258,9 +258,16 @@ class Course extends Model
     }
 
     /** An assessment can only be started between its opening and closing time (either may be empty). */
+    /** An assessment with no date and no part hours is still being planned: participants do not see it yet. */
+    public function isScheduled(): bool
+    {
+        return $this->assessment_start_datetime || $this->assessment_end_datetime
+            || $this->sections()->where(fn ($q) => $q->whereNotNull('opens_at')->orWhereNotNull('closes_at'))->exists();
+    }
+
     public function assessmentIsOpen(): bool
     {
-        return (! $this->assessment_start_datetime || now()->gte($this->assessment_start_datetime))
+        return $this->isScheduled() && (! $this->assessment_start_datetime || now()->gte($this->assessment_start_datetime))
             && (! $this->assessment_end_datetime || now()->lte($this->assessment_end_datetime));
     }
 

@@ -72,6 +72,7 @@ class ProfilingFormController extends Controller
         $course = Course::where('slug', $slug)->where('is_assessment', true)->firstOrFail();
         abort_unless($section->course_id === $course->id && $section->is_profiling, 404);
         abort_unless(CourseProgress::canStart(auth()->user(), $course), 403);
+        abort_unless($course->isScheduled() || $course->isManageableBy(auth()->user()), 404);
 
         return $course;
     }
