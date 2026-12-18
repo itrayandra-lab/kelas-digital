@@ -96,7 +96,9 @@ class SsoController extends Controller
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
-        $employee = Employee::where('email', $email)->first();
+        // An employee already linked to the account this SSO email belongs to wins, even when the HR row carries a
+        // different email; otherwise fall back to the HR row by email (the first-sign-in claim path below).
+        $employee = User::where('email', $email)->first()?->employee ?? Employee::where('email', $email)->first();
         if (! $employee) {
             return $fail("Email {$email} belum ada di data karyawan RayAcademy. Minta HR menambahkan email ini, lalu coba lagi.");
         }

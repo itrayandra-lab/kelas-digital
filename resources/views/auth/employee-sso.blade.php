@@ -26,5 +26,5 @@
     <p class="em-err" role="status">Masuk karyawan belum dibuka. Hubungi HR atau panitia.</p>
 @endif
 
-<p class="em-note">Belum punya akun Raycorp, atau muncul pesan email belum terdaftar? Hubungi HR. Email di akun Raycorp Anda harus sama dengan email di data karyawan.</p>
+<p class="em-note">Belum punya akun Raycorp, atau muncul pesan email belum terdaftar? Hubungi HR. Email di akun Raycorp Anda harus sama dengan email di akun RayAcademy Anda atau di data karyawan yang terhubung ke akun tersebut.</p>
 @endsection

@@ -200,6 +200,30 @@ class EmployeeAssessmentTest extends TestCase
             ->assertSessionHasErrors('user_id');
     }
 
+    public function test_sso_signs_in_an_employee_linked_to_an_account_with_a_different_hr_email(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        config(['services.ssoraycorp' => ['issuer' => 'https://sso.test', 'client_id' => 'rayacademy', 'client_secret' => 's3cret', 'redirect_uri' => 'https://rayacademy.test/auth/sso/callback']]);
+        $account = User::factory()->create(['name' => 'Rina Contoh', 'username' => '30002', 'email' => 'rina@contoh.test'])->assignRole('student');
+        $employee = Employee::create([
+            'code' => '30002', 'name' => 'RINA CONTOH', 'email' => 'rina.lama@contoh.test',
+            'company' => 'PT Contoh', 'division' => 'Produksi', 'user_id' => $account->id, 'claimed_at' => now(),
+        ]);
+        Http::fake(function ($request) {
+            return match (true) {
+                str_ends_with($request->url(), '/oauth/token') => Http::response(['access_token' => 'at']),
+                str_ends_with($request->url(), '/oauth/userinfo') => Http::response(['email' => 'rina@contoh.test']),
+                default => Http::response([]),
+            };
+        });
+
+        $this->get(route('sso.redirect'));
+        $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]))->assertRedirect('/dashboard');
+
+        $this->assertAuthenticatedAs($account);
+        $this->assertSame($account->id, $employee->fresh()->user_id);
+    }
+
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void
     {
         $this->seed(RolePermissionSeeder::class);
