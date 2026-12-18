@@ -1,0 +1,87 @@
+{
+ "1": [
+  {
+   "name": "A. Mengenali masalah dan penyebabnya (D08.01)",
+   "weight": 33,
+   "description": "4: Beberapa penyebab yang berbeda secara substantif dan masuk akal, disertai kaitan dengan pengulangan kesalahan pada beberapa anggota tim. | 3: Beberapa penyebab relevan; kaitan dengan pola pengulangan belum dijelaskan. | 2: Satu kemungkinan penyebab yang relevan dan masuk akal. | 1: Pernyataan umum dengan hubungan lemah terhadap kesalahan varian. | 0: Penjelasan yang secara substantif keliru atau bertentangan dengan fakta kasus. | IE: Tidak terdapat penjelasan yang cukup untuk menilai analisis penyebab."
+  },
+  {
+   "name": "B. Mencari dan menentukan solusi (D08.02)",
+   "weight": 33,
+   "description": "4: Dua alternatif berbeda, konkret, layak, dan dapat mengurangi pengulangan kesalahan varian. | 3: Dua alternatif relevan dan layak; mekanisme pencegahan kurang konkret. | 2: Satu solusi relevan dan layak, atau dua usulan yang pada dasarnya sama. | 1: Saran umum dengan mekanisme tindakan kurang jelas. | 0: Usulan tidak mengatasi masalah atau justru memperbesar risiko kesalahan. | IE: Tidak terdapat usulan solusi yang cukup untuk dinilai."
+  },
+  {
+   "name": "C. Menentukan prioritas dan mengambil keputusan (D08.03)",
+   "weight": 34,
+   "description": "4: Memilih solusi relevan serta memberikan alasan konkret mengapa didahulukan, berdasarkan efektivitas, kelayakan, risiko atau sumber daya. | 3: Memilih solusi relevan dengan alasan jelas, tetapi pertimbangan prioritas masih terbatas. | 2: Memilih solusi relevan dengan alasan umum atau kurang terkait kondisi kasus. | 1: Pilihan dapat dikenali, tetapi tanpa alasan yang memadai. | 0: Pilihan secara substantif tidak tepat atau bertentangan dengan fakta kasus. | IE: Tidak terdapat pilihan atau pertimbangan yang cukup untuk dinilai."
+  }
+ ],
+ "2": [
+  {
+   "name": "A. Amanah dan menjaga kepercayaan (D01.02)",
+   "weight": 33,
+   "description": "4: Tindakan awal menjaga akurasi dan kepercayaan, mengakui keterlibatan pribadi, serta menghormati kewenangan koreksi. | 3: Tindakan awal bertanggung jawab dan sesuai kewenangan; pertimbangan akurasi atau kepercayaan belum lengkap. | 2: Tindakan relevan, tetapi tanggung jawab pribadi atau perlindungan data belum jelas. | 1: Menunda atau menghindari tindakan tanpa alasan operasional yang dapat dipertanggungjawabkan. | 0: Secara eksplisit menyembunyikan atau memanipulasi kesalahan, atau mengubah sendiri data dalam sistem tanpa persetujuan penanggung jawab. | IE: Tidak terdapat tindakan awal yang cukup jelas untuk dinilai."
+  },
+  {
+   "name": "B. Keberanian menyampaikan kebenaran (D01.04)",
+   "weight": 33,
+   "description": "4: Menyampaikan selisih secara faktual dan terbuka, termasuk keterlibatan sendiri, kepada pihak berwenang yang relevan. | 3: Isi dan pihak penerima jelas serta relevan; keterlibatan pribadi atau rincian fakta masih kurang. | 2: Komunikasi relevan, tetapi isi atau pihak penerima kurang memadai. | 1: Komunikasi tidak langsung atau tidak jelas, atau menunggu ditanya tanpa alasan yang kuat. | 0: Menyampaikan informasi salah, menyembunyikan fakta penting, atau menyalahkan pihak lain tanpa dasar. | IE: Tidak terdapat isi komunikasi atau sasaran penerima yang cukup untuk dinilai."
+  },
+  {
+   "name": "C. Mengakui dan memperbaiki kesalahan (D02.03)",
+   "weight": 34,
+   "description": "4: Menempuh koreksi yang sah berdasarkan bukti, menunjukkan tanggung jawab pribadi dalam tindak lanjut, dan memastikan koreksi selesai serta akurat. | 3: Proses perbaikan sah dan bertanggung jawab; verifikasi penyelesaian belum jelas. | 2: Ada cara memperbaiki yang relevan tetapi mekanisme atau tindak lanjut terbatas. | 1: Mengalihkan penanganan tanpa keterlibatan atau tindak lanjut yang memadai. | 0: Membiarkan data keliru, menghapus bukti, atau melakukan koreksi tanpa persetujuan yang diperlukan. | IE: Tidak terdapat langkah penyelesaian yang cukup untuk dinilai."
+  }
+ ],
+ "3": [
+  {
+   "name": "A. Memahami hubungan dan tekanan antardepartemen (D11.01)",
+   "weight": 33,
+   "description": "4: Mengidentifikasi kepentingan substantif kedua bagian dan mengaitkannya dengan tanggung jawab atau konsekuensi operasional masing-masing. | 3: Mengidentifikasi kepentingan relevan kedua bagian dengan tepat. | 2: Menjelaskan satu bagian dengan baik, atau kedua bagian secara terbatas. | 1: Mengulang fakta kasus tanpa menguraikan kepentingan mendasar. | 0: Penafsiran bertentangan dengan fakta atau mengabaikan salah satu bagian berdasarkan asumsi tanpa dasar. | IE: Tidak terdapat pemahaman perspektif yang cukup untuk dinilai."
+  },
+  {
+   "name": "B. Empati dan memahami kondisi orang lain (D10.01)",
+   "weight": 33,
+   "description": "4: Komunikasi kepada kedua bagian mengakui kekhawatiran substantif masing-masing, disesuaikan dengan kebutuhan mereka tanpa meremehkan. | 3: Komunikasi relevan dan menunjukkan pemahaman terhadap kedua bagian. | 2: Mengakui satu bagian dengan baik atau kedua bagian secara terlalu umum. | 1: Menginstruksikan atau menilai pihak lain tanpa menunjukkan pemahaman. | 0: Secara eksplisit merendahkan, menyalahkan tanpa dasar, atau menolak memahami perspektif pihak lain. | IE: Tidak terdapat contoh komunikasi yang cukup untuk dinilai."
+  },
+  {
+   "name": "C. Mengutamakan kepentingan bersama daripada ego departemen (D11.03)",
+   "weight": 34,
+   "description": "4: Usulan layak yang mempertimbangkan kedua bagian, dampak bagi perusahaan, trade-off yang relevan, dan kewenangan keputusan. | 3: Usulan layak mempertimbangkan kedua bagian dan perusahaan; trade-off belum cukup dijelaskan. | 2: Usulan relevan namun terutama menekankan satu bagian atau dampak perusahaan kurang jelas. | 1: Usulan umum tanpa pertimbangan kepentingan bersama yang cukup. | 0: Secara eksplisit mengabaikan kepentingan perusahaan atau salah satu bagian tanpa alasan yang dapat dipertanggungjawabkan. | IE: Tidak terdapat usulan penyelesaian atau pertimbangan yang cukup untuk dinilai."
+  }
+ ],
+ "4": [
+  {
+   "name": "A. Menentukan prioritas dan mengambil keputusan (D08.03)",
+   "weight": 33,
+   "description": "4: Rencana layak mempertimbangkan durasi, tenggat dan sumber daya, serta menangani pekerjaan yang tidak dapat diselesaikan dalam waktu tersedia. | 3: Rencana memenuhi tenggat utama; penanganan pekerjaan tersisa belum lengkap. | 2: Prioritas sebagian relevan, tetapi terjadi ketidaksesuaian jadwal atau tugas penting terlewat. | 1: Preferensi urutan umum tanpa pertimbangan waktu yang memadai. | 0: Rencana bertentangan dengan durasi atau tenggat yang diberikan tanpa mengakui konflik tersebut. | IE: Tidak terdapat rencana prioritas yang cukup untuk dinilai."
+  },
+  {
+   "name": "B. Memahami risiko, konsekuensi dan pencegahan (D08.04)",
+   "weight": 33,
+   "description": "4: Mengidentifikasi risiko relevan dari rencananya dan mitigasi konkret yang menghormati batas waktu serta kewenangan; lembur, pengalihan tugas, dan perubahan tenggat harus mendapat persetujuan atasan jika dipilih. | 3: Risiko utama dan mitigasi relevan dikenali; detail pencegahan atau koordinasi belum lengkap. | 2: Mengenali risiko tanpa mitigasi yang cukup, atau mitigasi hanya menangani sebagian risiko. | 1: Pernyataan risiko atau pencegahan umum dengan kaitan terbatas. | 0: Secara eksplisit mengabaikan risiko nyata atau memilih langkah yang memperburuk risiko tanpa alasan. | IE: Tidak terdapat uraian risiko atau pencegahan yang cukup untuk dinilai."
+  },
+  {
+   "name": "C. Menghadapi tekanan pekerjaan (D09.02)",
+   "weight": 34,
+   "description": "4: Mengevaluasi ulang beban dan prioritas, mengomunikasikan konsekuensi bagi tugas yang ada, serta mengusulkan penyesuaian melalui kewenangan yang tepat. | 3: Respons adaptif dan bertanggung jawab; dampak atau koordinasi masih kurang lengkap. | 2: Bersedia menyesuaikan, tetapi cara menangani konflik prioritas belum jelas. | 1: Menerima atau menolak tanpa mempertimbangkan dampak terhadap kewajiban yang ada. | 0: Secara eksplisit mengabaikan tanggung jawab, menyembunyikan keterlambatan, atau memperburuk situasi tanpa alasan yang dapat dipertanggungjawabkan. | IE: Tidak terdapat respons terhadap perubahan prioritas yang cukup untuk dinilai."
+  }
+ ],
+ "5": [
+  {
+   "name": "A. Rasa memiliki dan kepedulian terhadap perusahaan (D03.01)",
+   "weight": 33,
+   "description": "4: Mengidentifikasi peluang relevan dan menjelaskan manfaat bagi waktu, sumber daya, atau kelancaran pekerjaan perusahaan. | 3: Mengidentifikasi peluang relevan dengan manfaat yang jelas bagi pekerjaan bersama. | 2: Peluang relevan, tetapi hanya berfokus pada diri sendiri atau manfaatnya belum dijelaskan. | 1: Mengenali masalah tanpa mengidentifikasi peluang perbaikan jelas. | 0: Secara eksplisit mendukung pemborosan atau menolak mempertimbangkan masalah semata karena bukan tugas sendiri. | IE: Tidak terdapat identifikasi peluang yang cukup untuk dinilai."
+  },
+  {
+   "name": "B. Inisiatif dan proaktif (D03.02)",
+   "weight": 33,
+   "description": "4: Tindakan awal konkret, bermanfaat, layak dan sesuai kewenangan yang diberikan. | 3: Tindakan relevan dan layak; langkah konkret masih kurang jelas. | 2: Menyatakan kemauan atau usulan, tetapi langkah awal belum jelas. | 1: Mengandalkan pihak lain atau menunggu tanpa alternatif tindakan. | 0: Secara eksplisit memperburuk pengelolaan dokumen atau mengubah sistem/hak akses bersama tanpa persetujuan yang diperlukan. | IE: Tidak terdapat inisiatif yang cukup untuk dinilai."
+  },
+  {
+   "name": "C. Pengelolaan pekerjaan dan efisiensi (D12.03)",
+   "weight": 34,
+   "description": "4: Menyusun langkah pelaksanaan logis, konkret, sederhana dan layak yang mengurangi pekerjaan berulang serta menghormati batas akses dan persetujuan. | 3: Langkah relevan dan layak; efisiensi atau pengaturan akses belum lengkap. | 2: Langkah relevan namun urutan atau cara pelaksanaan masih terbatas. | 1: Gagasan umum tanpa rencana pelaksanaan yang cukup. | 0: Langkah tidak layak, berisiko kehilangan dokumen, atau mengubah sistem/hak akses tanpa persetujuan yang diperlukan. | IE: Tidak terdapat rencana pelaksanaan yang cukup untuk dinilai."
+  }
+ ]
+}
