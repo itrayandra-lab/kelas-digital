@@ -3,10 +3,11 @@
 
 @php
     $open = $course->assessmentIsOpen();
-    $rows = $parts->map(function ($p) use ($open) {
+    $simMode = $sim ?? false;
+    $rows = $parts->map(function ($p) use ($open, $simMode) {
         $s = $p['section'];
         $p['state'] = match (true) {
-            ($sim ?? false) => $p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
+            $simMode =>$p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
             $p['done'] => 'done',
             $s->schedule(auth()->id()) === 'soon' => 'soon',
             $s->schedule(auth()->id()) === 'waiting' => 'waiting',

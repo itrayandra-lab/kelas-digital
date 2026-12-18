@@ -10,6 +10,10 @@ use App\Models\Employee;
 use App\Models\ProfilingResponse;
 use App\Models\QuizAttempt;
 use App\Models\User;
+use App\Support\AssessmentAiAnalyst;
+use App\Models\AssessmentReview;
+use App\Support\AssessmentAnalysis;
+use App\Support\AssessmentEvidence;
 use App\Support\AssessmentResults;
 use App\Support\Csv;
 use App\Support\EssayGrader;
@@ -77,9 +81,72 @@ class AssessmentController extends Controller
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
 
+        // Hasil is the numbers and the ranking (scores per part and pillar, several rank perspectives); what they mean is in Analisis.
+        $sections = $assessment->sections()->where('is_profiling', false)->where('is_scored', true)->get()->filter(fn ($s) => $s->testQuestions('post')->exists());
+
         return view('admin.assessments.results', [
             'assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'pillars' => AssessmentResults::pillars($assessment),
+            'multi' => collect(AssessmentAnalysis::for($assessment)['participants'])->keyBy('email'), 'sections' => $sections,
         ]);
+    }
+
+    /** AI reading of the engine's anonymous figures: the whole company (scope org) or one participant (scope person, id). */
+    public function analysisAi(Request $request, Course $assessment)
+    {
+        $assessment = $this->assessment($assessment)->load('dimensions');
+        $request->validate(['scope' => 'required|in:org,person', 'id' => 'required_if:scope,person|nullable|integer|min:0']);
+
+        if (! AssessmentAiAnalyst::configured()) {
+            return response()->json(['message' => 'Kunci AI (GROQ_API_KEY atau DEEPSEEK_API_KEY) belum diisi di .env server ini.'], 422);
+        }
+        $data = AssessmentAnalysis::for($assessment);
+        $person = $request->scope === 'person' ? collect($data['participants'])->firstWhere('id', (int) $request->id) : null;
+        if ($request->scope === 'person' && ! $person) {
+            return response()->json(['message' => 'Peserta tidak ditemukan.'], 404);
+        }
+        $answer = AssessmentAiAnalyst::analyse($request->scope, $person ? AssessmentAiAnalyst::personFacts($data, $person) : AssessmentAiAnalyst::orgFacts($data));
+
+        return $answer ? response()->json($answer) : response()->json(['message' => 'AI belum bisa menjawab sekarang. Coba lagi sebentar lagi.'], 503);
+    }
+
+    public function analysis(Course $assessment)
+    {
+        $assessment = $this->assessment($assessment)->load('dimensions');
+
+        return view('admin.assessments.analysis', ['assessment' => $assessment, 'data' => AssessmentAnalysis::for($assessment)]);
+    }
+
+    /** What the analysis shows for one participant beyond the scores (Part 4 patterns, essay cases, profiling) and the human review so far. */
+    public function analysisPerson(Request $request, Course $assessment)
+    {
+        $assessment = $this->assessment($assessment)->load('dimensions');
+        $person = collect(AssessmentAnalysis::for($assessment)['participants'])->firstWhere('email', (string) $request->query('email'));
+        abort_unless($person && $person['email'], 404);
+        $review = AssessmentReview::with('reviewer:id,name')->where('course_id', $assessment->id)->where('email', $person['email'])->first();
+
+        return response()->json([
+            'ev' => AssessmentEvidence::for($assessment)['people'][$person['email']] ?? [],
+            'review' => $review ? $review->only(['status', 'context', 'verification', 'follow_up']) + ['by' => $review->reviewer?->name, 'at' => $review->reviewed_at?->format('d M Y H:i')] : null,
+        ]);
+    }
+
+    /** Saves the human review of one participant; the email must belong to a participant of this analysis. */
+    public function analysisReview(Request $request, Course $assessment)
+    {
+        $assessment = $this->assessment($assessment)->load('dimensions');
+        $data = $request->validate([
+            'email' => 'required|string|max:190', 'status' => ['required', Rule::in(array_keys(AssessmentReview::STATUSES))],
+            'context' => 'nullable|string|max:2000', 'verification' => 'nullable|string|max:2000', 'follow_up' => 'nullable|string|max:2000',
+        ]);
+        $person = collect(AssessmentAnalysis::for($assessment)['participants'])->firstWhere('email', $data['email']);
+        abort_unless($person && $person['email'], 404);
+
+        $review = AssessmentReview::updateOrCreate(
+            ['course_id' => $assessment->id, 'email' => $person['email']],
+            ['status' => $data['status'], 'context' => $data['context'] ?? null, 'verification' => $data['verification'] ?? null, 'follow_up' => $data['follow_up'] ?? null, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now()],
+        );
+
+        return response()->json(['status' => $review->status, 'by' => $request->user()->name, 'at' => $review->reviewed_at->format('d M Y H:i')]);
     }
 
     /** Admin try-out: every part and question as a participant sees it, with a scorer that stores nothing. */

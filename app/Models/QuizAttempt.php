@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\GradeEssayAnswers;
 use App\Support\EssayGrader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -40,13 +41,14 @@ class QuizAttempt extends Model
     protected $fillable = [
         'user_id', 'course_id', 'section_id', 'kind', 'status', 'current_index', 'question_started_at',
         'violations', 'restarts', 'violated_at', 'violation_log',
-        'score', 'passed', 'answers', 'essay_marks', 'essay_rubric', 'ai_feedback', 'reviewed_at',
+        'score', 'passed', 'answers', 'essay_marks', 'essay_detail', 'essay_rubric', 'ai_feedback', 'reviewed_at',
     ];
 
     protected $casts = [
         'passed' => 'boolean',
         'answers' => 'array',
         'essay_marks' => 'array',
+        'essay_detail' => 'array',
         'essay_rubric' => 'array',
         'ai_feedback' => 'array',
         'question_started_at' => 'datetime',
@@ -189,7 +191,7 @@ class QuizAttempt extends Model
 
         // Only after the answers are saved: with a sync queue the job runs at once and must see them.
         if ($finished && $this->isPending()) {
-            \App\Jobs\GradeEssayAnswers::dispatch($this->id);
+            GradeEssayAnswers::dispatch($this->id);
         }
     }
 

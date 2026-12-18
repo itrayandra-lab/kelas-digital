@@ -21,6 +21,7 @@
             'pantau' => ['fa-tower-broadcast', 'Pantau', route('admin.assessments.live', $assessment), null, 'Siapa yang sedang mengerjakan, diperbarui otomatis.'],
             'jawaban' => ['fa-file-lines', 'Jawaban', route('admin.assessments.answers', $assessment), null, 'Jawaban tiap peserta, termasuk form profil. Essay yang belum dinilai juga ada di sini.'],
             'hasil' => ['fa-ranking-star', 'Hasil', route('admin.assessments.results', $assessment), null, 'Nilai akhir dan peringkat. Bisa diunduh sebagai file CSV.'],
+            'analisis' => ['fa-chart-pie', 'Analisis', route('admin.assessments.analysis', $assessment), null, 'Gambaran visual hasil: empat pilar, 12 dimensi, matriks peserta, profil individu, dan kecukupan bukti.'],
         ],
     ];
     $hints = collect($groups)->collapse();

@@ -5,7 +5,7 @@
 <div class="lx-head">
     <div>
         <h1 class="lx-title">Assessment</h1>
-        <p class="lx-lead">Tes yang diberikan untukmu. Nilai muncul di sini setelah dinilai.</p>
+        <p class="lx-lead">Tes yang diberikan untukmu. Hasil tidak ditampilkan di layar; penyelenggara yang menyampaikan tindak lanjutnya.</p>
     </div>
 </div>
 

@@ -52,7 +52,7 @@ class AssessmentExamController extends Controller
             'started' => $forms->has($s->id),
             'done' => (bool) $forms->get($s->id)?->submitted_at,
             'count' => $formCount,
-            'minutes' => $s->opens_at && $s->closes_at ? (int) $s->opens_at->diffInMinutes($s->closes_at) : 15,
+            'minutes' => 15,
             'url' => route('assessment.profile', [$slug, $s]),
         ] : [
             'section' => $s,

@@ -134,7 +134,8 @@
 
         <div class="lx-card lx-pad">
             <h2 class="lx-h2">Nilai terakhir</h2>
-            @forelse($recentTests as $attempt)
+            {{-- An assessment is a measurement, not an exam: its result is for the reviewers, so no score and no pass/fail reach the participant. --}}
+            @forelse($recentTests->reject(fn ($a) => $a->course?->is_assessment) as $attempt)
                 @php
                     $state = $attempt->isPending() ? 'wait' : ($attempt->kind === 'pre' ? 'pre' : ($attempt->passed ? 'ok' : 'no'));
                     $label = ['wait' => 'Sedang dinilai', 'pre' => 'Nilai awal', 'ok' => 'Lulus', 'no' => 'Belum lulus'][$state];
@@ -147,7 +148,7 @@
                     </div>
                 </div>
             @empty
-                <p class="lx-note">Nilai tes akan muncul di sini setelah kamu mengerjakannya.</p>
+                <p class="lx-note">Nilai tes kelas akan muncul di sini. Hasil assessment disampaikan oleh panitia.</p>
             @endforelse
         </div>
 
