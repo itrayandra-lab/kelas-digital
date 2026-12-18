@@ -147,5 +147,17 @@ class AssessmentExamTest extends TestCase
         $this->assertNull($course->assessment_start_datetime);
         $this->assertNull($course->assessment_end_datetime);
         $this->assertTrue($course->sections()->get()->every(fn ($s) => $s->opens_at === null && $s->closes_at === null));
+
+        // A last part with only a start time must not be shut by the earlier part's closing time.
+        $this->post(route('admin.assessments.store'), [
+            'title' => 'Akhir Terbuka', 'description' => '-', 'date' => '2026-12-17',
+            'parts' => [
+                ['title' => 'Bagian 1', 'start' => '14:45', 'end' => '15:10'],
+                ['title' => 'Bagian 2', 'start' => '16:30', 'end' => ''],
+            ],
+        ])->assertSessionHasNoErrors();
+        $open = Course::where('title', 'Akhir Terbuka')->sole();
+        $this->assertSame('2026-12-17 14:45', $open->assessment_start_datetime->format('Y-m-d H:i'));
+        $this->assertNull($open->assessment_end_datetime);
     }
 }

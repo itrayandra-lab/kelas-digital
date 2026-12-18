@@ -345,6 +345,7 @@ class AssessmentController extends Controller
                     $part['start'] = null;
                     $part['end'] = null;
                 }
+
                 return $part;
             })->all();
             $request->merge(['parts' => $partsInput]);
@@ -395,8 +396,9 @@ class AssessmentController extends Controller
             'description' => $data['description'],
             'access_code' => ($data['access_code'] ?? null) ?: ($assessment?->access_code ?? Course::newAccessCode()),
             'for_employees' => (bool) ($data['for_employees'] ?? false),
-            'assessment_start_datetime' => $parts->pluck('opens_at')->filter()->min(),
-            'assessment_end_datetime' => $parts->pluck('closes_at')->filter()->max(),
+            // A part open at one end (no start or no end time) leaves the whole assessment open at that end too.
+            'assessment_start_datetime' => $parts->contains('opens_at', null) ? null : $parts->pluck('opens_at')->min(),
+            'assessment_end_datetime' => $parts->contains('closes_at', null) ? null : $parts->pluck('closes_at')->max(),
         ], $parts->all()];
     }
 
