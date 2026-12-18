@@ -95,8 +95,8 @@
         <div class="mt-3 flex flex-wrap items-center gap-2">
             <label for="rank-by" class="text-sm font-semibold text-gray-700">Urutkan peringkat menurut</label>
             <select id="rank-by" class="min-h-[40px] rounded-lg border border-gray-300 text-sm px-3">
-                <option value="nilai">Nilai akhir (rata-rata semua soal)</option>
                 <option value="gabungan">Gabungan (4 pilar + konsistensi)</option>
+                <option value="nilai">Nilai akhir (rata-rata semua soal)</option>
                 @foreach ($pillars as $pillar)<option value="pilar:{{ $pillar }}">Pilar {{ $pillar }}</option>@endforeach
                 @foreach (\App\Support\AssessmentInterpretation::LENSES as $k => $lens)<option value="lensa:{{ $k }}">Lensa: {{ $lens['nama'] }}</option>@endforeach
                 <option value="terkalibrasi">Terkalibrasi terhadap rekan</option>
@@ -147,6 +147,7 @@
                             @if ($m['rk']['gabungan'] ?? null)
                                 <span class="font-bold text-gray-900">{{ $m['rk']['gabungan'] }}</span>
                                 @if (($m['shift'] ?? 0) !== 0)<span class="text-xs font-semibold {{ $m['shift'] > 0 ? 'text-green-700' : 'text-red-700' }}">{{ $m['shift'] > 0 ? '▲' : '▼' }}{{ abs($m['shift']) }}</span>@endif
+                                <div class="text-[11px] font-normal text-gray-500">nilai akhir #{{ $row['rank'] }}</div>
                             @else –@endif
                         </td>
                         @foreach ($sections as $section)
