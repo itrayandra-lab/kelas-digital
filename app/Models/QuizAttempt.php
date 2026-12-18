@@ -212,6 +212,12 @@ class QuizAttempt extends Model
             $answer = trim((string) ($this->answers[$q->id] ?? ''));
 
             if ($answer === '') {
+                // Assessment: empty or timed-out is IE (insufficient evidence), not an automatic 0; an admin reviews it.
+                if ($course->is_assessment) {
+                    $feedback[$q->id] = 'IE: tidak ada jawaban untuk dinilai, perlu review manusia.';
+
+                    continue;
+                }
                 $marks[$q->id] = 0;
                 $feedback[$q->id] = 'Tidak dijawab.';
 

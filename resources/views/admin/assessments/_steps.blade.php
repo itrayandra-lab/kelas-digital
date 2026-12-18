@@ -13,6 +13,9 @@
             'kompetensi' => ['3', 'Kompetensi', $curriculum('kompetensi'), 'kompetensi', 'Boleh dilewati. Isi kalau nilai mau dipisah per kompetensi, misalnya Ketelitian dan Problem Solving.'],
             'soal' => ['4', 'Soal', $curriculum('tes'), 'tes', 'Tekan "Tambah soal" di bagian yang dituju dan isi satu per satu. Punya banyak soal di Excel? Pakai "Impor dari file".'],
         ],
+        'Uji coba' => [
+            'coba' => ['fa-vial', 'Coba soal', route('admin.assessments.preview', $assessment), null, 'Kerjakan soal seperti peserta dan lihat skornya. Tidak ada yang disimpan, jadi aman untuk menguji kunci dan bobot.'],
+        ],
         'Hari pelaksanaan' => [
             'pantau' => ['fa-tower-broadcast', 'Pantau', route('admin.assessments.live', $assessment), null, 'Siapa yang sedang mengerjakan, diperbarui otomatis.'],
             'jawaban' => ['fa-file-lines', 'Jawaban', route('admin.assessments.answers', $assessment), null, 'Jawaban tiap peserta, termasuk form profil. Essay yang belum dinilai juga ada di sini.'],

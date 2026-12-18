@@ -7,6 +7,7 @@ use App\Support\YouTube;
 use Cviebrock\EloquentSluggable\Sluggable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Collection;
 use RalphJSmit\Laravel\SEO\Support\HasSEO;
 use RalphJSmit\Laravel\SEO\Support\SEOData;
@@ -19,6 +20,7 @@ class Course extends Model
     }
 
     use HasFactory;
+    use SoftDeletes;
     use HasSEO;
     use Sluggable;
 
@@ -155,6 +157,7 @@ class Course extends Model
                 'source' => 'title',
                 'onUpdate' => false, // Slug tidak berubah saat update
                 'unique' => true,
+                'includeTrashed' => true, // a hidden (deleted) assessment keeps its slug
                 'separator' => '-',
                 'maxLength' => 100,
                 'maxLengthKeepWords' => true,
@@ -210,7 +213,7 @@ class Course extends Model
     {
         do {
             $code = 'RAYA-'.collect(range(1, 5))->map(fn () => '23456789ABCDEFGHJKLMNPQRSTUVWXYZ'[random_int(0, 31)])->implode('');
-        } while (self::where('access_code', $code)->exists());
+        } while (self::withTrashed()->where('access_code', $code)->exists());
 
         return $code;
     }

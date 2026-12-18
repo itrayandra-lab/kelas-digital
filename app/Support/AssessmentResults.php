@@ -24,7 +24,9 @@ class AssessmentResults
         $dimensions = $course->dimensions;
         $pillarOf = $dimensions->pluck('pillar', 'id')->filter();
         $pillars = self::pillars($course);
-        $bySection = CourseQuestion::with('options')->where('course_id', $course->id)->where('kind', 'post')->get()->groupBy('section_id');
+        // Parts marked "tidak dinilai" (Part 4) are answered and stored but never count toward a score.
+        $bySection = CourseQuestion::with('options')->where('course_id', $course->id)->where('kind', 'post')
+            ->whereNotIn('section_id', $course->sections()->where('is_scored', false)->pluck('id'))->get()->groupBy('section_id');
 
         // shortcut: every handed-in attempt is loaded at once; fine for a few thousand participants, chunk per user past that.
         $attempts = QuizAttempt::with('user:id,name,username,email,phone,company_code,internship_position')

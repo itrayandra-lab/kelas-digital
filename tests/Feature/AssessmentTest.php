@@ -116,9 +116,12 @@ class AssessmentTest extends TestCase
         $this->actingAs($pakar)->get(route('admin.assessments.index'))->assertForbidden();
         $this->get(route('admin.curriculum.show', $course))->assertForbidden();
 
-        // An assessment that was taken can't be deleted.
-        $this->actingAs($admin)->delete(route('admin.assessments.destroy', $course))->assertSessionHas('error');
-        $this->assertModelExists($course);
+        // An assessment that was taken can be deleted, but only softly: the participants' answers stay.
+        $answers = QuizAttempt::where('course_id', $course->id)->count();
+        $this->actingAs($admin)->delete(route('admin.assessments.destroy', $course))->assertSessionHas('success');
+        $this->assertSoftDeleted($course);
+        $this->assertSame($answers, QuizAttempt::where('course_id', $course->id)->count());
+        $this->assertFalse(Course::assessments()->whereKey($course->id)->exists());
     }
 
     public function test_an_assessment_with_an_access_code_only_takes_people_who_have_it(): void
@@ -275,5 +278,42 @@ class AssessmentTest extends TestCase
         $csv = $this->get(route('admin.assessments.results.export', $course))->streamedContent();
         $this->assertStringContainsString('"Pilar Good Human (%)";"Pilar Smart Human (%)";"D01 Empati (%)"', $csv);
         $this->assertStringContainsString(';66.7;100;100;50;100;', $csv);
+    }
+
+    public function test_an_unscored_part_never_counts_toward_the_score(): void
+    {
+        $course = Course::create(['title' => 'Tanpa Nilai', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'trailer_video_id' => '', 'level' => 'Beginner', 'is_assessment' => true]);
+        $parts = [];
+        foreach ([true, false] as $i => $scored) {
+            $section = $course->sections()->create(['title' => "Bagian $i", 'order' => $i, 'is_scored' => $scored]);
+            $question = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => 'q']);
+            $parts[] = [$section, $question, $question->options()->create(['text' => 'benar', 'is_correct' => true]), $question->options()->create(['text' => 'salah', 'is_correct' => false])];
+        }
+        $user = User::factory()->create(['username' => 'peserta']);
+        // Right in the scored part, wrong in the unscored one.
+        foreach ([[$parts[0], 2], [$parts[1], 3]] as [$part, $pick]) {
+            QuizAttempt::create(['user_id' => $user->id, 'course_id' => $course->id, 'section_id' => $part[0]->id, 'kind' => 'post', 'status' => 'graded', 'score' => 0,
+                'passed' => false, 'current_index' => 1, 'question_started_at' => now(), 'answers' => [$part[1]->id => $part[$pick - 1]->id]]);
+        }
+
+        $this->assertEquals(100.0, \App\Support\AssessmentResults::for($course->fresh())->first()['final']);
+    }
+
+    public function test_admin_can_try_out_an_assessment_without_saving_anything(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'coba'])->assignRole('admin');
+        $course = Course::create(['title' => 'Coba', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'trailer_video_id' => '', 'level' => 'Beginner', 'is_assessment' => true]);
+        $section = $course->sections()->create(['title' => 'Bagian 1', 'order' => 1]);
+        $q = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'multiple', 'question' => 'Pilih tiga']);
+        $right = collect(['a', 'b', 'c'])->map(fn ($t) => $q->options()->create(['text' => $t, 'is_correct' => true])->id);
+        $wrong = $q->options()->create(['text' => 'd', 'is_correct' => false])->id;
+
+        $this->actingAs($admin)->get(route('admin.assessments.preview', $course))->assertOk()->assertSee('Pilih tiga')->assertSee('Mode uji coba');
+        $res = $this->postJson(route('admin.assessments.preview.score', $course), ['answers' => [$q->id => [$right[0], $right[1], $wrong]]])->assertOk();
+        $this->assertEquals(0.5, $res->json((string) $q->id)['credit']); // 2 right = 0.5
+        $this->assertSame(0, QuizAttempt::count());
     }
 }

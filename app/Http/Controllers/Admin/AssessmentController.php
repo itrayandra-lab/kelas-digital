@@ -12,6 +12,7 @@ use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\AssessmentResults;
 use App\Support\Csv;
+use App\Support\EssayGrader;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
@@ -65,14 +66,11 @@ class AssessmentController extends Controller
 
     public function destroy(Course $assessment)
     {
-        // Deleting would take every participant's answers with it.
+        // Soft delete: the assessment disappears from every list, but the participants' answers stay in the database.
         $taken = QuizAttempt::where('course_id', $this->assessment($assessment)->id)->distinct()->count('user_id');
-        if ($taken) {
-            return back()->with('error', "{$assessment->title} sudah dikerjakan {$taken} peserta, jadi tidak bisa dihapus supaya hasil mereka tetap ada.");
-        }
         $assessment->delete();
 
-        return redirect()->route('admin.assessments.index')->with('success', "{$assessment->title} dihapus.");
+        return redirect()->route('admin.assessments.index')->with('success', "{$assessment->title} dihapus.".($taken ? " Jawaban {$taken} peserta tetap tersimpan di database." : ''));
     }
 
     public function results(Course $assessment)
@@ -82,6 +80,43 @@ class AssessmentController extends Controller
         return view('admin.assessments.results', [
             'assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'pillars' => AssessmentResults::pillars($assessment),
         ]);
+    }
+
+    /** Admin try-out: every part and question as a participant sees it, with a scorer that stores nothing. */
+    public function preview(Course $assessment)
+    {
+        $assessment = $this->assessment($assessment);
+        $sections = $assessment->sections()->with(['questions' => fn ($q) => $q->where('kind', 'post')->with('options')])->get()
+            ->filter(fn ($s) => $s->is_profiling || $s->questions->isNotEmpty());
+
+        return view('admin.assessments.preview', ['assessment' => $assessment, 'sections' => $sections, 'form' => \App\Models\ProfilingResponse::sections()]);
+    }
+
+    /**
+     * Scores posted answers exactly like a real attempt (CourseQuestion::scoreFor; essays through the AI grader), without saving.
+     * answers: {questionId: optionId | [optionIds] | essay text}.
+     */
+    public function previewScore(Request $request, Course $assessment, EssayGrader $grader)
+    {
+        $assessment = $this->assessment($assessment);
+        $answers = (array) $request->input('answers', []);
+        $out = [];
+
+        foreach (CourseQuestion::with('options')->where('course_id', $assessment->id)->where('kind', 'post')->whereIn('id', array_map('intval', array_keys($answers)))->get() as $q) {
+            $answer = $answers[$q->id];
+            if ($q->type !== 'essay') {
+                $out[$q->id] = ['credit' => $q->scoreFor($answer)];
+
+                continue;
+            }
+            $text = trim((string) $answer);
+            $result = $text !== '' && trim((string) $q->answer_key) !== '' ? $grader->grade($q->question, (string) $q->answer_key, $text, $q->rubric) : null;
+            $out[$q->id] = $result
+                ? ['credit' => $result['score'], 'note' => $result['reason'], 'criteria' => $result['criteria'] ?? null]
+                : ['credit' => null, 'note' => $text === '' ? 'IE: tidak ada jawaban untuk dinilai.' : 'Penilai AI tidak tersedia (cek API key); di ujian nyata essay ini menunggu review admin.'];
+        }
+
+        return response()->json($out);
     }
 
     /** All weights in one go, so the admin sees the total while typing; it must come to 100%, or all 0 for a plain average. */

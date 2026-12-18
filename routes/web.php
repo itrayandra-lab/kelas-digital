@@ -217,6 +217,8 @@ Route::prefix('admin')
         Route::middleware('can:manage assessments')->controller(AdminAssessmentController::class)->group(function () {
             Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
             Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
+            Route::get('assessments/{assessment}/coba', 'preview')->name('assessments.preview');
+            Route::post('assessments/{assessment}/coba', 'previewScore')->name('assessments.preview.score');
             Route::get('assessments/{assessment}/pantau', 'live')->name('assessments.live');
             Route::get('assessments/{assessment}/pantau/data', 'liveData')->name('assessments.live.data');
             Route::get('assessments/{assessment}/hasil.csv', 'exportResults')->name('assessments.results.export');

@@ -131,6 +131,11 @@ class CourseQuestion extends Model
         $hits = $given->intersect($correct)->count();
         $misses = $given->diff($correct)->count();
 
+        // Pick-three in an assessment: 3 right = 1, 2 right = 0.5, 0 or 1 right = 0 (Part 3 scoring rule), whatever the third pick was.
+        if ($correct->count() === QuizAttempt::ASSESSMENT_MULTIPLE_PICKS && in_array($this->course_id, once(fn () => Course::where('is_assessment', true)->pluck('id')->all())) && $this->options->count() > $correct->count()) {
+            return [0.0, 0.0, 0.5, 1.0][min($hits, 3)];
+        }
+
         return max(0, $hits - $misses) / $correct->count();
     }
 }

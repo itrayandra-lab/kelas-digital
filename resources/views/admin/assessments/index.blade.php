@@ -63,7 +63,7 @@
                 <div class="flex flex-wrap md:flex-col md:items-stretch items-center gap-2 text-sm font-semibold shrink-0 md:w-40">
                     <a href="{{ route('admin.curriculum.show', [$assessment, 'tab' => $assessment->questions_count ? 'tes' : 'kurikulum']) }}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg bg-primary-600 text-white hover:bg-primary-700"><i class="fas fa-sliders mr-2" aria-hidden="true"></i> Kelola</a>
                     <a href="{{ route('admin.assessments.results', $assessment) }}" class="inline-flex items-center justify-center min-h-[44px] px-4 rounded-lg border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"><i class="fas fa-ranking-star mr-2" aria-hidden="true"></i> Hasil</a>
-                    <form action="{{ route('admin.assessments.destroy', $assessment) }}" method="POST" onsubmit="return confirm('Hapus {{ e($assessment->title) }}?');" class="md:mt-2 md:text-center">
+                    <form action="{{ route('admin.assessments.destroy', $assessment) }}" method="POST" onsubmit="return confirm('Hapus {{ e($assessment->title) }}? Kalau sudah ada peserta yang mengisi, jawaban mereka tetap tersimpan di database.');" class="md:mt-2 md:text-center">
                         @csrf @method('DELETE')
                         <button type="submit" class="min-h-[44px] px-2 text-sm font-medium text-red-600 hover:text-red-800"><i class="fas fa-trash mr-1" aria-hidden="true"></i> Hapus</button>
                     </form>

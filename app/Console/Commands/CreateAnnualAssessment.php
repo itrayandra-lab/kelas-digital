@@ -65,7 +65,7 @@ class CreateAnnualAssessment extends Command
         }
 
         try {
-            $assessment = DB::transaction(function () use ($questions, $day) {
+            $assessment = DB::transaction(function () use ($questions, $day, $folder) {
                 $assessment = Course::createAssessment([
                     'title' => $this->option('judul'),
                     'description' => 'Isi form profil karyawan dulu, lalu kerjakan lima bagian soal sesuai jadwal. Jeda antarbagian adalah waktu istirahat.',
@@ -75,12 +75,19 @@ class CreateAnnualAssessment extends Command
 
                 foreach (self::PARTS as $i => [$title, $start, $end]) {
                     $section = $assessment->sections()->create([
-                        'title' => $title, 'order' => $i + 1, 'is_free' => true, 'is_profiling' => $i === 0,
+                        'title' => $title, 'order' => $i + 1, 'is_free' => true, 'is_profiling' => $i === 0, 'is_scored' => $i !== 4,
                         'opens_at' => $day ? Carbon::parse("{$day} {$start}") : null,
                         'closes_at' => $day ? Carbon::parse("{$day} {$end}") : null,
                     ]);
                     if ($i > 0) {
                         QuestionImport::save($section, $questions[$i], 'post');
+                    }
+                    // Excel can't hold a rubric table; Part 5 takes one from "rubrik-part-5.json" ({"1": [criteria of essay 1], ...}).
+                    if ($i === 5 && is_file($rubricFile = "{$folder}/rubrik-part-5.json")) {
+                        $rubrics = json_decode(file_get_contents($rubricFile), true) ?: [];
+                        foreach ($section->questions()->orderBy('order')->get() as $k => $essay) {
+                            $essay->update(['rubric' => $rubrics[$k + 1] ?? null]);
+                        }
                     }
                 }
 
