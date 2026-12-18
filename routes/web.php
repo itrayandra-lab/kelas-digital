@@ -252,6 +252,7 @@ Route::prefix('admin')
             Route::get('karyawan/pilihan-user', 'userOptions')->name('employees.user-options');
             Route::post('karyawan/unggah', 'import')->name('employees.import');
             Route::delete('karyawan/{employee}/akun', 'release')->name('employees.release');
+            Route::put('karyawan/{employee}/hubung-user', 'link')->name('employees.link');
         });
 
         // Curriculum builder: sections, lessons and pre/post-test questions of one course

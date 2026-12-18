@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Support\EmployeeSheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /** Data Karyawan: the HR list employees pick their name from on /karyawan. */
@@ -32,23 +34,83 @@ class EmployeeController extends Controller
         ]);
     }
 
-    /** Search results for the manual-create picker: every user of every role, by name, username, or email. Linked users are flagged so the form can disable them. */
+    /** Search results for the user pickers: every user of every role, by name, username, or email. For an employee, likely matches (same email, username = ID, same name) come first with a reason. Linked users are flagged so the form can disable them. */
     public function userOptions(Request $request)
     {
         $term = trim((string) $request->input('q', ''));
-        if ($term === '' && ! $request->filled('user_id')) {
+        $employee = $request->filled('employee_id') ? Employee::find($request->input('employee_id')) : null;
+        if ($term === '' && ! $employee && ! $request->filled('user_id')) {
             return response()->json(['users' => []]);
         }
 
-        $users = User::query()
-            ->when($request->filled('user_id'), fn ($q) => $q->whereKey($request->input('user_id')), fn ($q) => $q->where(fn ($w) => $w
+        $suggestionFor = function (User $user) use ($employee) {
+            if (! $employee) {
+                return null;
+            }
+            if ($employee->email && strcasecmp($user->email, $employee->email) === 0) {
+                return 'Email sama';
+            }
+            if ($user->username === $employee->code) {
+                return 'Username = ID karyawan';
+            }
+            $norm = fn ($s) => preg_replace('/\s+/', ' ', mb_strtolower(trim((string) $s)));
+
+            return $norm($user->name) === $norm($employee->name) ? 'Nama sama' : null;
+        };
+
+        $suggestions = collect();
+        if ($employee) {
+            $suggestions = User::query()
+                ->where(fn ($w) => $w
+                    ->where('email', $employee->email)
+                    ->orWhere('username', $employee->code)
+                    ->orWhereRaw('LOWER(TRIM(name)) = ?', [mb_strtolower(trim($employee->name))]))
+                ->withExists('employee')->orderBy('name')->limit(20)->get(['id', 'name', 'username', 'email'])
+                ->map(fn ($u) => $u->forceFill(['suggestion' => $suggestionFor($u)]));
+        }
+
+        $results = User::query()
+            ->when($request->filled('user_id'), fn ($q) => $q->whereKey($request->input('user_id')), fn ($q) => $q->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('username', 'like', "%{$term}%")
-                ->orWhere('email', 'like', "%{$term}%")))
+                ->orWhere('email', 'like', "%{$term}%"))))
             ->withExists('employee')
-            ->orderBy('employee_exists')->orderBy('name')->limit(20)->get(['id', 'name', 'username', 'email']);
+            ->orderBy('employee_exists')->orderBy('name')->limit(20)->get(['id', 'name', 'username', 'email'])
+            ->map(fn ($u) => $u->forceFill(['suggestion' => $suggestionFor($u)]));
+
+        $users = $suggestions->concat($results)->unique('id')->take(20)->values();
 
         return response()->json(['users' => $users]);
+    }
+
+    /** Connects an unclaimed employee row to an existing account: fills user_id/claimed_at and enrolls the user. Optionally aligns the HR email to the account email so SSO finds this row. */
+    public function link(Request $request, Employee $employee)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id', Rule::unique('employees', 'user_id')->ignore($employee->id)],
+            'sync_email' => ['nullable', 'boolean'],
+        ], [
+            'user_id.required' => 'Pilih user yang akan dihubungkan dulu.',
+            'user_id.unique' => 'User ini sudah terhubung ke data karyawan lain.',
+        ]);
+
+        DB::transaction(function () use ($data, $employee) {
+            $employee = Employee::whereKey($employee->id)->lockForUpdate()->firstOrFail();
+            if ($employee->user_id) {
+                throw ValidationException::withMessages(['user_id' => 'Karyawan ini sudah terhubung ke user.']);
+            }
+            $user = User::whereKey($data['user_id'])->lockForUpdate()->firstOrFail();
+
+            $employee->update([
+                'user_id' => $user->id,
+                'claimed_at' => now(),
+                'email' => ! empty($data['sync_email']) ? $user->email : $employee->email,
+            ]);
+        });
+        $employee->refresh();
+        Employee::enroll([$employee->user_id]);
+
+        return back()->with('success', "Karyawan {$employee->name} terhubung ke user {$employee->user->username}.");
     }
 
     /** Creates one employee manually by linking it to an existing account; no new login is made. */

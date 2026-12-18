@@ -164,6 +164,42 @@ class EmployeeAssessmentTest extends TestCase
         $this->assertAuthenticatedAs($account);
     }
 
+    public function test_admin_can_link_an_unclaimed_employee_to_an_existing_user(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = $this->assessment();
+        $admin = User::factory()->create(['username' => 'admin1'])->assignRole('admin');
+        $account = User::factory()->create([
+            'name' => 'Rina Contoh', 'username' => '30001', 'email' => 'rina@contoh.test',
+        ]);
+        $hr = Employee::create([
+            'code' => '30001', 'name' => 'RINA CONTOH', 'email' => 'rina.lama@contoh.test',
+            'company' => 'PT Contoh', 'division' => 'Produksi',
+        ]);
+        $this->actingAs($admin);
+
+        $this->getJson(route('admin.employees.user-options', ['employee_id' => $hr->id]))
+            ->assertOk()->assertJsonPath('users.0.id', $account->id)
+            ->assertJsonPath('users.0.suggestion', 'Username = ID karyawan');
+
+        $this->from(route('admin.employees.index', ['status' => 'belum']));
+        $this->put(route('admin.employees.link', $hr), [
+            'user_id' => $account->id, 'sync_email' => '1',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('admin.employees.index', ['status' => 'belum']));
+
+        $hr->refresh();
+        $this->assertSame($account->id, $hr->user_id);
+        $this->assertSame('rina@contoh.test', $hr->email);
+        $this->assertNotNull($hr->claimed_at);
+        $this->assertTrue($account->enrollments()->where('course_id', $course->id)->where('payment_status', 'completed')->exists());
+        $this->assertSame('RINA CONTOH', $hr->name);
+
+        // Already claimed: linking again is refused server-side.
+        $other = User::factory()->create(['username' => 'oranglain']);
+        $this->put(route('admin.employees.link', $hr), ['user_id' => $other->id])
+            ->assertSessionHasErrors('user_id');
+    }
+
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void
     {
         $this->seed(RolePermissionSeeder::class);

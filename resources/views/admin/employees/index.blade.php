@@ -85,7 +85,7 @@
     </form>
 </section>
 
-<section class="bg-white rounded-lg shadow-sm overflow-hidden">
+<section x-data="employeeLinker()" class="bg-white rounded-lg shadow-sm overflow-hidden">
     <form method="GET" class="p-4 border-b border-gray-200 flex flex-col md:flex-row gap-3" role="search">
         <label for="q" class="sr-only">Cari nama atau ID</label>
         <input type="search" id="q" name="q" value="{{ $filters['q'] ?? '' }}" placeholder="Cari nama atau ID karyawan" class="{{ $input }} md:w-72">
@@ -126,6 +126,10 @@
                             @else
                                 <span class="px-2 py-1 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">Belum daftar</span>
                                 @unless ($employee->email)<div class="text-xs text-red-700 mt-1">Email kosong, belum bisa masuk</div>@endunless
+                                <button type="button" @click="openLink(@js($employee->only(['id', 'code', 'name', 'email', 'company', 'division'])))"
+                                    class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-primary-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-primary-700">
+                                    <i class="fas fa-link" aria-hidden="true"></i> Hubungkan
+                                </button>
                             @endif
                         </td>
                         <td class="px-4 py-3 text-right whitespace-nowrap">
@@ -145,9 +149,107 @@
         </table>
     </div>
     <div class="p-4">{{ $employees->links() }}</div>
+
+    <div x-show="employee" x-cloak class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-black/50 p-4" @click.self="close()">
+        <div class="w-full max-w-xl rounded-xl bg-white p-6 shadow-xl" role="dialog" aria-modal="true" aria-labelledby="link-title">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <h3 id="link-title" class="text-lg font-bold text-gray-900">Hubungkan karyawan ke user</h3>
+                    <p class="mt-1 text-sm text-gray-600">
+                        <span class="font-semibold" x-text="employee?.name"></span> · ID <span x-text="employee?.code"></span>
+                        <span x-show="employee?.company || employee?.division">· <span x-text="[employee?.company, employee?.division].filter(Boolean).join(' · ')"></span></span>
+                    </p>
+                </div>
+                <button type="button" @click="close()" class="text-gray-400 hover:text-gray-600" aria-label="Tutup"><i class="fas fa-times text-lg" aria-hidden="true"></i></button>
+            </div>
+
+            <form method="POST" :action="actionUrl" class="mt-5 space-y-4">
+                @csrf @method('PUT')
+                <input type="hidden" name="user_id" x-model="userId" required>
+                <div class="relative">
+                    <label for="link-user-search" class="block text-sm font-semibold text-gray-800 mb-1">Cari user <span class="text-red-600">*</span></label>
+                    <input type="search" id="link-user-search" x-model="query" @input.debounce.250ms="search()" @focus="open = results.length > 0"
+                        placeholder="Ketik nama, username, atau email…" autocomplete="off" class="{{ $input }} w-full">
+                    <ul x-show="open && results.length" x-cloak class="absolute z-20 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-gray-200 bg-white shadow-lg">
+                        <template x-for="result in results" :key="result.id">
+                            <li>
+                                <button type="button" @click="choose(result)" :disabled="result.employee_exists"
+                                    class="w-full px-3 py-2 text-left text-sm disabled:cursor-not-allowed disabled:opacity-50 enabled:hover:bg-gray-50">
+                                    <span class="font-medium text-gray-900" x-text="result.name"></span>
+                                    <span class="text-gray-500">— <span x-text="result.username"></span> — <span x-text="result.email"></span></span>
+                                    <span x-show="result.suggestion" class="ml-2 rounded-full bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700" x-text="result.suggestion"></span>
+                                    <span x-show="result.employee_exists" class="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Sudah terhubung</span>
+                                </button>
+                            </li>
+                        </template>
+                    </ul>
+                    <p x-show="results.length === 0 && searched" class="mt-1 text-xs text-gray-500">Tidak ada user yang cocok. Coba kata kunci lain.</p>
+                </div>
+
+                <div x-show="user" x-cloak class="rounded-lg bg-gray-50 border border-gray-200 p-3 text-sm">
+                    <p><span class="font-semibold">Terpilih:</span> <span x-text="user?.name"></span> (<span x-text="user?.username"></span> · <span x-text="user?.email"></span>)</p>
+                    <template x-if="user && employee && user.email.toLowerCase() !== (employee.email || '').toLowerCase()">
+                        <div class="mt-2">
+                            <p class="text-amber-700">Email user berbeda dari email karyawan (<span x-text="employee.email || 'kosong'"></span>). Login SSO mencari karyawan dari email, jadi samakan bila email user yang benar.</p>
+                            <label class="mt-1 flex items-start gap-2 cursor-pointer">
+                                <input type="checkbox" name="sync_email" value="1" class="mt-0.5 w-4 h-4 rounded border-gray-300 text-primary-600">
+                                <span>Samakan email karyawan menjadi <b x-text="user.email"></b></span>
+                            </label>
+                        </div>
+                    </template>
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="submit" :disabled="!userId" class="px-5 py-2.5 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700 disabled:opacity-50"><i class="fas fa-link mr-2" aria-hidden="true"></i>Hubungkan</button>
+                    <button type="button" @click="close()" class="px-5 py-2.5 bg-gray-100 text-sm font-medium rounded-lg hover:bg-gray-200">Batal</button>
+                </div>
+                <p class="text-xs text-gray-500">Akun user tidak diubah dan password tidak dibuat ulang. Setelah terhubung, user langsung terdaftar di assessment karyawan.</p>
+            </form>
+        </div>
+    </div>
 </section>
 
 <script>
+function employeeLinker() {
+    return {
+        employee: null,
+        user: null,
+        userId: '',
+        query: '',
+        results: [],
+        open: false,
+        searched: false,
+        get actionUrl() { return this.employee ? `{{ url('/admin/karyawan') }}/${this.employee.id}/hubung-user` : '#'; },
+        async openLink(employee) {
+            this.employee = employee;
+            this.user = null;
+            this.userId = '';
+            this.query = '';
+            this.results = [];
+            this.searched = false;
+            await this.search();
+            this.$nextTick(() => document.getElementById('link-user-search')?.focus());
+        },
+        close() { this.employee = null; this.open = false; },
+        async search() {
+            if (!this.employee) return;
+            const params = new URLSearchParams({ employee_id: this.employee.id, q: this.query.trim() });
+            const response = await fetch(`{{ route('admin.employees.user-options') }}?${params}`, { headers: { Accept: 'application/json' } });
+            this.results = (await response.json()).users ?? [];
+            this.open = true;
+            this.searched = true;
+        },
+        choose(result) {
+            if (result.employee_exists) return;
+            this.user = result;
+            this.userId = result.id;
+            this.query = `${result.name} (@${result.username})`;
+            this.results = [];
+            this.open = false;
+        },
+    };
+}
+
 function employeeUserPicker(selected) {
     return {
         user: selected,
