@@ -235,7 +235,7 @@
         <div class="ex-icon" id="end-icon"><i class="fas fa-check" aria-hidden="true"></i></div>
         <h2 id="end-title"></h2>
         <p id="end-text"></p>
-        <a href="{{ route('assessment.room', $course->slug) }}" class="ex-btn" data-leave><i class="far fa-calendar" aria-hidden="true"></i> Kembali ke jadwal</a>
+        <a href="{{ $roomUrl ?? route('assessment.room', $course->slug) }}" class="ex-btn" data-leave><i class="far fa-calendar" aria-hidden="true"></i> Kembali ke jadwal</a>
     </div>
 </main>
 
@@ -253,10 +253,10 @@
 <script>
 (function () {
     var urls = {
-        state: @json(route('assessment.state', [$course->slug, $section])),
-        start: @json(route('assessment.start', [$course->slug, $section])),
-        answer: @json(route('assessment.answer', [$course->slug, $section])),
-        violation: @json(route('assessment.violation', [$course->slug, $section])),
+        state: @json($urls['state'] ?? route('assessment.state', [$course->slug, $section])),
+        start: @json($urls['start'] ?? route('assessment.start', [$course->slug, $section])),
+        answer: @json($urls['answer'] ?? route('assessment.answer', [$course->slug, $section])),
+        violation: @json($urls['violation'] ?? route('assessment.violation', [$course->slug, $section])),
     };
     var token = document.querySelector('meta[name=csrf-token]').content;
     var $ = function (id) { return document.getElementById(id); };

@@ -15,6 +15,7 @@
         ],
         'Uji coba' => [
             'coba' => ['fa-vial', 'Coba soal', route('admin.assessments.preview', $assessment), null, 'Kerjakan soal seperti peserta dan lihat skornya. Tidak ada yang disimpan, jadi aman untuk menguji kunci dan bobot.'],
+            'simulasi' => ['fa-mobile-screen', 'Simulasi peserta', route('admin.assessments.simulation', $assessment), null, 'Jalani ujian persis seperti peserta, dari jadwal sampai soal terakhir, di HP atau komputer. Tidak ada yang disimpan.'],
         ],
         'Hari pelaksanaan' => [
             'pantau' => ['fa-tower-broadcast', 'Pantau', route('admin.assessments.live', $assessment), null, 'Siapa yang sedang mengerjakan, diperbarui otomatis.'],

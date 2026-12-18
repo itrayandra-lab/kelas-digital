@@ -145,6 +145,33 @@ class AssessmentExamTest extends TestCase
         $this->get(route('assessment.room', $course->slug))->assertOk();
     }
 
+    public function test_admin_can_walk_through_the_exam_as_a_participant_without_saving(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = Course::create([
+            'title' => 'Simulasi', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner',
+        ]); // no schedule on purpose: the simulation ignores it
+        $section = CourseSection::create(['course_id' => $course->id, 'title' => 'Part 1', 'order' => 1]);
+        foreach ([1, 2] as $n) {
+            $q = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => "Soal $n", 'order' => $n]);
+            $q->options()->createMany([['text' => 'Benar', 'is_correct' => true], ['text' => 'Salah', 'is_correct' => false]]);
+        }
+        $admin = User::factory()->create(['username' => 'adm'])->assignRole('admin');
+        $this->actingAs($admin);
+        $url = fn (string $n) => route("admin.assessments.simulation.$n", [$course, $section]);
+
+        $this->get(route('admin.assessments.simulation', $course))->assertOk()->assertSee('Mode simulasi admin')->assertSee('Part 1');
+        $this->get($url('exam'))->assertOk();
+        $this->postJson($url('start'))->assertJson(['status' => 'question', 'index' => 0, 'total' => 2]);
+        $this->postJson($url('answer'), ['index' => 0, 'answer' => 1])->assertJson(['index' => 1]);
+        $this->postJson($url('answer'), ['index' => 1, 'answer' => 1])->assertJson(['status' => 'done']);
+        $this->get(route('admin.assessments.simulation', $course))->assertSee('Selesai');
+        $this->post(route('admin.assessments.simulation.reset', $course));
+        $this->getJson($url('state'))->assertJson(['status' => 'ready']);
+        $this->assertSame(0, QuizAttempt::count());
+    }
+
     public function test_only_enrolled_participants_reach_the_exam(): void
     {
         $this->seed(RolePermissionSeeder::class);

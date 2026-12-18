@@ -2,24 +2,28 @@
 
 use App\Http\Controllers\Admin\ActivityLogController;
 use App\Http\Controllers\Admin\ArticleCategoryController as AdminArticleCategoryController;
-use App\Http\Controllers\Admin\AssessmentController as AdminAssessmentController;
 use App\Http\Controllers\Admin\ArticleController as AdminArticleController;
+use App\Http\Controllers\Admin\AssessmentController as AdminAssessmentController;
+use App\Http\Controllers\Admin\AssessmentSimulationController;
 use App\Http\Controllers\Admin\CourseCategoryController as AdminCourseCategoryController;
 use App\Http\Controllers\Admin\CourseController as AdminCourseController;
 use App\Http\Controllers\Admin\CurriculumController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\EmployeeController as AdminEmployeeController;
 use App\Http\Controllers\Admin\EventController as AdminEventController;
 use App\Http\Controllers\Admin\HeroSliderController as AdminHeroSliderController;
 use App\Http\Controllers\Admin\HomepageController as AdminHomepageController;
+use App\Http\Controllers\Admin\InstitutionController as AdminInstitutionController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ShareDomainController;
 use App\Http\Controllers\Admin\SiteSettingsController;
 use App\Http\Controllers\Admin\TagController as AdminTagController;
 use App\Http\Controllers\Admin\UserController as AdminUserController;
-use App\Http\Controllers\Admin\InstitutionController as AdminInstitutionController;
 use App\Http\Controllers\Admin\VoucherController as AdminVoucherController;
 use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\AssessmentExamController;
+use App\Http\Controllers\AssessmentJoinController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\DashboardController;
@@ -29,17 +33,14 @@ use App\Http\Controllers\InternshipRegistrationController;
 use App\Http\Controllers\LessonController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProfilingFormController;
 use App\Http\Controllers\RayaChatController;
 use App\Http\Controllers\RecommendationController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\SearchController;
-use App\Http\Controllers\SsoController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SsoController;
 use App\Http\Controllers\TestController;
-use App\Http\Controllers\AssessmentExamController;
-use App\Http\Controllers\AssessmentJoinController;
-use App\Http\Controllers\Admin\EmployeeController as AdminEmployeeController;
-use App\Http\Controllers\ProfilingFormController;
 use App\Http\Controllers\TicketController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -212,13 +213,21 @@ Route::prefix('admin')
                 ->middlewareFor('destroy', 'can:delete course categories');
         });
 
-
         // Assessments (exams that are not classes, e.g. MagangHub): admins only. Parts and questions use the curriculum builder.
         Route::middleware('can:manage assessments')->controller(AdminAssessmentController::class)->group(function () {
             Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
             Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
             Route::get('assessments/{assessment}/coba', 'preview')->name('assessments.preview');
             Route::post('assessments/{assessment}/coba', 'previewScore')->name('assessments.preview.score');
+            Route::controller(AssessmentSimulationController::class)->prefix('assessments/{assessment}/simulasi')->group(function () {
+                Route::get('/', 'room')->name('assessments.simulation');
+                Route::post('/ulang', 'reset')->name('assessments.simulation.reset');
+                Route::get('/bagian/{section}', 'exam')->name('assessments.simulation.exam');
+                Route::get('/bagian/{section}/status', 'state')->name('assessments.simulation.state');
+                Route::post('/bagian/{section}/mulai', 'start')->name('assessments.simulation.start');
+                Route::post('/bagian/{section}/jawab', 'answer')->name('assessments.simulation.answer');
+                Route::post('/bagian/{section}/pelanggaran', 'violation')->name('assessments.simulation.violation');
+            });
             Route::get('assessments/{assessment}/pantau', 'live')->name('assessments.live');
             Route::get('assessments/{assessment}/pantau/data', 'liveData')->name('assessments.live.data');
             Route::get('assessments/{assessment}/hasil.csv', 'exportResults')->name('assessments.results.export');
@@ -232,7 +241,7 @@ Route::prefix('admin')
         });
 
         // Employee Profiling Form: the questions themselves, editable without a programmer.
-        Route::middleware('can:manage assessments')->controller(\App\Http\Controllers\Admin\ProfilingFormController::class)->prefix('form-profil')->name('profiling.')->group(function () {
+        Route::middleware('can:manage assessments')->controller(App\Http\Controllers\Admin\ProfilingFormController::class)->prefix('form-profil')->name('profiling.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('unduh', 'export')->name('export');
             Route::post('unggah', 'import')->middleware('throttle:10,1')->name('import');

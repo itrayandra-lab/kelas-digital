@@ -6,6 +6,7 @@
     $rows = $parts->map(function ($p) use ($open) {
         $s = $p['section'];
         $p['state'] = match (true) {
+            ($sim ?? false) => $p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
             $p['done'] => 'done',
             $s->schedule(auth()->id()) === 'soon' => 'soon',
             $s->schedule(auth()->id()) === 'waiting' => 'waiting',
@@ -125,6 +126,12 @@
 
 @section('content')
 <div class="ar">
+    @if($sim ?? false)
+        <div style="margin-bottom:1rem;padding:.75rem 1rem;border-radius:12px;background:#fef3c7;color:#92400e;font-weight:600;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;">
+            <span><i class="fas fa-vial" aria-hidden="true"></i> Mode simulasi admin: jadwal diabaikan, tidak ada jawaban yang disimpan.</span>
+            <form method="POST" action="{{ route('admin.assessments.simulation.reset', $course) }}" style="margin:0;">@csrf<button class="lx-btn ghost" type="submit">Ulangi dari awal</button></form>
+        </div>
+    @endif
     <header class="ar-top">
         <div>
             <p class="ar-eyebrow"><i class="fas fa-clipboard-check" aria-hidden="true"></i> Assessment</p>
@@ -182,7 +189,7 @@
                 <span class="ar-badge"><i class="fas fa-check" aria-hidden="true"></i> Selesai</span>
                 <h2>Terima kasih, semua bagian sudah selesai</h2>
                 <p>Jawabanmu sudah tersimpan. Hasilnya diumumkan oleh panitia.</p>
-                <div class="ar-act"><a href="{{ route('dashboard.assessments') }}" class="lx-btn ghost">Kembali ke daftar assessment</a></div>
+                <div class="ar-act"><a href="{{ $back ?? route('dashboard.assessments') }}" class="lx-btn ghost">Kembali ke daftar assessment</a></div>
             </div>
         </section>
     @elseif(! $open)
