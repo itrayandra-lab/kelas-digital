@@ -46,7 +46,7 @@
     @php
         $first = $assessment?->sections->first()?->opens_at;
         $rows = old('parts', $assessment
-            ? $assessment->sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'start' => $s->opens_at?->format('H:i'), 'end' => $s->closes_at?->format('H:i'), 'kind' => $s->is_profiling ? 'profiling' : 'exam'])->values()->all()
+            ? $assessment->sections->map(fn ($s) => ['id' => $s->id, 'title' => $s->title, 'start' => $s->opens_at?->format('H:i') ?? '', 'end' => $s->closes_at?->format('H:i') ?? '', 'kind' => $s->is_profiling ? 'profiling' : 'exam'])->values()->all()
             : [['id' => null, 'title' => 'Bagian 1', 'start' => '', 'end' => '', 'kind' => 'exam']]);
     @endphp
     <fieldset x-data="assessmentParts(@js($rows))" class="rounded-xl border border-gray-200 p-5 space-y-5">
@@ -63,7 +63,7 @@
                 <button type="button" @click="useTemplate()" class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-md bg-white border border-blue-200 font-semibold text-blue-700 hover:bg-blue-100">Pakai format V1.6</button>
             </div>
         </div>
-        <p class="text-xs text-gray-500 -mt-2">Kosongkan tanggal kalau assessment boleh dikerjakan kapan saja. Dengan tanggal, setiap bagian hanya bisa dikerjakan pada jamnya, dan sisa waktu peserta mengikuti jam selesai bagian itu.</p>
+        <p class="text-xs text-gray-500 -mt-2">Kosongkan tanggal kalau assessment boleh dikerjakan kapan saja. Jam mulai dan selesai tiap bagian juga boleh dikosongkan: bagian tanpa jam bisa dikerjakan kapan saja, dan kalau jam selesai diisi, sisa waktu peserta mengikuti jam selesai bagian itu.</p>
 
         <ol class="space-y-2">
             <template x-for="(row, i) in rows" :key="row.key">
@@ -88,12 +88,12 @@
                             </p>
                         </div>
                         <div class="col-start-2 sm:col-start-auto">
-                            <label :for="'part-start-' + i" class="block text-xs text-gray-600 mb-1">Mulai</label>
-                            <input type="time" :id="'part-start-' + i" :name="'parts[' + i + '][start]'" x-model="row.start" :required="!!date" class="{{ $input }} !py-2">
+                            <label :for="'part-start-' + i" class="block text-xs text-gray-600 mb-1">Mulai <span class="font-normal text-gray-400">(opsional)</span></label>
+                            <input type="time" :id="'part-start-' + i" :name="'parts[' + i + '][start]'" x-model="row.start" class="{{ $input }} !py-2">
                         </div>
                         <div class="col-start-2 sm:col-start-auto">
-                            <label :for="'part-end-' + i" class="block text-xs text-gray-600 mb-1">Selesai <span class="text-gray-400" x-show="minutes(row)" x-text="'· ' + minutes(row) + ' menit'"></span></label>
-                            <input type="time" :id="'part-end-' + i" :name="'parts[' + i + '][end]'" x-model="row.end" :required="!!date" class="{{ $input }} !py-2">
+                            <label :for="'part-end-' + i" class="block text-xs text-gray-600 mb-1">Selesai <span class="font-normal text-gray-400">(opsional)</span> <span class="text-gray-400" x-show="minutes(row)" x-text="'· ' + minutes(row) + ' menit'"></span></label>
+                            <input type="time" :id="'part-end-' + i" :name="'parts[' + i + '][end]'" x-model="row.end" class="{{ $input }} !py-2">
                         </div>
                         <button type="button" @click="rows.splice(i, 1)" x-show="rows.length > 1" class="col-start-2 sm:col-start-auto justify-self-start sm:justify-self-auto w-10 h-10 rounded-lg text-red-600 hover:bg-red-50" :aria-label="'Hapus ' + row.title">
                             <i class="fas fa-trash" aria-hidden="true"></i>
@@ -139,7 +139,7 @@ function assessmentParts(rows) {
     const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return h * 60 + m; };
     return {
         date: document.getElementById('date')?.value || '',
-        rows: rows.map(r => ({ ...r, key: key++ })),
+        rows: rows.map(r => ({ ...r, start: r.start ?? '', end: r.end ?? '', key: key++ })),
         add() {
             const last = this.rows[this.rows.length - 1];
             this.rows.push({ id: null, title: 'Bagian ' + (this.rows.length + 1), start: last?.end || '', end: '', kind: 'exam', key: key++ });

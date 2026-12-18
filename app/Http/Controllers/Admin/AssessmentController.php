@@ -234,7 +234,12 @@ class AssessmentController extends Controller
             'now' => $current ? ['title' => $current->title, 'closesIn' => $current->secondsToClose()] : null,
             'next' => $next?->opens_at ? ['title' => $next->title, 'opensIn' => (int) now()->diffInSeconds($next->opens_at)] : null,
             'sections' => $sections->map(fn ($s) => [
-                'title' => $s->title, 'time' => $s->opens_at ? $s->opens_at->format('H.i').'–'.$s->closes_at->format('H.i') : null,
+                'title' => $s->title, 'time' => match (true) {
+                    $s->opens_at && $s->closes_at => $s->opens_at->format('H.i').'–'.$s->closes_at->format('H.i'),
+                    (bool) $s->opens_at => 'mulai '.$s->opens_at->format('H.i'),
+                    (bool) $s->closes_at => 's.d. '.$s->closes_at->format('H.i'),
+                    default => null,
+                },
                 'state' => $s->schedule(), 'questions' => $s->is_profiling ? $formTotal : (int) $totals->get($s->id, 0),
                 'working' => $s->is_profiling ? $forms->flatten()->where('section_id', $s->id)->whereNull('submitted_at')->count()
                     : $attempts->flatten()->where('section_id', $s->id)->where('status', 'in_progress')->count(),
@@ -323,8 +328,8 @@ class AssessmentController extends Controller
     }
 
     /**
-     * The assessment's fields plus its parts. With a date, each part gets its own opening and closing time on that day,
-     * and the assessment itself opens with the first part and closes with the last.
+     * The assessment's fields plus its parts. With a date, each part may get its own opening and closing time on that day
+     * (either time may be left empty), and the assessment itself opens with the earliest time and closes with the latest.
      *
      * @return array{0: array, 1: array<int, array{id:?int, title:string, opens_at:?Carbon, closes_at:?Carbon}>}
      */
@@ -332,6 +337,17 @@ class AssessmentController extends Controller
     {
         if ($request->filled('access_code')) {
             $request->merge(['access_code' => strtoupper(trim((string) $request->input('access_code')))]);
+        }
+        // Some browsers render an emptied time input as 00:00; treat that pair as no schedule.
+        if (is_array($request->input('parts'))) {
+            $partsInput = collect($request->input('parts'))->map(function ($part) {
+                if (is_array($part) && ($part['start'] ?? null) === '00:00' && ($part['end'] ?? null) === '00:00') {
+                    $part['start'] = null;
+                    $part['end'] = null;
+                }
+                return $part;
+            })->all();
+            $request->merge(['parts' => $partsInput]);
         }
         $data = $request->validate([
             'title' => 'required|string|max:255',
@@ -343,8 +359,8 @@ class AssessmentController extends Controller
             'parts' => 'required|array|min:1|max:20',
             'parts.*.id' => 'nullable|integer',
             'parts.*.title' => 'required|string|max:255',
-            'parts.*.start' => 'nullable|required_with:date|date_format:H:i',
-            'parts.*.end' => 'nullable|required_with:date|date_format:H:i',
+            'parts.*.start' => 'nullable|date_format:H:i',
+            'parts.*.end' => 'nullable|date_format:H:i',
             'parts.*.kind' => 'nullable|in:exam,profiling',
             'for_employees' => 'boolean',
         ], [
@@ -353,8 +369,6 @@ class AssessmentController extends Controller
             'access_code.min' => 'Kode akses minimal 6 karakter supaya tidak mudah ditebak. Kosongkan untuk dibuatkan otomatis.',
             'parts.required' => 'Tambahkan minimal satu bagian.',
             'parts.*.title.required' => 'Setiap bagian perlu nama.',
-            'parts.*.start.required_with' => 'Isi jam mulai setiap bagian, atau kosongkan tanggal kalau tanpa jadwal.',
-            'parts.*.end.required_with' => 'Isi jam selesai setiap bagian, atau kosongkan tanggal kalau tanpa jadwal.',
         ]);
 
         $day = $data['date'] ?? null;
@@ -366,9 +380,9 @@ class AssessmentController extends Controller
 
         $errors = [];
         foreach ($parts as $i => $p) {
-            if ($p['opens_at'] && $p['closes_at']->lte($p['opens_at'])) {
+            if ($p['opens_at'] && $p['closes_at'] && $p['closes_at']->lte($p['opens_at'])) {
                 $errors["parts.$i.end"] = "Jam selesai {$p['title']} harus setelah jam mulainya.";
-            } elseif ($i > 0 && $p['opens_at'] && $p['opens_at']->lt($parts[$i - 1]['closes_at'])) {
+            } elseif ($i > 0 && $p['opens_at'] && $parts[$i - 1]['closes_at'] && $p['opens_at']->lt($parts[$i - 1]['closes_at'])) {
                 $errors["parts.$i.start"] = "{$p['title']} dimulai sebelum bagian sebelumnya selesai.";
             }
         }
@@ -381,8 +395,8 @@ class AssessmentController extends Controller
             'description' => $data['description'],
             'access_code' => ($data['access_code'] ?? null) ?: ($assessment?->access_code ?? Course::newAccessCode()),
             'for_employees' => (bool) ($data['for_employees'] ?? false),
-            'assessment_start_datetime' => $parts->first()['opens_at'],
-            'assessment_end_datetime' => $parts->last()['closes_at'],
+            'assessment_start_datetime' => $parts->pluck('opens_at')->filter()->min(),
+            'assessment_end_datetime' => $parts->pluck('closes_at')->filter()->max(),
         ], $parts->all()];
     }
 

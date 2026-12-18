@@ -212,7 +212,10 @@
             @endif
             <li class="ar-step {{ $cls }}">
                 <span class="ar-when">
-                    @if($s->opens_at)<b>{{ $hm($s->opens_at) }}</b> <small>s.d. {{ $hm($s->closes_at) }}</small>@else<b>Bebas</b>@endif
+                    @if($s->opens_at && $s->closes_at)<b>{{ $hm($s->opens_at) }}</b> <small>s.d. {{ $hm($s->closes_at) }}</small>
+                    @elseif($s->opens_at)<b>{{ $hm($s->opens_at) }}</b> <small>s.d. selesai</small>
+                    @elseif($s->closes_at)<small>s.d.</small> <b>{{ $hm($s->closes_at) }}</b>
+                    @else<b>Bebas</b>@endif
                 </span>
                 <span class="ar-node">
                     @if($p['state'] === 'done')<i class="fas fa-check" aria-hidden="true"></i>

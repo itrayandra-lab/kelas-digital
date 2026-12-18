@@ -128,4 +128,24 @@ class AssessmentExamTest extends TestCase
         $this->get(route('admin.assessments.live', $course))->assertOk();
         $this->getJson(route('admin.assessments.live.data', $course))->assertOk()->assertJsonStructure(['counts', 'sections', 'people', 'board']);
     }
+
+    public function test_parts_can_be_saved_without_times_even_when_dated(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'adm'])->assignRole('admin');
+        $this->actingAs($admin);
+
+        $this->post(route('admin.assessments.store'), [
+            'title' => 'Tanpa Jam', 'description' => '-', 'date' => '2026-12-17',
+            'parts' => [
+                ['title' => 'Bagian 1', 'start' => '', 'end' => ''],
+                ['title' => 'Bagian 2', 'start' => '00:00', 'end' => '00:00'],
+            ],
+        ])->assertSessionHasNoErrors();
+
+        $course = Course::where('title', 'Tanpa Jam')->sole();
+        $this->assertNull($course->assessment_start_datetime);
+        $this->assertNull($course->assessment_end_datetime);
+        $this->assertTrue($course->sections()->get()->every(fn ($s) => $s->opens_at === null && $s->closes_at === null));
+    }
 }
