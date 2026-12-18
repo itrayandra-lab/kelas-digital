@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex">
     <title>{{ $section->title }} · {{ $course->title }}</title>
@@ -125,6 +125,33 @@
         .ex-foot small { display:none; }
         .ex-foot .ex-btn { width:100%; }
     }
+    /* Phones: the on-screen keyboard must never hide the answer or leave the page stuck. */
+    .ex-hidekb { display:none; align-items:center; gap:.4rem; min-height:40px; padding:.4rem .8rem; border:1.5px solid var(--border); border-radius:10px; background:#fff; color:var(--ink-2); font:inherit; font-size:.85rem; font-weight:700; }
+    @media (pointer:coarse) { .ex-hidekb { display:inline-flex; } }
+    .ex-essay { scroll-margin-top:90px; scroll-margin-bottom:24px; }
+    @media (max-width:640px) {
+        .ex-essay { min-height:170px; }
+    }
+    /* Essay on a phone: the page is one screen tall. The question scrolls in its own box, the answer fills the rest
+       and scrolls inside itself, and everything follows the visible area (--vvh) so the keyboard never covers the text. */
+    @media (max-width:640px) {
+        .ex-q.essay { display:flex; flex-direction:column; height:calc(var(--vvh, 100dvh) - 5.5rem); min-height:300px; padding-bottom:.75rem; }
+        /* The save button stays on screen, in the card, right under the answer, also while the keyboard is open. */
+        .ex-q.essay .ex-foot { position:static; flex:none; margin:.6rem 0 0; padding:.6rem 0 0; box-shadow:none; background:none; border-top:1px solid var(--border); }
+        .ex-q.essay .ex-foot .ex-btn { min-height:48px; }
+        .ex-q.essay .ex-qhead { margin-bottom:.6rem; }
+        .ex-q.essay .ex-text { flex:0 1 auto; max-height:34%; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; margin-bottom:.75rem; padding:.6rem .8rem; border:1px solid var(--border); border-radius:12px; background:var(--surf); font-size:1rem; line-height:1.55; -webkit-user-select:text; user-select:text; }
+        .ex-q.essay #q-essay-box { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
+        .ex-q.essay #q-essay-box:not([hidden]) { display:flex; }
+        .ex-q.essay .ex-essay { flex:1 1 0; min-height:96px; resize:none; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
+        .ex-q.essay .ex-hidekb { align-self:flex-end; margin-top:.5rem; }
+        body.kb .ex-q.essay { height:calc(var(--vvh, 100dvh) - 4.5rem); }
+        body.kb .ex-q.essay .ex-qhead { margin-bottom:.3rem; }
+        body.kb .ex-q.essay .ex-ring, body.kb .ex-q.essay .ex-ring svg { width:38px; height:38px; }
+        body.kb .ex-q.essay .ex-ring b { font-size:.7rem; }
+        body.kb .ex-q.essay .ex-text { max-height:20%; }
+        body.kb .ex-main { padding-bottom:.5rem; }
+    }
     @media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
     @media print { body { display:none !important; } }
     </style>
@@ -196,6 +223,7 @@
             <label for="q-essay" class="sr">Jawaban esai</label>
             <textarea class="ex-essay" id="q-essay" maxlength="5000" spellcheck="false" placeholder="Tulis jawabanmu di sini…"></textarea>
             <div class="ex-essay-meta"><span>Diketik sendiri, tidak bisa ditempel.</span><span id="q-count">0/5000</span></div>
+            <button type="button" class="ex-hidekb" id="q-hidekb"><i class="fas fa-keyboard" aria-hidden="true"></i> Tutup keyboard</button>
         </div>
         <div class="ex-foot">
             <small><i class="fas fa-circle-info" aria-hidden="true"></i> Jawaban terkirim otomatis saat waktu soal habis.</small>
@@ -234,7 +262,15 @@
     var $ = function (id) { return document.getElementById(id); };
     var screens = ['loading', 'ready', 'question', 'end'];
     var state = null, limit = 60, armed = false, busy = false, lastStrike = 0, qEnd = 0, closeEnd = 0;
-    var canFull = !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+    // Phones and tablets: full screen makes the on-screen keyboard cover the answer and its exit counted as leaving, so it is desktop only.
+    // Switching apps or tabs is still counted through visibilitychange.
+    var coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    var canFull = !coarse && !!(document.documentElement.requestFullscreen && document.fullscreenEnabled);
+    // The essay being typed survives a reload or a dropped connection on this device; it is removed once sent.
+    var draftPrefix = 'rx-draft:' + @json(auth()->id()) + ':' + urls.answer + ':';
+    function draftGet(i) { try { return localStorage.getItem(draftPrefix + i) || ''; } catch (e) { return ''; } }
+    function draftSet(i, v) { try { v ? localStorage.setItem(draftPrefix + i, v) : localStorage.removeItem(draftPrefix + i); } catch (e) {} }
+    function draftsClear() { try { Object.keys(localStorage).filter(function (k) { return k.indexOf(draftPrefix) === 0; }).forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {} }
 
     function show(name) { screens.forEach(function (s) { $('screen-' + s).hidden = s !== name; }); }
     function clock(s) {
@@ -279,6 +315,7 @@
         var texts = {
             done: ['Bagian ini selesai', 'Jawabanmu sudah tersimpan. Kembali ke jadwal untuk langsung lanjut ke bagian berikutnya, atau istirahat dulu selama bagian itu belum ditutup.', 'ok'],
             soon: ['Bagian ini belum dibuka', 'Bagian ini dibuka dalam ' + clock(s.opensIn) + '. Silakan kembali ke jadwal.', ''],
+            waiting: ['Selesaikan bagian sebelumnya dulu', 'Bagian ini dikerjakan setelah bagian sebelumnya selesai. Kembali ke jadwal untuk melanjutkan.', ''],
             closed: ['Bagian ini sudah ditutup', 'Waktu pengerjaan bagian ini sudah lewat.', 'warn'],
         }[s.status];
         $('end-title').textContent = texts[0];
@@ -310,7 +347,9 @@
             label.append(input, key, span); box.append(label);
         });
         $('q-essay-box').hidden = q.type !== 'essay';
-        $('q-essay').value = ''; $('q-count').textContent = '0/5000';
+        $('screen-question').classList.toggle('essay', q.type === 'essay');
+        var draft = q.type === 'essay' ? draftGet(s.index) : '';
+        $('q-essay').value = draft; $('q-count').textContent = draft.length + '/5000';
 
         drawStrikes(s);
 
@@ -351,7 +390,9 @@
     function submit() {
         if (busy || !state || state.status !== 'question') return;
         busy = true; $('btn-next').disabled = true;
-        send(urls.answer, { index: state.index, answer: answerValue() })
+        var sent = state.index;
+        send(urls.answer, { index: sent, answer: answerValue() })
+            .then(function (s) { draftSet(sent, ''); return s; })
             .then(render)
             .catch(function () { toast('Koneksi terputus. Mencoba lagi…'); setTimeout(function () { busy = false; submit(); }, 2000); return 'retry'; })
             .then(function (r) { if (r !== 'retry') busy = false; });
@@ -368,6 +409,7 @@
                 render(s);
             }
             if (s.status !== 'question') return;
+            if (s.restarted) draftsClear();
             if (s.restarted) warn('Bagian ini diulang dari awal', 'Kamu sudah melewati batas ' + s.maxWarnings + ' peringatan. Jawabanmu di bagian ini dikosongkan dan kamu mulai lagi dari soal pertama. Jam tutup tidak berubah.');
             else warn('Peringatan ' + s.violations + ' dari ' + s.maxWarnings, s.violations >= s.maxWarnings
                 ? 'Ini peringatan terakhir. Kalau keluar dari layar ujian sekali lagi, bagian ini diulang dari soal pertama.'
@@ -414,9 +456,31 @@
 
     // No copying the questions, and essays are typed, not pasted.
     ['copy', 'cut', 'contextmenu', 'dragstart', 'selectstart'].forEach(function (type) {
-        document.addEventListener(type, function (e) { if (e.target.id !== 'q-essay' || type === 'copy' || type === 'cut' || type === 'contextmenu') e.preventDefault(); });
+        // In the essay a long press (contextmenu on phones) must work to move the cursor and select text; cutting your own text is fine. Pasting stays blocked below.
+        document.addEventListener(type, function (e) { if (e.target.id !== 'q-essay' || type === 'copy' || (type === 'contextmenu' && !coarse)) e.preventDefault(); });
     });
-    $('q-essay').addEventListener('input', function () { $('q-count').textContent = this.value.length + '/5000'; countPicks(); });
+    $('q-essay').addEventListener('input', function () { $('q-count').textContent = this.value.length + '/5000'; draftSet(state.index, this.value); countPicks(); });
+    // Keyboard handling: bring the text into view when it opens, let the footer follow the page while it is open, and give a way to close it.
+    $('q-essay').addEventListener('focus', function () { setTimeout(function () { window.scrollTo(0, 0); }, 300); });
+    // Back button and accidental leaving: stay on the exam, the answer is not lost.
+    history.pushState({ ex: 1 }, '');
+    window.addEventListener('popstate', function () {
+        history.pushState({ ex: 1 }, '');
+        if (armed) toast('Tidak bisa kembali. Tekan Simpan & lanjut kalau sudah selesai; jawabanmu tersimpan otomatis.');
+    });
+    window.addEventListener('beforeunload', function (e) { if (armed) { e.preventDefault(); e.returnValue = ''; } });
+    $('q-hidekb').addEventListener('click', function () { $('q-essay').blur(); });
+    // Follow the visible area (it shrinks when the keyboard opens, on iOS too) and keep the card in view.
+    if (window.visualViewport) {
+        var vv = window.visualViewport, root = document.documentElement;
+        var fit = function () {
+            root.style.setProperty('--vvh', vv.height + 'px');
+            var open = window.innerHeight - vv.height > 120 || (document.activeElement === $('q-essay') && vv.height < screen.height * .75);
+            document.body.classList.toggle('kb', open && state && state.question && state.question.type === 'essay');
+            if (open) window.scrollTo(0, 0);
+        };
+        vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+    }
     ['paste', 'drop'].forEach(function (type) {
         $('q-essay').addEventListener(type, function (e) { e.preventDefault(); toast('Jawaban harus diketik sendiri.'); });
     });

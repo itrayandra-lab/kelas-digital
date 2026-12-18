@@ -171,6 +171,7 @@ class AssessmentExamController extends Controller
             $status = match (true) {
                 $this->handedIn($course, $section) => 'done',
                 $section->schedule(auth()->id()) === 'soon' => 'soon',
+                $section->schedule(auth()->id()) === 'waiting' => 'waiting',
                 $section->schedule() === 'closed' || ! $course->assessmentIsOpen() => 'closed',
                 default => 'ready',
             };

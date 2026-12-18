@@ -8,6 +8,7 @@
         $p['state'] = match (true) {
             $p['done'] => 'done',
             $s->schedule(auth()->id()) === 'soon' => 'soon',
+            $s->schedule(auth()->id()) === 'waiting' => 'waiting',
             $s->schedule() === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
             $p['started'] => 'going',
             default => 'ready',
@@ -233,6 +234,7 @@
                     @switch($p['state'])
                         @case('done')<span class="ar-tag done"><i class="fas fa-check" aria-hidden="true"></i> Selesai</span>@break
                         @case('missed')<span class="ar-tag missed">Terlewat</span>@break
+                        @case('waiting')<span class="ar-tag soon"><i class="fas fa-lock" aria-hidden="true"></i> Selesaikan bagian sebelumnya</span>@break
                         @case('soon')<span class="ar-tag soon"><i class="fas fa-lock" aria-hidden="true"></i> Belum dibuka</span>@break
                         @default
                             <a href="{{ $p['url'] }}" class="lx-btn">{{ $p['state'] === 'going' ? 'Lanjutkan' : ($s->is_profiling ? 'Isi form' : 'Mulai') }}</a>

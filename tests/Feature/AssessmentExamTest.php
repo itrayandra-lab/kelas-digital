@@ -83,6 +83,44 @@ class AssessmentExamTest extends TestCase
         $this->postJson($part('start', $essay))->assertJson(['status' => 'question', 'index' => 0]);
     }
 
+    public function test_parts_sharing_one_window_are_still_taken_in_order(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $this->travelTo(now()->setTime(14, 30));
+        $course = Course::create([
+            'title' => 'Satu Jendela', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner',
+        ]);
+        $parts = [];
+        foreach ([1, 2, 3] as $n) {
+            $parts[$n] = CourseSection::create(['course_id' => $course->id, 'title' => "Part $n", 'order' => $n,
+                'opens_at' => now()->setTime(14, 0), 'closes_at' => now()->setTime(18, 0)]);
+            $q = $parts[$n]->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => "Soal $n", 'order' => 1]);
+            $q->options()->createMany([['text' => 'Benar', 'is_correct' => true], ['text' => 'Salah', 'is_correct' => false]]);
+        }
+        $rina = User::factory()->create(['username' => 'rina2'])->assignRole('student');
+        Enrollment::create(['user_id' => $rina->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed']);
+        $this->actingAs($rina);
+        $route = fn (string $action, int $n) => route('assessment.'.$action, [$course->slug, $parts[$n]]);
+
+        // All three are inside their hours, but Part 3 and Part 2 wait for the part before them.
+        $this->postJson($route('start', 3))->assertJson(['status' => 'waiting']);
+        $this->postJson($route('start', 2))->assertJson(['status' => 'waiting']);
+        $this->assertSame(0, QuizAttempt::count());
+        $this->get(route('assessment.room', $course->slug))->assertOk()->assertSee('Selesaikan bagian sebelumnya');
+
+        // Part 1 is handed in: Part 2 opens, Part 3 still waits.
+        $first = $this->postJson($route('start', 1))->assertJson(['status' => 'question'])->json('question.options.0.id');
+        $this->postJson($route('start', 2))->assertJson(['status' => 'waiting']); // still in progress is not handed in
+        $this->postJson($route('answer', 1), ['index' => 0, 'answer' => $first]);
+        $this->postJson($route('start', 2))->assertJson(['status' => 'question']);
+        $this->postJson($route('start', 3))->assertJson(['status' => 'waiting']);
+
+        // A part nobody started but whose hours are over does not lock the rest.
+        $this->travelTo(now()->setTime(18, 0));
+        $this->getJson($route('state', 3))->assertJson(['status' => 'closed']);
+    }
+
     public function test_only_enrolled_participants_reach_the_exam(): void
     {
         $this->seed(RolePermissionSeeder::class);
@@ -105,10 +143,11 @@ class AssessmentExamTest extends TestCase
 
         $parts = [
             ['title' => 'Single Choice', 'start' => '14:45', 'end' => '15:25'],
-            ['title' => 'Essay', 'start' => '15:20', 'end' => '16:00'],
+            ['title' => 'Essay', 'start' => '16:00', 'end' => '15:20'],
         ];
+        // A part must end after it starts; parts may overlap each other (see the next save).
         $this->post(route('admin.assessments.store'), ['title' => 'Final', 'description' => '-', 'date' => '2026-12-17', 'parts' => $parts])
-            ->assertSessionHasErrors('parts.1.start');
+            ->assertSessionHasErrors('parts.1.end');
 
         $parts[1] = ['title' => 'Essay', 'start' => '16:30', 'end' => '17:10'];
         $this->post(route('admin.assessments.store'), ['title' => 'Final', 'description' => '-', 'date' => '2026-12-17', 'parts' => $parts])

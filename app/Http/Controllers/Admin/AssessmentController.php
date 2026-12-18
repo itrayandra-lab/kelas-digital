@@ -89,7 +89,7 @@ class AssessmentController extends Controller
         $sections = $assessment->sections()->with(['questions' => fn ($q) => $q->where('kind', 'post')->with('options')])->get()
             ->filter(fn ($s) => $s->is_profiling || $s->questions->isNotEmpty());
 
-        return view('admin.assessments.preview', ['assessment' => $assessment, 'sections' => $sections, 'form' => \App\Models\ProfilingResponse::sections()]);
+        return view('admin.assessments.preview', ['assessment' => $assessment, 'sections' => $sections, 'form' => ProfilingResponse::sections()]);
     }
 
     /**
@@ -415,11 +415,10 @@ class AssessmentController extends Controller
         ]);
 
         $errors = [];
+        // Parts may share or overlap a window (e.g. all open 14:00-18:00): participants still do them in order, each inside its own hours.
         foreach ($parts as $i => $p) {
             if ($p['opens_at'] && $p['closes_at'] && $p['closes_at']->lte($p['opens_at'])) {
                 $errors["parts.$i.end"] = "Jam selesai {$p['title']} harus setelah jam mulainya.";
-            } elseif ($i > 0 && $p['opens_at'] && $parts[$i - 1]['closes_at'] && $p['opens_at']->lt($parts[$i - 1]['closes_at'])) {
-                $errors["parts.$i.start"] = "{$p['title']} dimulai sebelum bagian sebelumnya selesai.";
             }
         }
         if ($errors) {

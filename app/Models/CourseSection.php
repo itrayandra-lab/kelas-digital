@@ -19,6 +19,8 @@ class CourseSection extends Model
         return match (true) {
             $this->opens_at && now()->lt($this->opens_at) => $userId && $this->earlierPartsDone($userId) ? 'open' : 'soon',
             $this->closes_at && now()->gte($this->closes_at) => 'closed',
+            // Hours may overlap, so the order is kept here: a part opens only once the earlier ones are handed in (or have closed).
+            $userId && ! $this->earlierPartsSettled($userId) => 'waiting',
             default => 'open',
         };
     }
@@ -36,6 +38,27 @@ class CourseSection extends Model
             && ProfilingResponse::where('user_id', $userId)->whereIn('section_id', $forms)->whereNotNull('submitted_at')->count() === $forms->count()
             && QuizAttempt::where('user_id', $userId)->whereIn('section_id', $exams)->where('kind', 'post')->where('status', '!=', 'in_progress')
                 ->distinct()->count('section_id') === $exams->count();
+    }
+
+    /**
+     * True when every earlier part is handed in (the profiling form submitted, an exam no longer in progress) or already closed,
+     * so a participant who missed a part is not locked out of the rest. Vacuously true for the first part.
+     */
+    public function earlierPartsSettled(int $userId): bool
+    {
+        $earlier = static::where('course_id', $this->course_id)
+            ->where(fn ($q) => $q->where('order', '<', $this->order)->orWhere(fn ($q) => $q->where('order', $this->order)->where('id', '<', $this->id)))
+            ->get();
+        $withTest = CourseQuestion::whereIn('section_id', $earlier->pluck('id'))->where('kind', 'post')->distinct()->pluck('section_id');
+        $forms = ProfilingResponse::where('user_id', $userId)->whereNotNull('submitted_at')->pluck('section_id');
+        $handedIn = QuizAttempt::where('user_id', $userId)->whereIn('section_id', $earlier->pluck('id'))->where('kind', 'post')
+            ->where('status', '!=', 'in_progress')->pluck('section_id');
+
+        return $earlier->every(fn (self $s) => match (true) {
+            $s->is_profiling => $forms->contains($s->id) || $s->schedule() === 'closed',
+            ! $withTest->contains($s->id) => true, // parts without questions are skipped by the room too
+            default => $handedIn->contains($s->id) || $s->schedule() === 'closed',
+        });
     }
 
     /** Seconds until the part closes, or null when it has no closing time. */
