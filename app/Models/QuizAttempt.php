@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\GradeEssayAnswers;
 use App\Support\EssayGrader;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -189,7 +190,7 @@ class QuizAttempt extends Model
 
         // Only after the answers are saved: with a sync queue the job runs at once and must see them.
         if ($finished && $this->isPending()) {
-            \App\Jobs\GradeEssayAnswers::dispatch($this->id);
+            GradeEssayAnswers::dispatch($this->id);
         }
     }
 
@@ -230,10 +231,15 @@ class QuizAttempt extends Model
             }
 
             if ($result = $grader->grade($q->question, (string) $q->answer_key, $answer, $q->rubric)) {
-                $marks[$q->id] = $result['score'];
                 if (isset($result['criteria'])) {
                     $rubrics[$q->id] = $result['criteria'];
                 }
+                if (! empty($result['ie'])) {
+                    $feedback[$q->id] = 'IE: sebagian kriteria kurang bukti, perlu review manusia. '.$result['reason'].' (dinilai AI via '.$result['provider'].')';
+
+                    continue;
+                }
+                $marks[$q->id] = $result['score'];
                 $feedback[$q->id] = 'Skor '.round($result['score'] * 100).'/100. '.$result['reason'].' (dinilai AI via '.$result['provider'].')';
             }
         }
