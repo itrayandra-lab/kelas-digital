@@ -15,6 +15,7 @@ use App\Http\Controllers\Admin\HeroSliderController as AdminHeroSliderController
 use App\Http\Controllers\Admin\HomepageController as AdminHomepageController;
 use App\Http\Controllers\Admin\InstitutionController as AdminInstitutionController;
 use App\Http\Controllers\Admin\PaymentController as AdminPaymentController;
+use App\Http\Controllers\Admin\ProfilingFormController as AdminProfilingFormController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ShareDomainController;
 use App\Http\Controllers\Admin\SiteSettingsController;
@@ -218,8 +219,8 @@ Route::prefix('admin')
             Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
             Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
             Route::get('assessments/{assessment}/coba', 'preview')->name('assessments.preview');
-            Route::post('assessments/{assessment}/coba', 'previewScore')->name('assessments.preview.score');
-            Route::controller(AssessmentSimulationController::class)->prefix('assessments/{assessment}/simulasi')->group(function () {
+            Route::post('assessments/{assessment}/coba', 'previewScore')->middleware('throttle:10,1')->name('assessments.preview.score');
+            Route::controller(AssessmentSimulationController::class)->scopeBindings()->prefix('assessments/{assessment}/simulasi')->group(function () {
                 Route::get('/', 'room')->name('assessments.simulation');
                 Route::post('/ulang', 'reset')->name('assessments.simulation.reset');
                 Route::get('/bagian/{section}', 'exam')->name('assessments.simulation.exam');
@@ -241,7 +242,7 @@ Route::prefix('admin')
         });
 
         // Employee Profiling Form: the questions themselves, editable without a programmer.
-        Route::middleware('can:manage assessments')->controller(App\Http\Controllers\Admin\ProfilingFormController::class)->prefix('form-profil')->name('profiling.')->group(function () {
+        Route::middleware('can:manage assessments')->controller(AdminProfilingFormController::class)->prefix('form-profil')->name('profiling.')->group(function () {
             Route::get('/', 'index')->name('index');
             Route::get('unduh', 'export')->name('export');
             Route::post('unggah', 'import')->middleware('throttle:10,1')->name('import');

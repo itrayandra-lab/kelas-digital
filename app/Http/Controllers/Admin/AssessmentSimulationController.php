@@ -40,7 +40,7 @@ class AssessmentSimulationController extends Controller
 
     public function exam(Course $assessment, CourseSection $section)
     {
-        abort_unless($section->course_id === $assessment->id && ! $section->is_profiling, 404);
+        abort_if($section->is_profiling, 404);
         $questions = $section->testQuestions('post')->get(['id', 'course_id', 'type', 'duration_seconds']);
         $route = fn ($name) => route("admin.assessments.simulation.$name", [$assessment, $section]);
 

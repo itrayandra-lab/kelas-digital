@@ -170,6 +170,11 @@ class AssessmentExamTest extends TestCase
         $this->post(route('admin.assessments.simulation.reset', $course));
         $this->getJson($url('state'))->assertJson(['status' => 'ready']);
         $this->assertSame(0, QuizAttempt::count());
+
+        // A part of another assessment is not found under this one.
+        $otherCourse = Course::create(['title' => 'Assessment lain'] + $course->only(['instructor', 'description', 'course_type', 'price', 'is_assessment', 'thumbnail', 'trailer_video_id', 'level']));
+        $other = CourseSection::create(['course_id' => $otherCourse->id, 'title' => 'Lain', 'order' => 1]);
+        $this->getJson(route('admin.assessments.simulation.state', [$course, $other]))->assertNotFound();
     }
 
     public function test_only_enrolled_participants_reach_the_exam(): void
