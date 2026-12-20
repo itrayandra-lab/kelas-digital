@@ -257,7 +257,6 @@ class Course extends Model
             })->values();
     }
 
-    /** An assessment can only be started between its opening and closing time (either may be empty). */
     /** An assessment with no date and no part hours is still being planned: participants do not see it yet. */
     public function isScheduled(): bool
     {
@@ -265,6 +264,7 @@ class Course extends Model
             || $this->sections()->where(fn ($q) => $q->whereNotNull('opens_at')->orWhereNotNull('closes_at'))->exists();
     }
 
+    /** An assessment can only be started once scheduled, between its opening and closing time (either may be empty). */
     public function assessmentIsOpen(): bool
     {
         return $this->isScheduled() && (! $this->assessment_start_datetime || now()->gte($this->assessment_start_datetime))

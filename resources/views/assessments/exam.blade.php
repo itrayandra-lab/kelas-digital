@@ -129,12 +129,10 @@
     .ex-hidekb { display:none; align-items:center; gap:.4rem; min-height:40px; padding:.4rem .8rem; border:1.5px solid var(--border); border-radius:10px; background:#fff; color:var(--ink-2); font:inherit; font-size:.85rem; font-weight:700; }
     @media (pointer:coarse) { .ex-hidekb { display:inline-flex; } }
     .ex-essay { scroll-margin-top:90px; scroll-margin-bottom:24px; }
-    @media (max-width:640px) {
-        .ex-essay { min-height:170px; }
-    }
     /* Essay on a phone: the page is one screen tall. The question scrolls in its own box, the answer fills the rest
        and scrolls inside itself, and everything follows the visible area (--vvh) so the keyboard never covers the text. */
     @media (max-width:640px) {
+        .ex-essay { min-height:170px; }
         .ex-q.essay { display:flex; flex-direction:column; height:calc(var(--vvh, 100dvh) - 5.5rem); min-height:300px; padding-bottom:.75rem; }
         /* The save button stays on screen, in the card, right under the answer, also while the keyboard is open. */
         .ex-q.essay .ex-foot { position:static; flex:none; margin:.6rem 0 0; padding:.6rem 0 0; box-shadow:none; background:none; border-top:1px solid var(--border); }
@@ -142,7 +140,6 @@
         .ex-q.essay .ex-qhead { margin-bottom:.6rem; }
         .ex-q.essay .ex-text { flex:0 1 auto; max-height:34%; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; margin-bottom:.75rem; padding:.6rem .8rem; border:1px solid var(--border); border-radius:12px; background:var(--surf); font-size:1rem; line-height:1.55; -webkit-user-select:text; user-select:text; }
         .ex-q.essay #q-essay-box { flex:1 1 0; min-height:0; display:flex; flex-direction:column; }
-        .ex-q.essay #q-essay-box:not([hidden]) { display:flex; }
         .ex-q.essay .ex-essay { flex:1 1 0; min-height:96px; resize:none; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; }
         .ex-q.essay .ex-hidekb { align-self:flex-end; margin-top:.5rem; }
         body.kb .ex-q.essay { height:calc(var(--vvh, 100dvh) - 4.5rem); }
@@ -409,9 +406,10 @@
                 render(s);
             }
             if (s.status !== 'question') return;
-            if (s.restarted) draftsClear();
-            if (s.restarted) warn('Bagian ini diulang dari awal', 'Kamu sudah melewati batas ' + s.maxWarnings + ' peringatan. Jawabanmu di bagian ini dikosongkan dan kamu mulai lagi dari soal pertama. Jam tutup tidak berubah.');
-            else warn('Peringatan ' + s.violations + ' dari ' + s.maxWarnings, s.violations >= s.maxWarnings
+            if (s.restarted) {
+                draftsClear();
+                warn('Bagian ini diulang dari awal', 'Kamu sudah melewati batas ' + s.maxWarnings + ' peringatan. Jawabanmu di bagian ini dikosongkan dan kamu mulai lagi dari soal pertama. Jam tutup tidak berubah.');
+            } else warn('Peringatan ' + s.violations + ' dari ' + s.maxWarnings, s.violations >= s.maxWarnings
                 ? 'Ini peringatan terakhir. Kalau keluar dari layar ujian sekali lagi, bagian ini diulang dari soal pertama.'
                 : 'Tercatat: ' + reason + '. Tetap di layar ini sampai bagian selesai.');
         }).catch(function () {});
