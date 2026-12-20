@@ -171,11 +171,10 @@ class AssessmentExamController extends Controller
         ];
 
         if (! $attempt?->isInProgress()) {
+            $schedule = $this->handedIn($course, $section) ? 'done' : $section->schedule(auth()->id());
             $status = match (true) {
-                $this->handedIn($course, $section) => 'done',
-                $section->schedule(auth()->id()) === 'soon' => 'soon',
-                $section->schedule(auth()->id()) === 'waiting' => 'waiting',
-                $section->schedule() === 'closed' || ! $course->assessmentIsOpen() => 'closed',
+                in_array($schedule, ['done', 'soon', 'waiting'], true) => $schedule,
+                $schedule === 'closed' || ! $course->assessmentIsOpen() => 'closed',
                 default => 'ready',
             };
 

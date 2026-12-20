@@ -4,13 +4,13 @@
 @php
     $open = $course->assessmentIsOpen();
     $rows = $parts->map(function ($p) use ($open) {
-        $s = $p['section'];
+        // Worked out once per part: each call runs a few queries for the participant's earlier parts.
+        $schedule = ($sim ?? false) || $p['done'] ? null : $p['section']->schedule(auth()->id());
         $p['state'] = match (true) {
             ($sim ?? false) => $p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
             $p['done'] => 'done',
-            $s->schedule(auth()->id()) === 'soon' => 'soon',
-            $s->schedule(auth()->id()) === 'waiting' => 'waiting',
-            $s->schedule() === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
+            in_array($schedule, ['soon', 'waiting'], true) => $schedule,
+            $schedule === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
             $p['started'] => 'going',
             default => 'ready',
         };
