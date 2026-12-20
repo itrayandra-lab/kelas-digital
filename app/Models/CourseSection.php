@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class CourseSection extends Model
 {
@@ -25,40 +26,39 @@ class CourseSection extends Model
         };
     }
 
+    /** Every earlier part is handed in, so this one may open before its hour. False when there is no earlier part. */
     public function earlierPartsDone(int $userId): bool
     {
-        $earlier = static::where('course_id', $this->course_id)
-            ->where(fn ($q) => $q->where('order', '<', $this->order)->orWhere(fn ($q) => $q->where('order', $this->order)->where('id', '<', $this->id)))
-            ->get(['id', 'is_profiling']);
-        $forms = $earlier->where('is_profiling', true)->pluck('id');
-        // Parts without questions are skipped by the room too, so they never hold anyone back.
-        $exams = CourseQuestion::whereIn('section_id', $earlier->where('is_profiling', false)->pluck('id'))->where('kind', 'post')->distinct()->pluck('section_id');
+        $parts = $this->earlierParts($userId);
 
-        return $forms->count() + $exams->count() > 0
-            && ProfilingResponse::where('user_id', $userId)->whereIn('section_id', $forms)->whereNotNull('submitted_at')->count() === $forms->count()
-            && QuizAttempt::where('user_id', $userId)->whereIn('section_id', $exams)->where('kind', 'post')->where('status', '!=', 'in_progress')
-                ->distinct()->count('section_id') === $exams->count();
+        return $parts->isNotEmpty() && $parts->every(fn (array $p) => $p['handed_in']);
     }
 
     /**
-     * True when every earlier part is handed in (the profiling form submitted, an exam no longer in progress) or already closed,
-     * so a participant who missed a part is not locked out of the rest. Vacuously true for the first part.
+     * True when every earlier part is handed in or already closed, so a participant who missed a part is not locked out
+     * of the rest. Vacuously true for the first part.
      */
     public function earlierPartsSettled(int $userId): bool
+    {
+        return $this->earlierParts($userId)->every(fn (array $p) => $p['handed_in'] || $p['section']->schedule() === 'closed');
+    }
+
+    /**
+     * The earlier parts that count, each with whether this participant handed it in (the profiling form submitted, an exam
+     * no longer in progress). Parts without questions are skipped by the room too, so they never hold anyone back.
+     */
+    private function earlierParts(int $userId): Collection
     {
         $earlier = static::where('course_id', $this->course_id)
             ->where(fn ($q) => $q->where('order', '<', $this->order)->orWhere(fn ($q) => $q->where('order', $this->order)->where('id', '<', $this->id)))
             ->get();
-        $withTest = CourseQuestion::whereIn('section_id', $earlier->pluck('id'))->where('kind', 'post')->distinct()->pluck('section_id');
-        $forms = ProfilingResponse::where('user_id', $userId)->whereNotNull('submitted_at')->pluck('section_id');
-        $handedIn = QuizAttempt::where('user_id', $userId)->whereIn('section_id', $earlier->pluck('id'))->where('kind', 'post')
-            ->where('status', '!=', 'in_progress')->pluck('section_id');
+        $ids = $earlier->pluck('id');
+        $withTest = CourseQuestion::whereIn('section_id', $ids)->where('kind', 'post')->distinct()->pluck('section_id');
+        $handedIn = ProfilingResponse::where('user_id', $userId)->whereIn('section_id', $ids)->whereNotNull('submitted_at')->pluck('section_id')
+            ->merge(QuizAttempt::where('user_id', $userId)->whereIn('section_id', $ids)->where('kind', 'post')->where('status', '!=', 'in_progress')->pluck('section_id'));
 
-        return $earlier->every(fn (self $s) => match (true) {
-            $s->is_profiling => $forms->contains($s->id) || $s->schedule() === 'closed',
-            ! $withTest->contains($s->id) => true, // parts without questions are skipped by the room too
-            default => $handedIn->contains($s->id) || $s->schedule() === 'closed',
-        });
+        return $earlier->filter(fn (self $s) => $s->is_profiling || $withTest->contains($s->id))
+            ->map(fn (self $s) => ['section' => $s, 'handed_in' => $handedIn->contains($s->id)])->values();
     }
 
     /** Seconds until the part closes, or null when it has no closing time. */
