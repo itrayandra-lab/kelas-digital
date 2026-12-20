@@ -18,7 +18,7 @@ class EssayGrader
      * With a rubric the AI scores each criterion and the weighting is done here, so the total can be checked.
      *
      * @param  array<int, array{name: string, weight: int, description?: string}>|null  $rubric
-     * @return array{score: float, reason: string, provider: string, criteria?: array<int, array{name: string, weight: int, score: int, reason: string}>}|null  score is 0 to 1
+     * @return array{score: float, reason: string, provider: string, criteria?: array<int, array{name: string, weight: int, score: int, reason: string}>}|null score is 0 to 1
      */
     public function grade(string $question, string $answerKey, string $answer, ?array $rubric = null): ?array
     {
@@ -135,6 +135,8 @@ TXT;
             'score' => self::total($criteria),
             'reason' => mb_substr((string) ($data['alasan'] ?? ''), 0, 500),
             'criteria' => $criteria,
+            // IE (insufficient evidence) is not a 0: the essay waits for a person instead of getting an automatic mark.
+            'ie' => (bool) array_filter($scores, fn ($s) => ! empty($s['ie'])),
         ];
     }
 

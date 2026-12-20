@@ -11,8 +11,10 @@ use App\Models\Expert;
 use App\Models\Lesson;
 use App\Models\QuizAttempt;
 use App\Models\User;
-use Database\Seeders\RolePermissionSeeder;
 use App\Support\CourseProgress;
+use App\Support\EssayGrader;
+use App\Support\QuestionImport;
+use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -293,7 +295,7 @@ class CourseLearningFlowTest extends TestCase
             ->assertSessionHasErrors('answer_key');
         $this->get(route('admin.curriculum.show', $this->course).'?tab=tes')
             ->assertSee('Pertanyaan panjang yang diketik')
-            ->assertSee("adding: true", false);
+            ->assertSee('adding: true', false);
     }
 
     public function test_question_timer_is_enforced_by_the_server(): void
@@ -527,7 +529,7 @@ class CourseLearningFlowTest extends TestCase
 
         // Through the AI path, exactly as a learner's submission is finished.
         Http::fake(['*' => Http::response(['choices' => [['message' => ['content' => '{"skor": 55, "alasan": "Mendekati."}']]]])]);
-        $attempt->finish(collect([$multi, $essay]), $this->course->fresh()->fill(['post_test_pass_score' => 60]), app(\App\Support\EssayGrader::class));
+        $attempt->finish(collect([$multi, $essay]), $this->course->fresh()->fill(['post_test_pass_score' => 60]), app(EssayGrader::class));
 
         $this->assertSame('graded', $attempt->status);
         $this->assertSame(62, $attempt->score); // 2/3 of the 60% for choices + 0.55 of the 40% for essays
@@ -551,11 +553,19 @@ class CourseLearningFlowTest extends TestCase
         });
 
         // A reply that skips a criterion is refused by both providers: an admin marks it.
-        $attempt->finish($attempt->questions(), $this->course, app(\App\Support\EssayGrader::class));
+        $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
         $this->assertSame('pending', $attempt->status);
 
-        $criteria[] = ['skor' => 50, 'alasan' => 'Kurang konkret.'];
-        $attempt->finish($attempt->questions(), $this->course, app(\App\Support\EssayGrader::class));
+        // IE on any criterion is not a 0: the essay keeps the AI's criteria but waits for an admin's mark.
+        $criteria[] = ['skor' => 0, 'ie' => true, 'alasan' => 'Tidak ada solusi.'];
+        $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
+        $this->assertSame('pending', $attempt->status);
+        $this->assertArrayNotHasKey($essay->id, (array) $attempt->essay_marks);
+        $this->assertStringStartsWith('IE:', $attempt->ai_feedback[$essay->id]);
+        $this->assertCount(2, $attempt->essay_rubric[$essay->id]);
+
+        $criteria[1] = ['skor' => 50, 'alasan' => 'Kurang konkret.'];
+        $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
         $attempt->save();
         Http::assertSent(fn ($request) => str_contains($request->body(), 'Pemahaman'));
         $this->assertSame(71, $attempt->score); // 80 × 70% + 50 × 30%
@@ -580,13 +590,13 @@ class CourseLearningFlowTest extends TestCase
     public function test_rubric_tables_are_read_from_the_test_document(): void
     {
         // Four columns: criterion, weight, a "good" and a "needs work" descriptor.
-        $rubric = \App\Support\QuestionImport::rubric([
+        $rubric = QuestionImport::rubric([
             'RUBRIK PENILAIAN', 'DIMENSI', 'BOBOT', 'BAIK', 'KURANG',
             '1. Akurasi', '60%', 'Tepat.', 'Meleset.',
             '2. Bahasa', '40%', 'Rapi.', 'Berantakan.',
         ]);
         $this->assertSame([['name' => 'Akurasi', 'weight' => 60, 'description' => 'Tepat. Meleset.'], ['name' => 'Bahasa', 'weight' => 40, 'description' => 'Rapi. Berantakan.']], $rubric);
-        $this->assertNull(\App\Support\QuestionImport::rubric(['Rubrik', 'Akurasi', '60%', 'Tepat.']));
+        $this->assertNull(QuestionImport::rubric(['Rubrik', 'Akurasi', '60%', 'Tepat.']));
     }
 
     /** As in a school exam: choices and essays are scored apart and combined by the class's essay weight. */

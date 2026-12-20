@@ -112,7 +112,7 @@ class AssessmentController extends Controller
             $text = trim((string) $answer);
             $result = $text !== '' && trim((string) $q->answer_key) !== '' ? $grader->grade($q->question, (string) $q->answer_key, $text, $q->rubric) : null;
             $out[$q->id] = $result
-                ? ['credit' => $result['score'], 'note' => $result['reason'], 'criteria' => $result['criteria'] ?? null]
+                ? ['credit' => empty($result['ie']) ? $result['score'] : null, 'note' => (empty($result['ie']) ? '' : 'IE: perlu review manusia. ').$result['reason'], 'criteria' => $result['criteria'] ?? null]
                 : ['credit' => null, 'note' => $text === '' ? 'IE: tidak ada jawaban untuk dinilai.' : 'Penilai AI tidak tersedia (cek API key); di ujian nyata essay ini menunggu review admin.'];
         }
 
