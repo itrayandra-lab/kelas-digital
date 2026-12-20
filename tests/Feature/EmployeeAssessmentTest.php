@@ -11,6 +11,7 @@ use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -120,7 +121,7 @@ class EmployeeAssessmentTest extends TestCase
         $email = 'budi@raycorp.test';
         $signIn()->assertRedirect('/dashboard');
         $this->assertAuthenticatedAs($squatter);
-        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Rahasia123!', $squatter->fresh()->password));
+        $this->assertFalse(Hash::check('Rahasia123!', $squatter->fresh()->password));
     }
 
     public function test_admin_can_manually_create_an_employee_linked_to_an_existing_user(): void
@@ -130,7 +131,7 @@ class EmployeeAssessmentTest extends TestCase
         $admin = User::factory()->create(['username' => 'admin1'])->assignRole('admin');
         $account = User::factory()->create([
             'name' => 'Dewi Contoh', 'username' => 'dewi20001', 'email' => 'dewi@contoh.test',
-            'password' => \Illuminate\Support\Facades\Hash::make('rahasia123'),
+            'password' => Hash::make('rahasia123'),
         ]);
         $passwordBefore = $account->password;
         $usersBefore = User::count();
@@ -339,6 +340,15 @@ class EmployeeAssessmentTest extends TestCase
 
         $this->get(route('assessment.exam', [$course->slug, $part]))->assertOk()->assertSee('Baca dulu')->assertSee('Kerjakan dengan teliti.')->assertSee('Buka petunjuk (PDF)');
         $this->get(route('course.lesson.pdf', [$course->slug, $pdf]))->assertOk();
+
+        // The next part in the same window waits for this one, and so do its pages; the admin may open them any time.
+        $second = CourseSection::create(['course_id' => $course->id, 'title' => 'Multiple Choice', 'order' => 2,
+            'opens_at' => now()->setTime(14, 45), 'closes_at' => now()->setTime(15, 25)]);
+        $second->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => 'Soal 2?', 'order' => 1]);
+        $laterPdf = $second->lessons()->create(['course_id' => $course->id, 'title' => 'Petunjuk 2', 'type' => 'pdf', 'pdf_path' => 'lesson-pdfs/petunjuk.pdf', 'order' => 1]);
+        $this->get(route('course.lesson.pdf', [$course->slug, $laterPdf]))->assertForbidden();
+        $this->actingAs(User::factory()->create(['username' => 'pdfadmin'])->assignRole('admin'))
+            ->get(route('course.lesson.pdf', [$course->slug, $laterPdf]))->assertOk();
     }
 
     public function test_human_framework_adds_the_twelve_dimensions_once_without_weights(): void

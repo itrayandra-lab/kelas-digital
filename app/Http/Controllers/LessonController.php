@@ -120,8 +120,10 @@ class LessonController extends Controller
         $user = auth()->user();
 
         abort_unless($lesson->course_id === $course->id && $lesson->isPdf() && $lesson->pdf_path, 404);
-        // An assessment's instruction pages open on the part's start screen, not one after another like class lessons.
-        abort_unless(CourseProgress::canStart($user, $course) && ($course->is_assessment ? $lesson->section?->schedule($user->id) !== 'soon' : (new CourseProgress($course, $user))->isUnlocked($lesson)), 403);
+        // An assessment's instruction pages open on the part's start screen, not one after another like class lessons:
+        // not before the part's turn for a participant, any time for the admin (e.g. in the participant simulation).
+        $partsTurn = fn () => $course->isManageableBy($user) || ! in_array($lesson->section?->schedule($user->id), ['soon', 'waiting'], true);
+        abort_unless(CourseProgress::canStart($user, $course) && ($course->is_assessment ? $partsTurn() : (new CourseProgress($course, $user))->isUnlocked($lesson)), 403);
 
         return response()->file(Storage::disk('local')->path($lesson->pdf_path), [
             'Content-Type' => 'application/pdf',
