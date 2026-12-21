@@ -10,7 +10,8 @@ class Spreadsheet
 {
     public static function grid(string $path, string $extension): array
     {
-        return strtolower($extension) === 'csv' ? self::csv($path) : self::xlsx($path);
+        // Anything that is not .xlsx (.csv, or a CSV saved as .txt) is read as text.
+        return strtolower($extension) === 'xlsx' ? self::xlsx($path) : self::csv($path);
     }
 
     private static function csv(string $path): array

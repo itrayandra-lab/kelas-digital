@@ -54,10 +54,9 @@ class ProfilingFormController extends Controller
             'file.max' => 'File paling besar 2 MB.',
         ]);
         $file = $request->file('file');
-        $extension = strtolower($file->getClientOriginalExtension()) === 'xlsx' ? 'xlsx' : 'csv';
 
         try {
-            $steps = ProfilingSheet::read(Spreadsheet::grid($file->getRealPath(), $extension));
+            $steps = ProfilingSheet::read(Spreadsheet::grid($file->getRealPath(), $file->getClientOriginalExtension()));
         } catch (\RuntimeException $e) {
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }

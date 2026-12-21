@@ -109,5 +109,10 @@ class HomepageAdminTest extends TestCase
 
         $download = $this->actingAs($admin)->get(route('admin.homepage.faq.export'))->streamedContent();
         $this->assertStringContainsString('"Ada sertifikat?";"Ada; untuk kelas berbayar."', $download);
+
+        // A CSV saved as .txt (allowed by the upload rule) is read as CSV too.
+        $this->actingAs($admin)->post(route('admin.homepage.faq.import'), ['file' => UploadedFile::fake()->createWithContent('faq.txt', "Pertanyaan;Jawaban\nBisa dari HP?;Bisa.\n")])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Bisa dari HP?', Setting::faq()[0]['q']);
     }
 }
