@@ -161,7 +161,7 @@ class AssessmentExamTest extends TestCase
         $this->actingAs($admin);
         $url = fn (string $n) => route("admin.assessments.simulation.$n", [$course, $section]);
 
-        $this->get(route('admin.assessments.simulation', $course))->assertOk()->assertSee('Mode simulasi admin')->assertSee('Part 1');
+        $this->get(route('admin.assessments.simulation', $course))->assertOk()->assertSee('Mode simulasi admin')->assertSee('Part 1')->assertDontSee('Terlewat');
         $this->get($url('exam'))->assertOk();
         $this->postJson($url('start'))->assertJson(['status' => 'question', 'index' => 0, 'total' => 2]);
         $this->postJson($url('answer'), ['index' => 0, 'answer' => 1])->assertJson(['index' => 1]);

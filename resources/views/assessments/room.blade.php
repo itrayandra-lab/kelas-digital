@@ -3,11 +3,12 @@
 
 @php
     $open = $course->assessmentIsOpen();
-    $rows = $parts->map(function ($p) use ($open) {
+    $sim ??= false;
+    $rows = $parts->map(function ($p) use ($open, $sim) {
         // Worked out once per part: each call runs a few queries for the participant's earlier parts.
-        $schedule = ($sim ?? false) || $p['done'] ? null : $p['section']->schedule(auth()->id());
+        $schedule = $sim || $p['done'] ? null : $p['section']->schedule(auth()->id());
         $p['state'] = match (true) {
-            ($sim ?? false) => $p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
+            $sim => $p['done'] ? 'done' : ($p['started'] ? 'going' : 'ready'),
             $p['done'] => 'done',
             in_array($schedule, ['soon', 'waiting'], true) => $schedule,
             $schedule === 'closed' || ! $open => $p['started'] ? 'done' : 'missed',
@@ -126,7 +127,7 @@
 
 @section('content')
 <div class="ar">
-    @if($sim ?? false)
+    @if($sim)
         <div style="margin-bottom:1rem;padding:.75rem 1rem;border-radius:12px;background:#fef3c7;color:#92400e;font-weight:600;display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between;">
             <span><i class="fas fa-vial" aria-hidden="true"></i> Mode simulasi admin: jadwal diabaikan, tidak ada jawaban yang disimpan.</span>
             <form method="POST" action="{{ route('admin.assessments.simulation.reset', $course) }}" style="margin:0;">@csrf<button class="lx-btn ghost" type="submit">Ulangi dari awal</button></form>
