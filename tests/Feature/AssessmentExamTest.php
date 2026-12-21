@@ -157,11 +157,15 @@ class AssessmentExamTest extends TestCase
             $q = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => "Soal $n", 'order' => $n]);
             $q->options()->createMany([['text' => 'Benar', 'is_correct' => true], ['text' => 'Salah', 'is_correct' => false]]);
         }
+        $second = CourseSection::create(['course_id' => $course->id, 'title' => 'Part 2', 'order' => 2]);
+        $second->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'essay', 'question' => 'Esai', 'order' => 1]);
         $admin = User::factory()->create(['username' => 'adm'])->assignRole('admin');
         $this->actingAs($admin);
         $url = fn (string $n) => route("admin.assessments.simulation.$n", [$course, $section]);
 
-        $this->get(route('admin.assessments.simulation', $course))->assertOk()->assertSee('Mode simulasi admin')->assertSee('Part 1')->assertDontSee('Terlewat');
+        // Every part is open in the simulation, none locked behind the one before it.
+        $this->get(route('admin.assessments.simulation', $course))->assertOk()->assertSee('Mode simulasi admin')->assertSee('Part 1')
+            ->assertSee('Part 2')->assertDontSee('Terlewat')->assertDontSee('Selesaikan bagian sebelumnya');
         $this->get($url('exam'))->assertOk();
         $this->postJson($url('start'))->assertJson(['status' => 'question', 'index' => 0, 'total' => 2]);
         $this->postJson($url('answer'), ['index' => 0, 'answer' => 1])->assertJson(['index' => 1]);
@@ -175,6 +179,23 @@ class AssessmentExamTest extends TestCase
         $otherCourse = Course::create(['title' => 'Assessment lain'] + $course->only(['instructor', 'description', 'course_type', 'price', 'is_assessment', 'thumbnail', 'trailer_video_id', 'level']));
         $other = CourseSection::create(['course_id' => $otherCourse->id, 'title' => 'Lain', 'order' => 1]);
         $this->getJson(route('admin.assessments.simulation.state', [$course, $other]))->assertNotFound();
+    }
+
+    public function test_a_participant_never_sees_a_score_or_pass_mark_for_an_assessment(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $course = Course::create([
+            'title' => 'Asesmen Rahasia', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'assessment_start_datetime' => now()->subHour(),
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner', 'access_code' => 'RAYA-RHS',
+        ]);
+        $section = CourseSection::create(['course_id' => $course->id, 'title' => 'Bagian 1', 'order' => 1]);
+        $user = User::factory()->create(['username' => 'rahasia1'])->assignRole('student');
+        Enrollment::create(['user_id' => $user->id, 'course_id' => $course->id, 'status' => 'active', 'payment_status' => 'completed']);
+        QuizAttempt::create(['user_id' => $user->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post', 'status' => 'graded', 'score' => 87, 'passed' => true, 'answers' => []]);
+        $this->actingAs($user);
+
+        $this->get(route('dashboard.assessments'))->assertOk()->assertDontSee('nilai 87');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Lulus')->assertDontSee('Belum lulus')->assertDontSee('>87<', false);
     }
 
     public function test_only_enrolled_participants_reach_the_exam(): void

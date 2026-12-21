@@ -41,13 +41,14 @@ class QuizAttempt extends Model
     protected $fillable = [
         'user_id', 'course_id', 'section_id', 'kind', 'status', 'current_index', 'question_started_at',
         'violations', 'restarts', 'violated_at', 'violation_log',
-        'score', 'passed', 'answers', 'essay_marks', 'essay_rubric', 'ai_feedback', 'reviewed_at',
+        'score', 'passed', 'answers', 'essay_marks', 'essay_detail', 'essay_rubric', 'ai_feedback', 'reviewed_at',
     ];
 
     protected $casts = [
         'passed' => 'boolean',
         'answers' => 'array',
         'essay_marks' => 'array',
+        'essay_detail' => 'array',
         'essay_rubric' => 'array',
         'ai_feedback' => 'array',
         'question_started_at' => 'datetime',

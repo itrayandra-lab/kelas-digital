@@ -55,6 +55,8 @@ class AssessmentResults
 
                         continue;
                     }
+                    $earned['part:'.$sectionId] = ($earned['part:'.$sectionId] ?? 0) + $credit;
+                    $count['part:'.$sectionId] = ($count['part:'.$sectionId] ?? 0) + 1;
                     $pillar = $pillarOf[$question->dimension_id] ?? null;
                     foreach (array_filter(['all', $question->dimension_id ?? 'none', $pillar ? 'pillar:'.$pillar : null]) as $key) {
                         $earned[$key] = ($earned[$key] ?? 0) + $credit;
@@ -72,6 +74,7 @@ class AssessmentResults
                 'parts' => $handedIn->count(),
                 'scores' => $scores,
                 'pillars' => $pillars->mapWithKeys(fn ($p) => [$p => $percent('pillar:'.$p)]),
+                'partScores' => $bySection->keys()->mapWithKeys(fn ($id) => [$id => $percent('part:'.$id)])->all(),
                 'final' => $weighted->isNotEmpty()
                     ? round($weighted->sum(fn ($d) => $d->weight * $scores[$d->id]) / $weighted->sum('weight'), 1)
                     : $percent('all'),

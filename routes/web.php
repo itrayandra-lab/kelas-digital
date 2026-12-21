@@ -218,6 +218,10 @@ Route::prefix('admin')
         Route::middleware('can:manage assessments')->controller(AdminAssessmentController::class)->group(function () {
             Route::resource('assessments', AdminAssessmentController::class)->except(['show']);
             Route::get('assessments/{assessment}/hasil', 'results')->name('assessments.results');
+            Route::get('assessments/{assessment}/analisis', 'analysis')->name('assessments.analysis');
+            Route::post('assessments/{assessment}/analisis/ai', 'analysisAi')->name('assessments.analysis.ai');
+            Route::get('assessments/{assessment}/analisis/peserta', 'analysisPerson')->name('assessments.analysis.person');
+            Route::post('assessments/{assessment}/analisis/tinjauan', 'analysisReview')->name('assessments.analysis.review');
             Route::get('assessments/{assessment}/coba', 'preview')->name('assessments.preview');
             Route::post('assessments/{assessment}/coba', 'previewScore')->middleware('throttle:10,1')->name('assessments.preview.score');
             Route::controller(AssessmentSimulationController::class)->scopeBindings()->prefix('assessments/{assessment}/simulasi')->group(function () {
