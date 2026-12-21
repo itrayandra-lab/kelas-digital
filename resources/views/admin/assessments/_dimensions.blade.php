@@ -14,7 +14,7 @@
         <summary class="cursor-pointer select-none px-4 py-2.5 font-semibold text-gray-800">Cara nilai dihitung (contoh angka)</summary>
         <div class="px-4 pb-4 space-y-2 max-w-3xl">
             <p><b>1. Nilai tiap soal, 0 sampai 1.</b> Single Choice benar = 1, salah = 0. Multiple Choice pilih 3: 3 pilihan benar = 1, 2 benar = 0,5, 1 atau 0 benar = 0.
-                Skala: skor terendah = 0, skor tertinggi = 1 (skor 0/2/4, memilih 2 = 0,5). Essay: dinilai AI per kriteria rubrik; kalau ada kriteria IE (bukti kurang), essay itu menunggu dinilai admin.
+                Skala: skor terendah = 0, skor tertinggi = 1 (skor 0/2/4, memilih 2 = 0,5). Essay: dinilai AI per kriteria rubrik; kriteria IE (bukti kurang, tidak bisa dinilai) diberi nilai 50, setengah dari nilai penuh.
                 Bagian bertanda "tidak dinilai" (misalnya Part 4) tetap tersimpan tapi tidak ikut nilai.</p>
             <p><b>2. Nilai kompetensi = rata-rata soalnya × 100.</b> D08 punya 10 soal, totalnya 7 → D08 = 70.</p>
             <p><b>3. Nilai akhir = rata-rata kompetensi yang ditimbang bobotnya.</b> D07 = 80 dengan bobot 30%, D08 = 70 dengan bobot 70% → (80 × 30 + 70 × 70) ÷ 100 = <b>73</b>.</p>

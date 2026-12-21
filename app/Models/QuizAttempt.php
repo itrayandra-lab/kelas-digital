@@ -200,6 +200,13 @@ class QuizAttempt extends Model
         return $this->current_index >= $questions->count();
     }
 
+    private static function ieNote(array $criteria): string
+    {
+        $ie = count(array_filter($criteria, fn ($c) => ! empty($c['ie'])));
+
+        return $ie ? "{$ie} kriteria IE diberi nilai ".EssayGrader::IE_SCORE.'. ' : '';
+    }
+
     /**
      * Essays go to the AI grader; an empty essay is simply wrong. If the AI can't be reached or the
      * question has no answer key, the essay stays unmarked and the attempt waits for an admin.
@@ -235,13 +242,8 @@ class QuizAttempt extends Model
                 if (isset($result['criteria'])) {
                     $rubrics[$q->id] = $result['criteria'];
                 }
-                if (! empty($result['ie'])) {
-                    $feedback[$q->id] = 'IE: sebagian kriteria kurang bukti, perlu review manusia. '.$result['reason'].' (dinilai AI via '.$result['provider'].')';
-
-                    continue;
-                }
                 $marks[$q->id] = $result['score'];
-                $feedback[$q->id] = 'Skor '.round($result['score'] * 100).'/100. '.$result['reason'].' (dinilai AI via '.$result['provider'].')';
+                $feedback[$q->id] = 'Skor '.round($result['score'] * 100).'/100. '.self::ieNote($result['criteria'] ?? []).$result['reason'].' (dinilai AI via '.$result['provider'].')';
             }
         }
 

@@ -556,13 +556,19 @@ class CourseLearningFlowTest extends TestCase
         $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
         $this->assertSame('pending', $attempt->status);
 
-        // IE on any criterion is not a 0: the essay keeps the AI's criteria but waits for an admin's mark.
+        // An IE criterion (insufficient evidence) is worth half: neither a 0 nor full marks.
         $criteria[] = ['skor' => 0, 'ie' => true, 'alasan' => 'Tidak ada solusi.'];
         $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
-        $this->assertSame('pending', $attempt->status);
-        $this->assertArrayNotHasKey($essay->id, (array) $attempt->essay_marks);
-        $this->assertStringStartsWith('IE:', $attempt->ai_feedback[$essay->id]);
-        $this->assertCount(2, $attempt->essay_rubric[$essay->id]);
+        $this->assertSame('graded', $attempt->status);
+        $this->assertEqualsWithDelta(0.71, $attempt->essay_marks[$essay->id], 0.0001); // 80 × 70% + 50 (IE) × 30%
+        $this->assertStringContainsString('1 kriteria IE diberi nilai 50', $attempt->ai_feedback[$essay->id]);
+        $this->assertSame([false, true], array_column($attempt->essay_rubric[$essay->id], 'ie'));
+
+        // Every criterion IE: half marks, with no admin needed.
+        $criteria[0] = ['skor' => 0, 'ie' => true, 'alasan' => 'Tidak menjawab.'];
+        $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));
+        $this->assertEqualsWithDelta(0.5, $attempt->essay_marks[$essay->id], 0.0001);
+        $criteria[0] = ['skor' => 80, 'alasan' => 'Tepat.'];
 
         $criteria[1] = ['skor' => 50, 'alasan' => 'Kurang konkret.'];
         $attempt->finish($attempt->questions(), $this->course, app(EssayGrader::class));

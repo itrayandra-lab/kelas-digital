@@ -18,7 +18,7 @@ class EssayGrader
      * With a rubric the AI scores each criterion and the weighting is done here, so the total can be checked.
      *
      * @param  array<int, array{name: string, weight: int, description?: string}>|null  $rubric
-     * @return array{score: float, reason: string, provider: string, criteria?: array<int, array{name: string, weight: int, score: int, reason: string}>}|null score is 0 to 1
+     * @return array{score: float, reason: string, provider: string, criteria?: array<int, array{name: string, weight: int, score: int, ie: bool, reason: string}>}|null score is 0 to 1
      */
     public function grade(string $question, string $answerKey, string $answer, ?array $rubric = null): ?array
     {
@@ -127,6 +127,7 @@ TXT;
             'name' => $c['name'],
             'weight' => (int) $c['weight'],
             'score' => (int) round(max(0, min(100, (float) $s['skor']))),
+            'ie' => ! empty($s['ie']),
             'reason' => (! empty($s['ie']) ? '[IE: bukti kurang, perlu review manusia] ' : '').mb_substr((string) ($s['alasan'] ?? ''), 0, 250)
                 .(! empty($s['kutipan']) ? ' Kutipan: "'.mb_substr((string) $s['kutipan'], 0, 150).'"' : ''),
         ], array_values($rubric), $scores);
@@ -135,15 +136,16 @@ TXT;
             'score' => self::total($criteria),
             'reason' => mb_substr((string) ($data['alasan'] ?? ''), 0, 500),
             'criteria' => $criteria,
-            // IE (insufficient evidence) is not a 0: the essay waits for a person instead of getting an automatic mark.
-            'ie' => (bool) array_filter($scores, fn ($s) => ! empty($s['ie'])),
         ];
     }
 
-    /** Weighted total of criterion scores (0-100 each, weights adding up to 100), as 0 to 1. */
+    /** What an IE criterion (insufficient evidence) is worth: half, neither a 0 nor full marks (owner's rule, 21 Dec 2026). */
+    public const IE_SCORE = 50;
+
+    /** Weighted total of criterion scores (0-100 each, weights adding up to 100), as 0 to 1. An IE criterion counts as IE_SCORE. */
     public static function total(array $criteria): float
     {
-        return array_sum(array_map(fn ($c) => $c['score'] * $c['weight'], $criteria)) / 10000;
+        return array_sum(array_map(fn ($c) => (empty($c['ie']) ? $c['score'] : self::IE_SCORE) * $c['weight'], $criteria)) / 10000;
     }
 
     /** Some models wrap JSON in prose or code fences; keep only the object. */

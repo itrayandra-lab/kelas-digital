@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssessmentDimension;
+use App\Models\AssessmentReview;
 use App\Models\Course;
 use App\Models\CourseQuestion;
 use App\Models\Employee;
@@ -11,7 +12,6 @@ use App\Models\ProfilingResponse;
 use App\Models\QuizAttempt;
 use App\Models\User;
 use App\Support\AssessmentAiAnalyst;
-use App\Models\AssessmentReview;
 use App\Support\AssessmentAnalysis;
 use App\Support\AssessmentEvidence;
 use App\Support\AssessmentResults;
@@ -180,7 +180,7 @@ class AssessmentController extends Controller
             $text = trim((string) $answer);
             $result = $text !== '' && trim((string) $q->answer_key) !== '' ? $grader->grade($q->question, (string) $q->answer_key, $text, $q->rubric) : null;
             $out[$q->id] = $result
-                ? ['credit' => empty($result['ie']) ? $result['score'] : null, 'note' => (empty($result['ie']) ? '' : 'IE: perlu review manusia. ').$result['reason'], 'criteria' => $result['criteria'] ?? null]
+                ? ['credit' => $result['score'], 'note' => $result['reason'], 'criteria' => $result['criteria'] ?? null]
                 : ['credit' => null, 'note' => $text === '' ? 'IE: tidak ada jawaban untuk dinilai.' : 'Penilai AI tidak tersedia (cek API key); di ujian nyata essay ini menunggu review admin.'];
         }
 
