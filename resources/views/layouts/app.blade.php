@@ -436,7 +436,7 @@
                 <div class="nav-dropdown" x-data="{ openProfile: false }" style="position: relative;">
                     <button @click="openProfile = !openProfile" @click.outside="openProfile = false" class="nav-avatar" style="border:none; background:transparent; cursor:pointer; font-family:'DM Sans', sans-serif;">
                         @if(auth()->user()->avatar)
-                            <img src="{{ auth()->user()->avatar }}" alt="{{ auth()->user()->name }}">
+                            <img src="{{ auth()->user()->avatarUrl() }}" alt="{{ auth()->user()->name }}">
                         @else
                             <div style="width:34px;height:34px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:.85rem; flex-shrink: 0;">
     {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}

@@ -68,6 +68,7 @@ class LearnerAreaTest extends TestCase
         $ani->refresh();
         $this->assertSame(['0812 3456 7890', 'Staf Marketing'], [$ani->phone, $ani->job_title]);
         Storage::disk('public')->assertExists($ani->avatar);
+        $this->get(route('course.index'))->assertSee(asset('storage/'.$ani->avatar), false);
 
         $this->put(route('profile.update'), $form + ['phone' => 'bukan nomor'])->assertSessionHasErrors('phone');
         $this->put(route('profile.update'), $form + ['avatar' => UploadedFile::fake()->create('virus.svg', 10, 'image/svg+xml')])->assertSessionHasErrors('avatar');
