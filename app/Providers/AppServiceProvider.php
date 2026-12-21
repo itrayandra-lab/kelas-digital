@@ -10,9 +10,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
+use Illuminate\Support\Once;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -30,6 +32,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // once() caches (assessment ids, settings) last a whole process; a queue worker starts each job fresh.
+        Queue::before(fn () => Once::flush());
+
         // Links and redirects stay on https even if Cloudflare's "Always Use HTTPS" is ever switched off.
         if ($this->app->isProduction()) {
             URL::forceScheme('https');
