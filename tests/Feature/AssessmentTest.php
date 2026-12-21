@@ -215,6 +215,30 @@ class AssessmentTest extends TestCase
         $this->assertSame(1, $rows['lengkap']['rank']);
     }
 
+    /** A part still running at closing time (the participant never came back) is handed in when the admin opens the results. */
+    public function test_a_part_left_running_past_closing_is_scored_when_results_open(): void
+    {
+        $admin = $this->admin();
+        $course = Course::create(['title' => 'Macet', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',
+            'trailer_video_id' => '', 'level' => 'Beginner', 'is_assessment' => true]);
+        $section = $course->sections()->create(['title' => 'Part 1', 'order' => 1, 'opens_at' => now()->subHours(3), 'closes_at' => now()->subHour()]);
+        $questions = collect([1, 2])->map(function ($n) use ($course, $section) {
+            $q = $section->questions()->create(['course_id' => $course->id, 'kind' => 'post', 'type' => 'single', 'question' => "q$n", 'order' => $n]);
+            $q->options()->create(['text' => 'benar', 'is_correct' => true]);
+
+            return $q->load('options');
+        });
+        $user = User::factory()->create(['username' => 'macet']);
+        $attempt = QuizAttempt::create(['user_id' => $user->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+            'status' => 'in_progress', 'passed' => false, 'current_index' => 1, 'question_started_at' => now()->subHours(2),
+            'answers' => [$questions[0]->id => $questions[0]->options->first()->id]]);
+
+        $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()->assertSee('macet');
+
+        $this->assertSame('graded', $attempt->fresh()->status);
+        $this->assertEquals(50, AssessmentResults::for($course->fresh())->first()['final']);
+    }
+
     public function test_an_intern_in_a_normal_class_must_pass_its_post_test(): void
     {
         $course = Course::create(['title' => 'Marketing', 'description' => 'd', 'instructor' => 'x', 'price' => 0, 'course_type' => 'free',

@@ -257,6 +257,22 @@ class Course extends Model
             })->values();
     }
 
+    /**
+     * Hands in every part left running past its closing time, with what was answered, so it is scored instead of
+     * counting as 0. Runs when the participant opens the room and when an admin opens the results or the live view.
+     */
+    public function closeOutExpiredAttempts(?int $userId = null): void
+    {
+        $closed = $this->sections()->get()->filter(fn (CourseSection $s) => $s->schedule() === 'closed')->pluck('id');
+
+        QuizAttempt::where('course_id', $this->id)->where('kind', 'post')->where('status', 'in_progress')->whereIn('section_id', $closed)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))->get()
+            ->each(function (QuizAttempt $attempt) {
+                $attempt->closeOut($attempt->questions());
+                $attempt->saveAndGrade($this);
+            });
+    }
+
     /** An assessment with no date and no part hours is still being planned: participants do not see it yet. */
     public function isScheduled(): bool
     {

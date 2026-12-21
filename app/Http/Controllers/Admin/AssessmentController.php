@@ -76,6 +76,7 @@ class AssessmentController extends Controller
     public function results(Course $assessment)
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
+        $assessment->closeOutExpiredAttempts();
 
         return view('admin.assessments.results', [
             'assessment' => $assessment, 'rows' => AssessmentResults::for($assessment), 'pillars' => AssessmentResults::pillars($assessment),
@@ -215,6 +216,7 @@ class AssessmentController extends Controller
     public function liveData(Course $assessment)
     {
         $assessment = $this->assessment($assessment)->load('sections');
+        $assessment->closeOutExpiredAttempts();
         $sections = $assessment->sections;
         $totals = CourseQuestion::where('course_id', $assessment->id)->where('kind', 'post')
             ->selectRaw('section_id, count(*) as n')->groupBy('section_id')->pluck('n', 'section_id');
@@ -296,6 +298,7 @@ class AssessmentController extends Controller
     public function exportResults(Course $assessment): StreamedResponse
     {
         $assessment = $this->assessment($assessment)->load('dimensions');
+        $assessment->closeOutExpiredAttempts();
         $rows = AssessmentResults::for($assessment);
         $pillars = AssessmentResults::pillars($assessment);
 

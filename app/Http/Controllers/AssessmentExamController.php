@@ -34,15 +34,10 @@ class AssessmentExamController extends Controller
         $forms = ProfilingResponse::where('user_id', auth()->id())->whereIn('section_id', $sections->where('is_profiling', true)->pluck('id'))
             ->get(['section_id', 'submitted_at'])->keyBy('section_id');
 
+        // A part left running past its closing time is handed in with what was answered.
+        $course->closeOutExpiredAttempts(auth()->id());
         $attempts = QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)->where('kind', 'post')
             ->latest('id')->get()->unique('section_id')->keyBy('section_id');
-        // A part left running past its closing time is handed in with what was answered.
-        foreach ($attempts as $attempt) {
-            if ($attempt->isInProgress() && $sections->firstWhere('id', $attempt->section_id)?->schedule() === 'closed') {
-                $attempt->closeOut($attempt->questions());
-                $attempt->saveAndGrade($course);
-            }
-        }
 
         $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['course_id', 'section_id', 'type', 'duration_seconds'])->groupBy('section_id');
 
