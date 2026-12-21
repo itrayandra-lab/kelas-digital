@@ -7,6 +7,7 @@
     // An assessment uses the same builder: parts ("Bagian") with optional instruction pages, then one test each.
     $assess = $course->is_assessment;
     $unit = $assess ? 'Bagian' : 'Modul';
+    $profilingCount = $assess && $course->sections->contains('is_profiling', true) ? collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) : 0;
 @endphp
 
 <div x-data="{ tab: '{{ in_array(request('tab'), ['tes', 'jawaban', 'kompetensi']) ? request('tab') : 'kurikulum' }}' }">
@@ -251,14 +252,14 @@
         @endunless
 
         @forelse($course->sections as $section)
-            <div x-data="{ open: sessionStorage.getItem('sec{{ $section->id }}') === '1' }" class="bg-white rounded-lg shadow-sm border border-gray-200 ">
+            <div x-data="{ open: sessionStorage.getItem('sec{{ $section->id }}') === '1' }" class="bg-white rounded-lg shadow-sm border border-gray-200">
                 <button type="button" @click="open = !open; sessionStorage.setItem('sec{{ $section->id }}', open ? '1' : '0')" :aria-expanded="open" class="w-full flex items-center justify-between gap-3 p-4 text-left">
                     <h3 class="font-semibold text-gray-900">@unless(Str::startsWith(Str::lower($section->title), Str::lower($unit)))<span class="text-gray-500 font-normal">{{ $unit }} {{ $loop->iteration }}:</span> @endunless{{ $section->title }}</h3>
-                    <span class="flex items-center gap-3 text-xs text-gray-500"><span>{{ $assess && $section->is_profiling ? collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])).' pertanyaan' : $section->questions->count().' soal' }}</span><i class="fas fa-chevron-down transition-transform" :class="open && 'rotate-180'" aria-hidden="true"></i></span>
+                    <span class="flex items-center gap-3 text-xs text-gray-500"><span>{{ $assess && $section->is_profiling ? $profilingCount.' pertanyaan' : $section->questions->count().' soal' }}</span><i class="fas fa-chevron-down transition-transform" :class="open && 'rotate-180'" aria-hidden="true"></i></span>
                 </button>
                 <div x-show="open" x-cloak class="px-4 pb-4">
                 @if($assess && $section->is_profiling)
-                    <p class="text-sm text-gray-600">Bagian ini berisi form profil karyawan: {{ collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) }} pertanyaan tanpa nilai. Pertanyaannya diubah di menu <a href="{{ route('admin.profiling.index') }}" class="text-primary-700 font-semibold underline">Form Profil Karyawan</a>.</p>
+                    <p class="text-sm text-gray-600">Bagian ini berisi form profil karyawan: {{ $profilingCount }} pertanyaan tanpa nilai. Pertanyaannya diubah di menu <a href="{{ route('admin.profiling.index') }}" class="text-primary-700 font-semibold underline">Form Profil Karyawan</a>.</p>
                 @elseif($assess)
                     @include('admin.curriculum._test-block', ['kind' => 'post'])
                 @else

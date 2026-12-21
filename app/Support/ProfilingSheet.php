@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\ProfilingQuestion;
+use App\Models\ProfilingResponse;
 use App\Models\ProfilingStep;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -125,7 +126,7 @@ class ProfilingSheet
                 }
             }
         });
-        \App\Models\ProfilingResponse::forgetForm();
+        ProfilingResponse::forgetForm();
     }
 
     /** Model columns for one checked question; table columns keep the keys earlier answers were stored under. */
