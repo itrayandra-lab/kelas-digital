@@ -305,12 +305,13 @@ class AssessmentController extends Controller
         return response()->streamDownload(function () use ($assessment, $rows, $pillars) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM so Excel reads the names as UTF-8
-            Csv::put($out, ['Peringkat', 'Nama', 'Username', 'Email', 'Telepon', 'Perusahaan', 'Posisi', 'Bagian selesai',
+            Csv::put($out, ['Peringkat', 'Nama', 'Username', 'Email', 'Telepon', 'Perusahaan', 'Divisi / Posisi', 'Bagian selesai',
                 ...$pillars->map(fn ($p) => 'Pilar '.$p.' (%)'), ...$assessment->dimensions->map(fn ($d) => $d->name.' (%)'), 'Nilai akhir', 'Catatan']);
             foreach ($rows as $row) {
                 $u = $row['user'];
                 Csv::put($out, [
-                    $row['rank'], $u->name, $u->username, $u->email, $u->phone, $u->company_code, $u->internship_position, $row['parts'],
+                    // Employees take company and division from the HR list; interns from their sign-up.
+                    $row['rank'], $u->name, $u->username, $u->email, $u->phone, $u->employee?->company ?? $u->company_code, $u->employee?->division ?? $u->internship_position, $row['parts'],
                     ...$pillars->map(fn ($p) => $row['pillars'][$p]),
                     ...$assessment->dimensions->map(fn ($d) => $row['scores'][$d->id]),
                     $row['final'],

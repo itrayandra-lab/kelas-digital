@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\CourseQuestion;
+use App\Models\Employee;
 use App\Models\Enrollment;
 use App\Models\QuizAttempt;
 use App\Models\User;
@@ -234,10 +235,14 @@ class AssessmentTest extends TestCase
             'answers' => [$questions[0]->id => $questions[0]->options->first()->id],
             'restarts' => 2, 'violation_log' => [['at' => '15:01', 'reason' => 'Pindah tab'], ['at' => '15:02', 'reason' => 'Pindah tab'], ['at' => '15:03', 'reason' => 'Pindah tab']]]);
 
-        // Restarts and screen leaves show next to the name, so the admin knows whose score to look at.
+        Employee::create(['code' => '40001', 'name' => 'MACET', 'company' => 'PT Contoh', 'division' => 'Produksi', 'user_id' => $user->id, 'claimed_at' => now()]);
+
+        // Restarts and screen leaves show next to the name, so the admin knows whose score to look at; employees show their HR company.
         $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()->assertSee('macet')
-            ->assertSee('Diulang 2×')->assertSee('Keluar layar 3×');
-        $this->assertStringContainsString('Diulang 2 kali, Keluar layar 3 kali', $this->get(route('admin.assessments.results.export', $course))->streamedContent());
+            ->assertSee('Diulang 2×')->assertSee('Keluar layar 3×')->assertSee('PT Contoh · Produksi');
+        $csv = $this->get(route('admin.assessments.results.export', $course))->streamedContent();
+        $this->assertStringContainsString('Diulang 2 kali, Keluar layar 3 kali', $csv);
+        $this->assertStringContainsString('"PT Contoh";Produksi;', $csv);
 
         $this->assertSame('graded', $attempt->fresh()->status);
         $this->assertEquals(50, AssessmentResults::for($course->fresh())->first()['final']);

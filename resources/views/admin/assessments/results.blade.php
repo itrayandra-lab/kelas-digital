@@ -71,6 +71,7 @@
                             <div class="font-medium text-gray-900">{{ $row['user']->name }}</div>
                             <div class="text-xs text-gray-500 break-all">{{ $row['user']->email }}{{ $row['user']->phone ? ' · '.$row['user']->phone : '' }}</div>
                             <div class="mt-1 flex flex-wrap gap-1 text-xs">
+                                @if ($row['user']->employee)<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ collect([$row['user']->employee->company, $row['user']->employee->division])->filter()->implode(' · ') ?: 'Karyawan' }}</span>@endif
                                 @if ($row['user']->internship_position)<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ $row['user']->company_code }} · {{ ucfirst(str_replace('_', ' ', $row['user']->internship_position)) }}</span>@endif
                                 @if ($row['duplicate'])<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800" title="Ada akun lain dengan nama atau nomor HP yang sama">Kemungkinan akun ganda</span>@endif
                                 @if ($row['unmarked'])<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">{{ $row['unmarked'] }} essay belum dinilai</span>@endif

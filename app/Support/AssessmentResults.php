@@ -29,7 +29,7 @@ class AssessmentResults
             ->whereNotIn('section_id', $course->sections()->where('is_scored', false)->pluck('id'))->get()->groupBy('section_id');
 
         // shortcut: every handed-in attempt is loaded at once; fine for a few thousand participants, chunk per user past that.
-        $attempts = QuizAttempt::with('user:id,name,username,email,phone,company_code,internship_position')
+        $attempts = QuizAttempt::with(['user:id,name,username,email,phone,company_code,internship_position', 'user.employee:id,user_id,company,division'])
             ->where('course_id', $course->id)->where('kind', 'post')->whereIn('status', ['graded', 'pending'])
             ->orderBy('id')->get(['id', 'user_id', 'section_id', 'answers', 'essay_marks', 'restarts', 'violation_log']);
 
