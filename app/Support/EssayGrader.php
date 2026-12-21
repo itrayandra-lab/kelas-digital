@@ -106,7 +106,8 @@ Pahami MAKSUD peserta. Kalau maksudnya benar dan sesuai kunci, beri 100 walaupun
 Kalau JSON berisi "rubrik", nilai setiap kriteria secara terpisah memakai jangkar 4/3/2/1/0/IE yang tertulis di "deskripsi" kriteria itu (bukan skala 0-100 yang murah hati). Aturan:
 - Pilih tingkat TERTINGGI yang kriteria esensialnya benar-benar terpenuhi oleh yang tertulis. Jangan menambahkan niat, pengetahuan, atau tindakan yang tidak tertulis. Jangan murah hati dan jangan membulatkan ke atas.
 - Terima poin singkat, bahasa sehari-hari, dan ejaan tidak sempurna; jangan menilai ejaan atau panjang. Alternatif yang setara dengan contoh boleh mendapat nilai penuh. Jawaban yang bertentangan dengan dirinya sendiri dinilai dari makna keseluruhan.
-- 0 berarti ada jawaban substantif yang keliru menurut jangkar. IE berarti jawaban tidak cukup untuk dinilai (kosong, tidak relevan, tidak terbaca); IE bukan 0.
+- 0 berarti bagian yang dinilai kriteria ini keliru menurut jangkar, tidak relevan, asal-asalan, atau TIDAK DIKERJAKAN sama sekali. Bagian yang tidak ditulis adalah 0, bukan IE.
+- IE hanya bila peserta jelas berusaha menjawab bagian ini, tetapi isinya terlalu singkat atau samar sehingga tingkatnya tidak bisa ditentukan dengan yakin. IE dinilai setengah, jadi jangan memakainya untuk jawaban kosong, tidak relevan, atau asal-asalan. Kalau ragu antara IE dan 0 karena peserta tidak menulis apa pun tentang bagian ini, pilih 0.
 - Setiap kriteria wajib menyertakan "kutipan": kutipan persis dari jawaban peserta yang mendukung nilai (kosong bila IE).
 Isi "skor" dengan tingkat dikali 25: 4=100, 3=75, 2=50, 1=25, 0=0. Untuk IE isi "skor": 0 dan "ie": true. Jangan menghitung bobot. Balas hanya dengan JSON: {"kriteria": [{"skor": 0|25|50|75|100, "ie": true atau false, "kutipan": "...", "alasan": "satu kalimat singkat"}, ...] dengan urutan dan jumlah yang sama dengan rubrik, "alasan": "satu kalimat singkat tentang jawaban secara keseluruhan"}
 
