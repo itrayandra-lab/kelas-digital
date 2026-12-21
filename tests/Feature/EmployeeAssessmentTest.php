@@ -225,6 +225,51 @@ class EmployeeAssessmentTest extends TestCase
         $this->assertSame($account->id, $employee->fresh()->user_id);
     }
 
+    /** A link in Data Karyawan must never let someone sign in to another person's staff account through SSO. */
+    public function test_sso_opens_a_linked_staff_account_only_for_its_own_email(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        config(['services.ssoraycorp' => ['issuer' => 'https://sso.test', 'client_id' => 'x', 'client_secret' => 'y', 'redirect_uri' => 'https://rayacademy.test/auth/sso/callback']]);
+        $super = User::factory()->create(['username' => 'boss', 'email' => 'boss@contoh.test'])->assignRole('Super-Admin');
+        $admin = User::factory()->create(['username' => 'adminbiasa', 'email' => 'admin@pribadi.test'])->assignRole('admin');
+        $writer = User::factory()->create(['username' => 'hagi', 'email' => 'hagi@raycorp.test'])->assignRole('admin');
+        $row = fn (string $code, string $email) => Employee::create(['code' => $code, 'name' => "K$code", 'email' => $email, 'company' => 'PT', 'division' => 'IT']);
+        $own = $row('90001', 'admin@raycorp.test');
+        $hagi = $row('90002', 'hagi@raycorp.test');
+        $ssoEmail = '';
+        Http::fake(function ($r) use (&$ssoEmail) {
+            return match (true) {
+                str_ends_with($r->url(), '/oauth/token') => Http::response(['access_token' => 'at']),
+                str_ends_with($r->url(), '/oauth/userinfo') => Http::response(['email' => $ssoEmail]),
+                default => Http::response([]),
+            };
+        });
+        $sso = function (string $email) use (&$ssoEmail) {
+            $ssoEmail = $email;
+            $this->get(route('sso.redirect'));
+
+            return $this->get(route('sso.callback', ['code' => 'c', 'state' => session('sso_state')]));
+        };
+
+        // The Super-Admin is neither offered nor accepted.
+        $this->actingAs($admin);
+        $this->getJson(route('admin.employees.user-options', ['q' => 'boss']))->assertJsonCount(0, 'users');
+        $this->put(route('admin.employees.link', $own), ['user_id' => $super->id])->assertSessionHasErrors('user_id');
+        $this->post(route('admin.employees.store'), ['user_id' => $super->id, 'code' => '90009'])->assertSessionHasErrors('user_id');
+
+        // An admin account linked to an HR row with another email does not open through SSO.
+        $this->put(route('admin.employees.link', $own), ['user_id' => $writer->id])->assertSessionHasNoErrors();
+        auth()->logout();
+        $sso('admin@raycorp.test')->assertSessionHasErrors('sso');
+        $this->assertGuest();
+
+        // An admin who is also an employee with the same email (Hagi) signs in to his own account.
+        $own->update(['user_id' => null, 'claimed_at' => null]);
+        $hagi->update(['user_id' => $writer->id, 'claimed_at' => now()]);
+        $sso('hagi@raycorp.test')->assertRedirect('/dashboard');
+        $this->assertAuthenticatedAs($writer);
+    }
+
     public function test_profiling_form_is_saved_step_by_step_and_admins_can_read_it(): void
     {
         $this->seed(RolePermissionSeeder::class);

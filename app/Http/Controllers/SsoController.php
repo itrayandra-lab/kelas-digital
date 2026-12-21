@@ -93,6 +93,7 @@ class SsoController extends Controller
         // OIDC: the profile must belong to the person the id_token names.
         if (isset($claims['sub'], $profile['sub']) && (string) $claims['sub'] !== (string) $profile['sub']) {
             Log::warning('SSO ditolak: sub profil berbeda dengan id_token');
+
             return $fail('Tanda masuk dari SSO tidak sah. Coba lagi.');
         }
 
@@ -106,7 +107,9 @@ class SsoController extends Controller
         $user = DB::transaction(function () use ($employee, $email) {
             $employee = Employee::whereKey($employee->id)->lockForUpdate()->first();
             if ($employee->user_id && ($user = User::find($employee->user_id))) {
-                return $user;
+                // A linked staff account opens only for its own email, so a wrong or planted link in Data Karyawan never
+                // hands someone else's admin access to whoever owns the HR email. A plain participant account may differ.
+                return strcasecmp((string) $user->email, $email) === 0 || $user->getRoleNames()->diff(['student'])->isEmpty() ? $user : null;
             }
 
             $user = User::where('email', $email)->first();
@@ -136,6 +139,11 @@ class SsoController extends Controller
 
             return $user;
         });
+        if (! $user) {
+            Log::warning('SSO ditolak: data karyawan tersambung ke akun staf dengan email lain', ['employee_id' => $employee->id]);
+
+            return $fail('Data karyawan untuk email ini tersambung ke akun staf yang emailnya berbeda. Minta admin mengecek sambungannya di Data Karyawan.');
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

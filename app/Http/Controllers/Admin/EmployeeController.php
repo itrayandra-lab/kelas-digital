@@ -60,7 +60,7 @@ class EmployeeController extends Controller
 
         $suggestions = collect();
         if ($employee) {
-            $suggestions = User::query()
+            $suggestions = User::withoutRole('Super-Admin')
                 ->where(fn ($w) => $w
                     ->where('email', $employee->email)
                     ->orWhere('username', $employee->code)
@@ -69,7 +69,7 @@ class EmployeeController extends Controller
                 ->map(fn ($u) => $u->forceFill(['suggestion' => $suggestionFor($u)]));
         }
 
-        $results = User::query()
+        $results = User::withoutRole('Super-Admin')
             ->when($request->filled('user_id'), fn ($q) => $q->whereKey($request->input('user_id')), fn ($q) => $q->when($term !== '', fn ($q) => $q->where(fn ($w) => $w
                 ->where('name', 'like', "%{$term}%")
                 ->orWhere('username', 'like', "%{$term}%")
@@ -87,7 +87,7 @@ class EmployeeController extends Controller
     public function link(Request $request, Employee $employee)
     {
         $data = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id', Rule::unique('employees', 'user_id')->ignore($employee->id)],
+            'user_id' => ['required', 'integer', 'exists:users,id', Rule::unique('employees', 'user_id')->ignore($employee->id), $this->notSuperAdmin()],
             'sync_email' => ['nullable', 'boolean'],
         ], [
             'user_id.required' => 'Pilih user yang akan dihubungkan dulu.',
@@ -117,7 +117,7 @@ class EmployeeController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'user_id' => ['required', 'integer', 'exists:users,id', 'unique:employees,user_id'],
+            'user_id' => ['required', 'integer', 'exists:users,id', 'unique:employees,user_id', $this->notSuperAdmin()],
             'code' => ['required', 'string', 'max:255', 'unique:employees,code'],
             'company' => ['nullable', 'string', 'max:255'],
             'division' => ['nullable', 'string', 'max:255'],
@@ -181,5 +181,15 @@ class EmployeeController extends Controller
         $employee->update(['user_id' => null, 'claimed_at' => null]);
 
         return back()->with('success', "{$employee->name} bisa mendaftar ulang lewat halaman karyawan.");
+    }
+
+    /** The Super-Admin account is never linked to an employee row: a link decides whose account an SSO sign-in opens. */
+    private function notSuperAdmin(): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) {
+            if (User::role('Super-Admin')->whereKey($value)->exists()) {
+                $fail('Akun Super-Admin tidak bisa dihubungkan ke data karyawan.');
+            }
+        };
     }
 }
