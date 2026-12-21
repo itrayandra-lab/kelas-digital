@@ -233,8 +233,9 @@ class QuestionImport
         $questions = [];
 
         foreach ($choices as $no => $q) {
-            $problems = array_merge($problems, self::check($q + ['key' => (array) ($keys[$no] ?? [])], "Soal no. {$no}"));
-            $questions[] = self::question($q + ['key' => (array) ($keys[$no] ?? [])]);
+            $q += ['key' => (array) ($keys[$no] ?? [])];
+            $problems = array_merge($problems, self::check($q, "Soal no. {$no}"));
+            $questions[] = self::question($q);
         }
 
         foreach ($essays as $no => $lines) {

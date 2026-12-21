@@ -266,6 +266,7 @@ class AssessmentController extends Controller
 
         $current = $sections->first(fn ($s) => $s->opens_at && $s->schedule() === 'open');
         $next = $sections->first(fn ($s) => $s->schedule() === 'soon');
+        [$allForms, $allAttempts] = [$forms->flatten(), $attempts->flatten()];
 
         return response()->json([
             'now' => $current ? ['title' => $current->title, 'closesIn' => $current->secondsToClose()] : null,
@@ -278,10 +279,10 @@ class AssessmentController extends Controller
                     default => null,
                 },
                 'state' => $s->schedule(), 'questions' => $s->is_profiling ? $formTotal : (int) $totals->get($s->id, 0),
-                'working' => $s->is_profiling ? $forms->flatten()->where('section_id', $s->id)->whereNull('submitted_at')->count()
-                    : $attempts->flatten()->where('section_id', $s->id)->where('status', 'in_progress')->count(),
-                'done' => $s->is_profiling ? $forms->flatten()->where('section_id', $s->id)->whereNotNull('submitted_at')->count()
-                    : $attempts->flatten()->where('section_id', $s->id)->where('status', '!=', 'in_progress')->count(),
+                'working' => $s->is_profiling ? $allForms->where('section_id', $s->id)->whereNull('submitted_at')->count()
+                    : $allAttempts->where('section_id', $s->id)->where('status', 'in_progress')->count(),
+                'done' => $s->is_profiling ? $allForms->where('section_id', $s->id)->whereNotNull('submitted_at')->count()
+                    : $allAttempts->where('section_id', $s->id)->where('status', '!=', 'in_progress')->count(),
             ]),
             'counts' => [
                 'enrolled' => $people->count(),

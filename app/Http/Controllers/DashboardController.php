@@ -70,7 +70,7 @@ class DashboardController extends Controller
         $scores = QuizAttempt::where('user_id', $user->id)->whereIn('course_id', $items->pluck('course.id'))
             ->whereIn('status', ['graded', 'pending'])->latest()->get()->unique('course_id')->keyBy('course_id');
 
-        return view('dashboard.assessments', compact('user', 'items', 'scores') + $this->maganghub($user));
+        return view('dashboard.assessments', compact('items', 'scores') + $this->maganghub($user));
     }
 
     /** Every event the learner signed up for: upcoming soonest first, past ones newest first. */
@@ -102,7 +102,7 @@ class DashboardController extends Controller
             ->pluck('course')
             ->filter();
 
-        return view('dashboard.courses', compact('user', 'ongoing', 'finished', 'unpaid'));
+        return view('dashboard.courses', compact('ongoing', 'finished', 'unpaid'));
     }
 
     /** Enrolled courses, newest first, each with the learner's progress. */

@@ -159,8 +159,7 @@ class SsoController extends Controller
         return ['issuer' => rtrim($config['issuer'], '/')] + $config;
     }
 
-    /** Checks iss, aud, exp and nonce, then the RS256 signature against the issuer's key with the token's kid. */
-    /** The id_token's claims when it is genuine and made for this sign-in, otherwise null. */
+    /** The id_token's claims when iss, aud, exp, nonce and the RS256 signature (issuer key by kid) all check out, otherwise null. */
     private function idTokenClaims(string $idToken, array $config, string $nonce): ?array
     {
         $parts = explode('.', $idToken);

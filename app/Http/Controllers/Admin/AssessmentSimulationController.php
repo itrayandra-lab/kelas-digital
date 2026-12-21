@@ -20,7 +20,7 @@ class AssessmentSimulationController extends Controller
     {
         abort_unless($assessment->is_assessment, 404);
         $state = session("sim.{$assessment->id}", []);
-        $parts = $assessment->sections()->get()->filter(fn ($s) => $s->is_profiling || $s->testQuestions('post')->exists())->values()
+        $parts = $assessment->sections()->get()
             ->map(function (CourseSection $s) use ($assessment, $state) {
                 $qs = $s->is_profiling ? collect() : $s->testQuestions('post')->get(['id', 'type', 'duration_seconds']);
                 $sim = $state[$s->id] ?? null;
@@ -33,7 +33,9 @@ class AssessmentSimulationController extends Controller
                     'minutes' => $s->is_profiling ? 15 : QuizAttempt::minutesFor($qs),
                     'url' => $s->is_profiling ? route('admin.assessments.preview', $assessment) : route('admin.assessments.simulation.exam', [$assessment, $s]),
                 ];
-            });
+            })
+            // A part without questions cannot be taken; the profiling form brings its own.
+            ->filter(fn ($p) => $p['section']->is_profiling || $p['count'])->values();
 
         return view('assessments.room', ['course' => $assessment, 'parts' => $parts, 'sim' => true, 'back' => route('admin.assessments.index')]);
     }
@@ -143,11 +145,12 @@ class AssessmentSimulationController extends Controller
         }
 
         $q = $questions->get($state['index']);
+        $limit = QuizAttempt::secondsFor($q);
 
         return response()->json($base + [
             'status' => 'question', 'restarted' => $restarted, 'violations' => $state['violations'], 'restarts' => $state['restarts'],
-            'index' => $state['index'], 'total' => $questions->count(), 'limit' => QuizAttempt::secondsFor($q),
-            'left' => max(0, QuizAttempt::secondsFor($q) - (time() - $state['at'])),
+            'index' => $state['index'], 'total' => $questions->count(), 'limit' => $limit,
+            'left' => max(0, $limit - (time() - $state['at'])),
             'question' => [
                 'type' => $q->type, 'html' => (string) $q->html(),
                 'options' => $q->type === 'essay' ? [] : $q->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),

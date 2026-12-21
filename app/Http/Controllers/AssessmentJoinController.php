@@ -78,6 +78,6 @@ class AssessmentJoinController extends Controller
 
     private static function find(string $code): ?Course
     {
-        return Course::where('is_assessment', true)->whereNotNull('access_code')->where('access_code', strtoupper(trim($code)))->first();
+        return Course::where('is_assessment', true)->whereNotNull('access_code')->where('access_code', $code)->first();
     }
 }
