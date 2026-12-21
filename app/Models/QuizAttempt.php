@@ -208,6 +208,37 @@ class QuizAttempt extends Model
     }
 
     /**
+     * Essays marked before 21 Dec 2026 counted an IE criterion as 0. This flags those criteria (their AI reason starts
+     * with "[IE:") and recomputes the essay the current way, IE worth half. Attempts an admin already marked by hand
+     * are left alone. Returns the essays whose mark changed.
+     */
+    public function rescoreIeCriteria(): int
+    {
+        if ($this->reviewed_at) {
+            return 0;
+        }
+        [$rubrics, $marks, $feedback] = [(array) $this->essay_rubric, (array) $this->essay_marks, (array) $this->ai_feedback];
+        $changed = 0;
+
+        foreach ($rubrics as $id => $criteria) {
+            $criteria = array_map(fn ($c) => $c + ['ie' => str_starts_with((string) ($c['reason'] ?? ''), '[IE:')], $criteria);
+            $rubrics[$id] = $criteria;
+            $mark = EssayGrader::total($criteria);
+            if (! self::ieNote($criteria) || $mark === ($marks[$id] ?? null)) {
+                continue;
+            }
+
+            $changed++;
+            $marks[$id] = $mark;
+            $feedback[$id] = 'Skor '.round($mark * 100).'/100. '.self::ieNote($criteria).preg_replace('/^Skor \d+\/100\. /', '', (string) ($feedback[$id] ?? ''));
+        }
+
+        [$this->essay_rubric, $this->essay_marks, $this->ai_feedback] = [$rubrics, $marks, $feedback];
+
+        return $changed;
+    }
+
+    /**
      * Essays go to the AI grader; an empty essay is simply wrong. If the AI can't be reached or the
      * question has no answer key, the essay stays unmarked and the attempt waits for an admin.
      */

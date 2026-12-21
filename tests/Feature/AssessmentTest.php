@@ -353,4 +353,42 @@ class AssessmentTest extends TestCase
         $this->assertEquals(0.5, $res->json((string) $q->id)['credit']); // 2 right = 0.5
         $this->assertSame(0, QuizAttempt::count());
     }
+
+    /** Essays marked before 21 Dec counted an IE criterion as 0; the command recomputes them from the AI's stored criterion scores. */
+    public function test_old_ie_essays_are_rescored_only_when_asked(): void
+    {
+        $course = Course::create([
+            'title' => 'Assessment IE', 'slug' => 'assessment-ie', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'is_assessment' => true, 'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'level' => 'Beginner',
+        ]);
+        $section = $course->sections()->create(['title' => 'Part 5', 'order' => 1]);
+        $essay = CourseQuestion::create(['course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post', 'type' => 'essay',
+            'question' => 'Kasus', 'answer_key' => 'Model', 'order' => 1,
+            'rubric' => [['name' => 'Analisis', 'weight' => 60, 'description' => ''], ['name' => 'Solusi', 'weight' => 40, 'description' => '']]]);
+        $old = fn (array $scores, array $extra = []) => QuizAttempt::create([
+            'user_id' => User::factory()->create(['username' => 'ie'.uniqid()])->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
+            'status' => 'graded', 'passed' => false, 'score' => (int) round(($scores[0] * 60 + $scores[1] * 40) / 100),
+            'answers' => [$essay->id => 'Jawaban'], 'essay_marks' => [$essay->id => ($scores[0] * 60 + $scores[1] * 40) / 10000],
+            'ai_feedback' => [$essay->id => 'Skor 48/100. Cukup.'],
+            'essay_rubric' => [$essay->id => [
+                ['name' => 'Analisis', 'weight' => 60, 'score' => $scores[0], 'reason' => ($scores[0] ? '' : '[IE: bukti kurang, perlu review manusia] ').'Alasan.'],
+                ['name' => 'Solusi', 'weight' => 40, 'score' => $scores[1], 'reason' => '[IE: bukti kurang, perlu review manusia] Tidak ada.'],
+            ]],
+        ] + $extra);
+        $partly = $old([80, 0]);
+        $allIe = $old([0, 0]);
+        $byAdmin = $old([80, 0], ['reviewed_at' => now()]);
+
+        $this->artisan('assessment:nilai-ulang-ie', ['slug' => 'assessment-ie'])->assertSuccessful();
+        $this->assertSame(48, $partly->fresh()->score); // nothing saved without --simpan
+
+        $this->artisan('assessment:nilai-ulang-ie', ['slug' => 'assessment-ie', '--simpan' => true])
+            ->expectsOutputToContain('2 percobaan berubah')->assertSuccessful();
+        $this->assertSame([68, 'graded'], [$partly->fresh()->score, $partly->fresh()->status]); // 80 × 60% + 50 (IE) × 40%
+        $this->assertStringContainsString('1 kriteria IE diberi nilai 50', $partly->fresh()->ai_feedback[$essay->id]);
+        $this->assertSame(50, $allIe->fresh()->score); // every criterion IE: half
+        $this->assertSame(48, $byAdmin->fresh()->score); // an admin's own mark is kept
+
+        $this->artisan('assessment:nilai-ulang-ie', ['slug' => 'assessment-ie', '--simpan' => true])->expectsOutputToContain('0 percobaan berubah');
+    }
 }
