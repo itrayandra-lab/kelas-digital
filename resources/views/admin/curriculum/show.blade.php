@@ -7,7 +7,7 @@
     // An assessment uses the same builder: parts ("Bagian") with optional instruction pages, then one test each.
     $assess = $course->is_assessment;
     $unit = $assess ? 'Bagian' : 'Modul';
-    $profilingCount = $assess && $course->sections->contains('is_profiling', true) ? collect(\App\Models\ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) : 0;
+    $profilingCount = $assess && $course->sections->contains('is_profiling', true) ? \App\Models\ProfilingResponse::questionCount() : 0;
 @endphp
 
 <div x-data="{ tab: '{{ in_array(request('tab'), ['tes', 'jawaban', 'kompetensi']) ? request('tab') : 'kurikulum' }}' }">

@@ -230,7 +230,7 @@ class AssessmentController extends Controller
         $formParts = $sections->where('is_profiling', true);
         $forms = ProfilingResponse::whereIn('section_id', $formParts->pluck('id'))->get(['user_id', 'section_id', 'step', 'submitted_at'])->groupBy('user_id');
         $steps = ProfilingResponse::sections();
-        $formTotal = collect($steps)->sum(fn ($step) => count($step['questions']));
+        $formTotal = ProfilingResponse::questionCount($steps);
         $partCount = $totals->count() + $formParts->count();
 
         $people = $userIds->map(function ($id) use ($users, $attempts, $sections, $totals, $forms, $steps, $formTotal) {
@@ -247,7 +247,7 @@ class AssessmentController extends Controller
                 'state' => $now || $filling ? 'working' : ($mine->isEmpty() && $myForms->isEmpty() ? 'idle' : 'between'),
                 'part' => $sections->firstWhere('id', ($now ?? $filling)?->section_id)?->title,
                 'question' => $now ? min($now->current_index + 1, (int) $totals->get($now->section_id, 0))
-                    : ($filling ? collect($steps)->take($filling->step)->sum(fn ($s) => count($s['questions'])) + 1 : null),
+                    : ($filling ? ProfilingResponse::questionCount(array_slice($steps, 0, $filling->step)) + 1 : null),
                 'total' => $now ? (int) $totals->get($now->section_id, 0) : ($filling ? $formTotal : null),
                 'done' => $mine->where('status', '!=', 'in_progress')->pluck('section_id')->unique()->count() + $myForms->whereNotNull('submitted_at')->count(),
                 // Warnings left in the running part, plus every leave counted across parts (restarts reset the first).

@@ -17,7 +17,7 @@
             <button type="button" @click="open = !open" :aria-expanded="open" class="w-full flex items-center justify-between gap-3 p-5 text-left">
                 <span>
                     <span id="sec-{{ $section->id }}" class="block text-lg font-bold text-gray-900">{{ $section->title }}</span>
-                    <span class="block text-sm text-gray-600">{{ $section->is_profiling ? collect($form)->sum(fn ($step) => count($step['questions'])).' pertanyaan · form profil, tanpa nilai' : $section->questions->count().' soal' }} {!! $section->is_scored ? '' : '· <strong>tidak dinilai</strong> (tidak masuk skor)' !!}</span>
+                    <span class="block text-sm text-gray-600">{{ $section->is_profiling ? \App\Models\ProfilingResponse::questionCount($form).' pertanyaan · form profil, tanpa nilai' : $section->questions->count().' soal' }} {!! $section->is_scored ? '' : '· <strong>tidak dinilai</strong> (tidak masuk skor)' !!}</span>
                 </span>
                 <i class="fas fa-chevron-down text-gray-400 transition-transform" :class="open && 'rotate-180'" aria-hidden="true"></i>
             </button>
@@ -28,7 +28,7 @@
             @else
             <ol class="space-y-5">
                 @foreach ($section->questions as $q)
-                    @php $limit = $q->type === 'multiple' && $q->options->count() > \App\Models\QuizAttempt::ASSESSMENT_MULTIPLE_PICKS ? \App\Models\QuizAttempt::ASSESSMENT_MULTIPLE_PICKS : 0; @endphp
+                    @php $limit = $q->picks() ?? 0; @endphp
                     <li class="border border-gray-200 rounded-lg p-4" data-q="{{ $q->id }}" @if ($q->type === 'multiple') x-init="answers[{{ $q->id }}] = []" @endif>
                         <div class="flex flex-wrap gap-2 text-xs text-gray-500 mb-2">
                             <span>Soal {{ $loop->iteration }}</span>

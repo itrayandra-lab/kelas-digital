@@ -28,6 +28,12 @@ class ProfilingResponse extends Model
             ])->filter(fn ($step) => $step['questions'])->values()->all());
     }
 
+    /** Number of questions in the given steps, or in the live form. */
+    public static function questionCount(?array $steps = null): int
+    {
+        return collect($steps ?? self::sections())->sum(fn ($step) => count($step['questions']));
+    }
+
     public static function forgetForm(): void
     {
         Cache::forget('profiling-form');

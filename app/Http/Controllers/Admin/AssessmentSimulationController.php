@@ -29,7 +29,7 @@ class AssessmentSimulationController extends Controller
                     'section' => $s,
                     'started' => (bool) $sim && ! ($sim['done'] ?? false),
                     'done' => (bool) ($sim['done'] ?? false),
-                    'count' => $s->is_profiling ? collect(ProfilingResponse::sections())->sum(fn ($step) => count($step['questions'])) : $qs->count(),
+                    'count' => $s->is_profiling ? ProfilingResponse::questionCount() : $qs->count(),
                     'minutes' => $s->is_profiling ? 15 : QuizAttempt::minutesFor($qs),
                     'url' => $s->is_profiling ? route('admin.assessments.preview', $assessment) : route('admin.assessments.simulation.exam', [$assessment, $s]),
                 ];
@@ -154,7 +154,7 @@ class AssessmentSimulationController extends Controller
             'question' => [
                 'type' => $q->type, 'html' => (string) $q->html(),
                 'options' => $q->type === 'essay' ? [] : $q->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),
-                'picks' => $q->type === 'multiple' && $q->options->count() > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS ? QuizAttempt::ASSESSMENT_MULTIPLE_PICKS : null,
+                'picks' => $q->picks(),
             ],
         ]);
     }

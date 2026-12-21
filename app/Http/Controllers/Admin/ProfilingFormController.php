@@ -61,7 +61,7 @@ class ProfilingFormController extends Controller
             throw ValidationException::withMessages(['file' => $e->getMessage()]);
         }
         ProfilingSheet::replace($steps);
-        $count = collect($steps)->sum(fn ($s) => count($s['questions']));
+        $count = ProfilingResponse::questionCount($steps);
 
         return redirect()->route('admin.profiling.index')->with('success', "Form diganti: {$count} pertanyaan dalam ".count($steps).' langkah.');
     }

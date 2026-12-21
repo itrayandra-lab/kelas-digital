@@ -41,7 +41,7 @@ class AssessmentExamController extends Controller
 
         $questions = CourseQuestion::where('course_id', $course->id)->where('kind', 'post')->get(['course_id', 'section_id', 'type', 'duration_seconds'])->groupBy('section_id');
 
-        $formCount = collect(ProfilingResponse::sections())->sum(fn ($step) => count($step['questions']));
+        $formCount = ProfilingResponse::questionCount();
         $parts = $sections->map(fn (CourseSection $s) => $s->is_profiling ? [
             'section' => $s,
             'started' => $forms->has($s->id),
@@ -111,7 +111,7 @@ class AssessmentExamController extends Controller
             if ($attempt && (int) $request->input('index') === $attempt->current_index && $section->schedule() !== 'closed') {
                 $questions = $attempt->questions();
                 $answer = $request->input('answer');
-                $picks = ($current = $questions->get($attempt->current_index)) ? self::picks($current) : null;
+                $picks = ($current = $questions->get($attempt->current_index)) ? $current->picks() : null;
                 // "Pick exactly three": any other count is not an answer, so ticking everything can't earn points.
                 if ($picks && count(array_unique((array) $answer)) !== $picks) {
                     $answer = null;
@@ -195,7 +195,7 @@ class AssessmentExamController extends Controller
                 'html' => (string) $question->html(),
                 // Only what the participant needs: never which option is right.
                 'options' => $question->type === 'essay' ? [] : $question->options->map(fn ($o) => ['id' => $o->id, 'text' => $o->text])->values(),
-                'picks' => self::picks($question),
+                'picks' => $question->picks(),
             ],
         ]);
     }
@@ -204,13 +204,6 @@ class AssessmentExamController extends Controller
     {
         return QuizAttempt::where('user_id', auth()->id())->where('course_id', $course->id)
             ->where('section_id', $section->id)->where('kind', 'post')->where('status', 'in_progress')->first();
-    }
-
-    /** How many options a multiple-choice question asks for: three of six (AMM-02); free when there are too few options. */
-    private static function picks(CourseQuestion $question): ?int
-    {
-        return $question->type === 'multiple' && $question->options->count() > QuizAttempt::ASSESSMENT_MULTIPLE_PICKS
-            ? QuizAttempt::ASSESSMENT_MULTIPLE_PICKS : null;
     }
 
     private function handedIn(Course $course, CourseSection $section): bool

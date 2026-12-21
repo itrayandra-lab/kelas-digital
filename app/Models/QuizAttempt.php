@@ -104,7 +104,7 @@ class QuizAttempt extends Model
             return self::rule('choice_seconds');
         }
 
-        return in_array($question->course_id, once(fn () => Course::where('is_assessment', true)->pluck('id')->all()))
+        return in_array($question->course_id, Course::assessmentIds())
             ? self::rule('assessment_essay_seconds') : self::rule('essay_seconds');
     }
 

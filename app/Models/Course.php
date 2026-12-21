@@ -182,6 +182,12 @@ class Course extends Model
         return $query->where('is_assessment', true);
     }
 
+    /** Ids of every assessment, looked up once per request (Setting clears it with Once::flush()). */
+    public static function assessmentIds(): array
+    {
+        return once(fn () => self::where('is_assessment', true)->pluck('id')->all());
+    }
+
     /**
      * A draft class is only open to its staff and to learners already enrolled (it may have been taken back to draft
      * to fix something). Assessments are reached by link only, so drafts don't apply to them.
