@@ -74,6 +74,8 @@
                                 @if ($row['user']->internship_position)<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700">{{ $row['user']->company_code }} · {{ ucfirst(str_replace('_', ' ', $row['user']->internship_position)) }}</span>@endif
                                 @if ($row['duplicate'])<span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800" title="Ada akun lain dengan nama atau nomor HP yang sama">Kemungkinan akun ganda</span>@endif
                                 @if ($row['unmarked'])<span class="px-2 py-0.5 rounded-full bg-purple-50 text-purple-700">{{ $row['unmarked'] }} essay belum dinilai</span>@endif
+                                @if ($row['restarts'])<span class="px-2 py-0.5 rounded-full bg-red-50 text-red-700" title="Bagian diulang dari soal pertama karena terlalu sering keluar layar; soalnya sudah pernah dilihat">Diulang {{ $row['restarts'] }}×</span>@endif
+                                @if ($row['leaves'])<span class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-700" title="Pindah tab, pindah jendela, atau menutup halaman selama ujian">Keluar layar {{ $row['leaves'] }}×</span>@endif
                             </div>
                         </td>
                         <td class="px-4 py-3 text-gray-700 tabular-nums">{{ $row['parts'] }}</td>

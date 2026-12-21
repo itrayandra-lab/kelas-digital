@@ -314,7 +314,12 @@ class AssessmentController extends Controller
                     ...$pillars->map(fn ($p) => $row['pillars'][$p]),
                     ...$assessment->dimensions->map(fn ($d) => $row['scores'][$d->id]),
                     $row['final'],
-                    collect([$row['unmarked'] ? "{$row['unmarked']} essay belum dinilai" : null, $row['duplicate'] ? 'Kemungkinan akun ganda' : null])->filter()->implode(', '),
+                    collect([
+                        $row['unmarked'] ? "{$row['unmarked']} essay belum dinilai" : null,
+                        $row['duplicate'] ? 'Kemungkinan akun ganda' : null,
+                        $row['restarts'] ? "Diulang {$row['restarts']} kali" : null,
+                        $row['leaves'] ? "Keluar layar {$row['leaves']} kali" : null,
+                    ])->filter()->implode(', '),
                 ]);
             }
             fclose($out);

@@ -31,7 +31,7 @@ class AssessmentResults
         // shortcut: every handed-in attempt is loaded at once; fine for a few thousand participants, chunk per user past that.
         $attempts = QuizAttempt::with('user:id,name,username,email,phone,company_code,internship_position')
             ->where('course_id', $course->id)->where('kind', 'post')->whereIn('status', ['graded', 'pending'])
-            ->orderBy('id')->get(['id', 'user_id', 'section_id', 'answers', 'essay_marks']);
+            ->orderBy('id')->get(['id', 'user_id', 'section_id', 'answers', 'essay_marks', 'restarts', 'violation_log']);
 
         $rows = $attempts->groupBy('user_id')->map(function (Collection $userAttempts) use ($bySection, $dimensions, $pillarOf, $pillars) {
             $earned = $count = [];
@@ -76,6 +76,9 @@ class AssessmentResults
                     ? round($weighted->sum(fn ($d) => $d->weight * $scores[$d->id]) / $weighted->sum('weight'), 1)
                     : $percent('all'),
                 'unmarked' => $unmarked,
+                // Times the exam screen was left, and parts restarted from question 1 for leaving too often: worth a look.
+                'leaves' => $userAttempts->sum(fn ($a) => count((array) $a->violation_log)),
+                'restarts' => (int) $userAttempts->sum('restarts'),
             ];
         })->filter(fn ($row) => $row['user'])->sortByDesc('final')->values();
 

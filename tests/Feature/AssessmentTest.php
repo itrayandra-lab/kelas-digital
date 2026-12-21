@@ -231,9 +231,13 @@ class AssessmentTest extends TestCase
         $user = User::factory()->create(['username' => 'macet']);
         $attempt = QuizAttempt::create(['user_id' => $user->id, 'course_id' => $course->id, 'section_id' => $section->id, 'kind' => 'post',
             'status' => 'in_progress', 'passed' => false, 'current_index' => 1, 'question_started_at' => now()->subHours(2),
-            'answers' => [$questions[0]->id => $questions[0]->options->first()->id]]);
+            'answers' => [$questions[0]->id => $questions[0]->options->first()->id],
+            'restarts' => 2, 'violation_log' => [['at' => '15:01', 'reason' => 'Pindah tab'], ['at' => '15:02', 'reason' => 'Pindah tab'], ['at' => '15:03', 'reason' => 'Pindah tab']]]);
 
-        $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()->assertSee('macet');
+        // Restarts and screen leaves show next to the name, so the admin knows whose score to look at.
+        $this->actingAs($admin)->get(route('admin.assessments.results', $course))->assertOk()->assertSee('macet')
+            ->assertSee('Diulang 2×')->assertSee('Keluar layar 3×');
+        $this->assertStringContainsString('Diulang 2 kali, Keluar layar 3 kali', $this->get(route('admin.assessments.results.export', $course))->streamedContent());
 
         $this->assertSame('graded', $attempt->fresh()->status);
         $this->assertEquals(50, AssessmentResults::for($course->fresh())->first()['final']);
