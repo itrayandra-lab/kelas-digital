@@ -21,7 +21,7 @@ class CourseController extends Controller
     {
         return [
             'auth',
-            'can:view courses',
+            'can:edit courses',
         ];
     }
 

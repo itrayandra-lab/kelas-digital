@@ -168,7 +168,9 @@ class AdminHardeningTest extends TestCase
 
         // The employee moves between the learner area and the admin panel; a writer who isn't one goes to the panel.
         $this->actingAs($hagi->fresh())->get(route('dashboard'))->assertOk()->assertSee('Panel admin');
-        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Area Peserta');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Area Peserta')->assertDontSee(route('admin.courses.index'));
+        // The participant role's "view courses" is for the catalog; it must not open class management in the panel.
+        $this->get(route('admin.courses.index'))->assertForbidden();
         $this->actingAs($writer->fresh())->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
     }
 }

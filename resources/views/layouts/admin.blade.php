@@ -92,7 +92,7 @@
                     $curriculumOf = request()->routeIs('admin.curriculum.*') ? request()->route('course') : null;
                 @endphp
 
-                @can('view courses')
+                @can('edit courses')
                 <div class="space-y-1">
                     <p class="{{ $heading }}">Kelas</p>
                     @can('view course categories')
