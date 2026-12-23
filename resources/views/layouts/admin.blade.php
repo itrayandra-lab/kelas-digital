@@ -72,6 +72,14 @@
                         Profil Saya
                     </a>
                 </div>
+                @if(auth()->user()->hasRole('student'))
+                <div>
+                    <a href="{{ route('dashboard') }}" class="flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 text-gray-600 hover:bg-gray-100">
+                        <i class="fas fa-clipboard-check mr-3 text-base" aria-hidden="true"></i>
+                        Area Peserta
+                    </a>
+                </div>
+                @endif
 
                 @php
                     $link = fn (bool $on) => 'flex items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors duration-200 '.($on ? 'bg-primary-100 text-primary-600' : 'text-gray-600 hover:bg-gray-100');

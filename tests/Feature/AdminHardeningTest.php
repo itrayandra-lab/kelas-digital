@@ -5,10 +5,12 @@ namespace Tests\Feature;
 use App\Models\Article;
 use App\Models\Course;
 use App\Models\CourseCategory;
+use App\Models\Employee;
 use App\Models\User;
 use App\Models\Voucher;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class AdminHardeningTest extends TestCase
@@ -94,7 +96,7 @@ class AdminHardeningTest extends TestCase
     public function test_viewing_users_is_not_enough_to_add_an_admin(): void
     {
         $this->seed(RolePermissionSeeder::class);
-        \Spatie\Permission\Models\Role::findByName('pakar')->givePermissionTo('view users');
+        Role::findByName('pakar')->givePermissionTo('view users');
         $this->actingAs(User::factory()->create(['username' => 'pakar1'])->assignRole('pakar'));
 
         $this->get(route('admin.users.index'))->assertOk();
@@ -146,5 +148,27 @@ class AdminHardeningTest extends TestCase
         // Each sees their own team on the dashboard.
         $this->actingAs($pakar)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'amAIzing Class', 'Mentor Satu']);
         $this->actingAs($mentor)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'Pakar Satu', 'amAIzing Class']);
+    }
+
+    public function test_an_employee_made_content_manager_stays_a_participant(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $admin = User::factory()->create(['username' => 'adminpeserta'])->assignRole('admin');
+        $hagi = User::factory()->create(['username' => 'hagi'])->assignRole('student');
+        Employee::create(['code' => '20001', 'name' => $hagi->name, 'email' => $hagi->email, 'company' => 'PT Contoh', 'division' => 'Creative', 'user_id' => $hagi->id]);
+        $writer = User::factory()->create(['username' => 'penulisluar'])->assignRole('student');
+        $form = fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => 'content-manager'];
+
+        $this->actingAs($admin)->get(route('admin.users.edit', $hagi))->assertSee('name="also_student" value="1" checked', false);
+        $this->put(route('admin.users.update', $hagi), $form($hagi) + ['also_student' => '1'])->assertSessionHasNoErrors();
+        $this->put(route('admin.users.update', $writer), $form($writer))->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing(['content-manager', 'student'], $hagi->fresh()->getRoleNames()->all());
+        $this->assertSame(['content-manager'], $writer->fresh()->getRoleNames()->all());
+        $this->get(route('admin.users.edit', $hagi))->assertSee('<option value="content-manager" selected', false);
+
+        // The employee moves between the learner area and the admin panel; a writer who isn't one goes to the panel.
+        $this->actingAs($hagi->fresh())->get(route('dashboard'))->assertOk()->assertSee('Panel admin');
+        $this->get(route('admin.dashboard'))->assertOk()->assertSee('Area Peserta');
+        $this->actingAs($writer->fresh())->get(route('dashboard'))->assertRedirect(route('admin.dashboard'));
     }
 }

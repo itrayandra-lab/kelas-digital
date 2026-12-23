@@ -201,6 +201,7 @@ a.lx-item-t:hover { color:var(--blue); }
         ['dashboard.courses', 'fa-book-open', 'Kelas Saya'],
         ['dashboard.tickets', 'fa-ticket', 'Tiket'],
         ['profile.index', 'fa-user', 'Profil'],
+        ...($me->can('access admin panel') ? [['admin.dashboard', 'fa-gauge-high', 'Panel admin']] : []),
     ] : [
         ['admin.dashboard', 'fa-gauge-high', 'Panel admin'],
         ['profile.index', 'fa-user', 'Profil'],

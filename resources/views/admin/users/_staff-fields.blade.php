@@ -1,17 +1,23 @@
 {{-- Extra fields under the role select: the schools a pakar looks after, the pakar a mentor works under, and how a
      pakar or mentor shows on the site. Expects $schools (top course categories), $pakars and optionally $user. --}}
 @php
-    $currentRole = old('role', isset($user) ? $user->roles->first()?->name : request('role'));
+    $currentRole = old('role', isset($user) ? $user->mainRole() : request('role'));
     $checkedSchools = array_map('strval', old('schools', isset($user) ? $user->schools->pluck('id')->all() : []));
     $profile = isset($user) ? $user->expertProfile : null;
     $onWebsite = old('_token') ? (bool) old('on_website') : ($profile !== null || (! isset($user) && in_array($currentRole, ['pakar', 'mentor'], true)));
     $websiteSchools = array_map('strval', old('website_schools', $profile ? $profile->schools->pluck('id')->all() : []));
+    $alsoStudent = old('_token') ? (bool) old('also_student') : (isset($user) && ($user->hasRole('student') || $user->employee));
 @endphp
 <div class="md:col-span-2 space-y-4" x-data="{ role: @js($currentRole), onWebsite: @js($onWebsite) }"
      x-init="document.getElementById('role').addEventListener('change', e => role = e.target.value)">
     <p x-show="['pakar', 'mentor', 'penulis'].includes(role)" x-cloak class="text-xs text-gray-500">
         Email dan password boleh dikosongkan dulu kalau orang ini belum perlu login. Isi kapan saja lewat Edit, dan akunnya langsung bisa dipakai.
     </p>
+
+    <label x-show="role && ! ['student', 'penulis'].includes(role)" x-cloak class="flex items-start gap-2 text-sm text-gray-700">
+        <input type="checkbox" name="also_student" value="1" @checked($alsoStudent) class="mt-0.5 rounded border-gray-300 text-primary-600">
+        <span>Juga peserta: tetap bisa ikut kelas dan assessment lewat Area Peserta. Centang untuk karyawan yang ikut assessment.</span>
+    </label>
 
     <fieldset x-show="role === 'pakar'" x-cloak class="p-4 rounded-lg bg-blue-50/60 border border-blue-100">
         <legend class="text-sm font-medium text-gray-700 px-1">Sekolah yang dipegang pakar ini</legend>

@@ -9,7 +9,7 @@
     @method('PUT')
     <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-8">
         <div>
-            <a href="{{ route('admin.users.index', array_filter(['role' => \App\Models\User::roleGroup($user->getRoleNames()->first())])) }}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
+            <a href="{{ route('admin.users.index', array_filter(['role' => \App\Models\User::roleGroup($user->mainRole())])) }}" class="inline-flex items-center text-sm font-medium text-gray-500 hover:text-gray-700">
                 <i class="fas fa-arrow-left w-5 h-5 mr-2 text-sm"></i>
                 Kembali ke daftar pengguna
             </a>
@@ -94,7 +94,7 @@
                     <select name="role" id="role" required class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
                         <option value="" disabled>Pilih peran</option>
                         @foreach ($roles as $role)
-                            <option value="{{ $role->name }}" {{ old('role', $user->roles->first()?->name) == $role->name ? 'selected' : '' }}>
+                            <option value="{{ $role->name }}" {{ old('role', $user->mainRole()) == $role->name ? 'selected' : '' }}>
                                 {{ \App\Models\User::ROLE_LABELS[$role->name] ?? $role->name }}
                             </option>
                         @endforeach

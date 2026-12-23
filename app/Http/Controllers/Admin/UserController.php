@@ -7,8 +7,8 @@ use App\Models\CourseCategory;
 use App\Models\Institution;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 
 class UserController extends Controller
@@ -37,8 +37,8 @@ class UserController extends Controller
             $search = $request->search;
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%")
-                  ->orWhere('username', 'like', "%{$search}%");
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('username', 'like', "%{$search}%");
             });
         }
 
@@ -108,7 +108,7 @@ class UserController extends Controller
             'password' => $request->filled('password') ? Hash::make($request->password) : null,
         ]);
 
-        $user->assignRole($request->role);
+        $user->syncRoles($this->rolesFrom($request));
         $warning = $this->saveStaffScope($user, $request);
 
         return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} ditambahkan.")->with('error', $warning);
@@ -139,6 +139,12 @@ class UserController extends Controller
         $roles = Role::whereIn('name', self::ASSIGNABLE_ROLES)->get();
 
         return view('admin.users.edit', compact('user', 'roles') + $this->staffOptions());
+    }
+
+    /** The chosen role, plus "student" when a staff member also takes classes and assessments (e.g. an employee). */
+    private function rolesFrom(Request $request): array
+    {
+        return array_values(array_unique([$request->role, ...($request->boolean('also_student') && $request->role !== 'penulis' ? ['student'] : [])]));
     }
 
     /**
@@ -181,7 +187,7 @@ class UserController extends Controller
         }
 
         $user->update($data);
-        $user->syncRoles([$request->role]);
+        $user->syncRoles($this->rolesFrom($request));
         $warning = $this->saveStaffScope($user, $request);
 
         return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} disimpan.")->with('error', $warning);
@@ -209,7 +215,7 @@ class UserController extends Controller
         }
 
         // Remove all roles before deleting user
-        $role = $user->roles->first()?->name;
+        $role = $user->mainRole();
         $user->syncRoles([]);
         $user->delete();
 

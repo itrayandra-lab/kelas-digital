@@ -60,6 +60,14 @@ class User extends Authenticatable
         'admin' => ['Akun Admin', []],
     ];
 
+    /** The role admin pages show and edit: the staff role when an employee also keeps "student" to take assessments. */
+    public function mainRole(): ?string
+    {
+        $roles = $this->getRoleNames();
+
+        return $roles->first(fn ($role) => $role !== 'student') ?? $roles->first();
+    }
+
     /** The ROLE_GROUPS key a role filter (one role or a group's list) belongs to. */
     public static function roleGroup(?string $role): ?string
     {
