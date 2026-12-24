@@ -70,7 +70,7 @@ class SchoolPageTest extends TestCase
         $levelup = CourseCategory::where('slug', 'levelup-class')->value('id');
 
         // A pakar shown on the site, added without email or password: no login yet.
-        $this->post(route('admin.users.store'), ['name' => 'Tamu Satu, S.E.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
+        $this->post(route('admin.users.store'), ['name' => 'Tamu Satu, S.E.', 'username' => 'tamu1', 'roles' => ['pakar'], 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
             ->assertSessionHasNoErrors();
         $pakar = User::where('username', 'tamu1')->firstOrFail();
         $expert = $pakar->expertProfile;
@@ -78,26 +78,26 @@ class SchoolPageTest extends TestCase
         $this->assertSame([$levelup], $expert->schools()->pluck('course_categories.id')->all());
 
         $course = $this->course(CourseCategory::create(['name' => 'Bisnis', 'slug' => 'bisnis']), $expert);
-        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
+        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'roles' => ['pakar'], 'schools' => [$levelup], 'on_website' => '1', 'website_schools' => [$levelup]])
             ->assertSessionHasNoErrors();
         $this->assertSame('Tamu Satu, S.E., M.M.', $course->fresh()->instructor);
 
         // A student account still needs an email and password.
-        $this->post(route('admin.users.store'), ['name' => 'Murid', 'username' => 'murid1', 'role' => 'student'])->assertSessionHasErrors(['email', 'password']);
+        $this->post(route('admin.users.store'), ['name' => 'Murid', 'username' => 'murid1', 'roles' => ['student']])->assertSessionHasErrors(['email', 'password']);
 
         // An article author is a penulis account, renamed the same way.
-        $this->post(route('admin.users.store'), ['name' => 'Penulis Tamu', 'username' => 'penulis1', 'role' => 'penulis'])->assertSessionHasNoErrors();
+        $this->post(route('admin.users.store'), ['name' => 'Penulis Tamu', 'username' => 'penulis1', 'roles' => ['penulis']])->assertSessionHasNoErrors();
         $author = User::where('username', 'penulis1')->firstOrFail();
         $article = Article::create(['title' => 'Tips', 'content' => '<p>Isi.</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'x', 'author_id' => $author->id]);
         $this->assertSame('Penulis Tamu', $article->author);
-        $this->put(route('admin.users.update', $author), ['name' => 'Penulis Tamu, M.Si', 'username' => 'penulis1', 'role' => 'penulis'])->assertSessionHasNoErrors();
+        $this->put(route('admin.users.update', $author), ['name' => 'Penulis Tamu, M.Si', 'username' => 'penulis1', 'roles' => ['penulis']])->assertSessionHasNoErrors();
         $this->assertSame('Penulis Tamu, M.Si', $article->fresh()->author);
         $this->get(route('admin.articles.create'))->assertOk()->assertSee('Penulis Tamu, M.Si')->assertSee('Tamu Satu, S.E., M.M.');
 
         // Someone who still teaches a class can't be deleted, nor taken off the site.
         $this->delete(route('admin.users.destroy', $pakar));
         $this->assertModelExists($pakar);
-        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'role' => 'pakar', 'schools' => [$levelup]]);
+        $this->put(route('admin.users.update', $pakar), ['name' => 'Tamu Satu, S.E., M.M.', 'username' => 'tamu1', 'roles' => ['pakar'], 'schools' => [$levelup]]);
         $this->assertModelExists($expert);
 
         // The course form only takes an expert from the list, never typed text.

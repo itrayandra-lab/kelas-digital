@@ -100,7 +100,7 @@ class AdminHardeningTest extends TestCase
         $this->actingAs(User::factory()->create(['username' => 'pakar1'])->assignRole('pakar'));
 
         $this->get(route('admin.users.index'))->assertOk();
-        $this->post(route('admin.users.store'), ['name' => 'Baru', 'username' => 'baru', 'role' => 'admin'])->assertForbidden();
+        $this->post(route('admin.users.store'), ['name' => 'Baru', 'username' => 'baru', 'roles' => ['admin']])->assertForbidden();
         $this->assertDatabaseMissing('users', ['username' => 'baru']);
     }
 
@@ -111,9 +111,9 @@ class AdminHardeningTest extends TestCase
         $student = User::factory()->create(['username' => 'murid'])->assignRole('student');
         $this->actingAs($admin);
 
-        $form = fn (User $u, string $role) => ['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => $role];
+        $form = fn (User $u, string $role) => ['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'roles' => [$role]];
 
-        $this->put(route('admin.users.update', $student), $form($student, 'Super-Admin'))->assertSessionHasErrors('role');
+        $this->put(route('admin.users.update', $student), $form($student, 'Super-Admin'))->assertSessionHasErrors('roles.0');
         $this->assertFalse($student->fresh()->hasRole('Super-Admin'));
 
         $this->put(route('admin.users.update', $admin), $form($admin, 'student'));
@@ -129,7 +129,7 @@ class AdminHardeningTest extends TestCase
         $mentor = User::factory()->create(['name' => 'Mentor Satu', 'username' => 'mentor1'])->assignRole('mentor');
         $this->get(route('admin.users.index', ['role' => 'mentor']))->assertOk()->assertSee($mentor->name)->assertDontSee('murid')
             ->assertSee('<title>Mentor', false)->assertSee('Belum punya pakar');
-        $this->get(route('admin.users.create', ['role' => 'mentor']))->assertOk()->assertSee('<option value="mentor" selected', false);
+        $this->get(route('admin.users.create', ['role' => 'mentor']))->assertOk()->assertSee('name="roles[]" value="mentor" x-model="roles" checked', false);
 
         // Pakar and mentor have their own lists: a pakar with their schools and mentors, a mentor with their pakar.
         // A pakar who writes shows under Penulis too.
@@ -150,21 +150,24 @@ class AdminHardeningTest extends TestCase
         $this->actingAs($mentor)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'Pakar Satu', 'amAIzing Class']);
     }
 
-    public function test_an_employee_made_content_manager_stays_a_participant(): void
+    public function test_an_employee_can_hold_several_roles_and_stay_a_participant(): void
     {
         $this->seed(RolePermissionSeeder::class);
         $admin = User::factory()->create(['username' => 'adminpeserta'])->assignRole('admin');
         $hagi = User::factory()->create(['username' => 'hagi'])->assignRole('student');
         Employee::create(['code' => '20001', 'name' => $hagi->name, 'email' => $hagi->email, 'company' => 'PT Contoh', 'division' => 'Creative', 'user_id' => $hagi->id]);
         $writer = User::factory()->create(['username' => 'penulisluar'])->assignRole('student');
-        $form = fn (User $u) => ['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'role' => 'content-manager'];
+        $form = fn (User $u, array $roles) => ['name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'roles' => $roles];
 
-        $this->actingAs($admin)->get(route('admin.users.edit', $hagi))->assertSee('name="also_student" value="1" checked', false);
-        $this->put(route('admin.users.update', $hagi), $form($hagi) + ['also_student' => '1'])->assertSessionHasNoErrors();
-        $this->put(route('admin.users.update', $writer), $form($writer))->assertSessionHasNoErrors();
-        $this->assertEqualsCanonicalizing(['content-manager', 'student'], $hagi->fresh()->getRoleNames()->all());
+        // Several roles at once: an employee who writes, manages articles and still takes assessments.
+        $this->actingAs($admin)->put(route('admin.users.update', $hagi), $form($hagi, ['penulis', 'content-manager', 'student']))->assertSessionHasNoErrors();
+        $this->put(route('admin.users.update', $writer), $form($writer, ['content-manager']))->assertSessionHasNoErrors();
+        $this->assertEqualsCanonicalizing(['penulis', 'content-manager', 'student'], $hagi->fresh()->getRoleNames()->all());
         $this->assertSame(['content-manager'], $writer->fresh()->getRoleNames()->all());
-        $this->get(route('admin.users.edit', $hagi))->assertSee('<option value="content-manager" selected', false);
+        $this->get(route('admin.users.edit', $hagi))
+            ->assertSee('value="content-manager" x-model="roles" checked', false)->assertSee('value="student" x-model="roles" checked', false)
+            ->assertDontSee('value="admin" x-model="roles" checked', false);
+        $this->put(route('admin.users.update', $writer), $form($writer, []))->assertSessionHasErrors('roles');
 
         // The employee moves between the learner area and the admin panel; a writer who isn't one goes to the panel.
         $this->actingAs($hagi->fresh())->get(route('dashboard'))->assertOk()->assertSee('Panel admin');

@@ -90,7 +90,7 @@ class UserController extends Controller
     public function store(Request $request)
     {
         // Making a staff account hands out access, which takes "assign roles", not only "create users".
-        if ($request->input('role') !== 'student') {
+        if ($request->input('roles') !== ['student']) {
             $this->authorize('assign roles');
         }
         $request->validate([
@@ -98,8 +98,7 @@ class UserController extends Controller
             'username' => 'required|string|max:20|unique:users|regex:/^[a-zA-Z0-9_-]+$/',
             'email' => [$this->loginRequired($request), 'nullable', 'string', 'email', 'max:255', 'unique:users'],
             'password' => [$this->loginRequired($request), 'nullable', 'string', 'min:8', 'confirmed'],
-            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
-        ] + $this->staffRules());
+        ] + $this->roleRules() + $this->staffRules($request));
 
         $user = User::create([
             'name' => $request->name,
@@ -108,10 +107,10 @@ class UserController extends Controller
             'password' => $request->filled('password') ? Hash::make($request->password) : null,
         ]);
 
-        $user->syncRoles($this->rolesFrom($request));
+        $user->syncRoles($request->input('roles'));
         $warning = $this->saveStaffScope($user, $request);
 
-        return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} ditambahkan.")->with('error', $warning);
+        return redirect()->route('admin.users.index', array_filter(['role' => User::roleGroup($user->mainRole())]))->with('success', "{$user->name} ditambahkan.")->with('error', $warning);
     }
 
     /**
@@ -141,12 +140,6 @@ class UserController extends Controller
         return view('admin.users.edit', compact('user', 'roles') + $this->staffOptions());
     }
 
-    /** The chosen role, plus "student" when a staff member also takes classes and assessments (e.g. an employee). */
-    private function rolesFrom(Request $request): array
-    {
-        return array_values(array_unique([$request->role, ...($request->boolean('also_student') && $request->role !== 'penulis' ? ['student'] : [])]));
-    }
-
     /**
      * Update the specified user in storage.
      */
@@ -163,9 +156,8 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|max:20|unique:users,username,'.$user->id.'|regex:/^[a-zA-Z0-9_-]+$/',
             'email' => [$this->loginRequired($request), 'nullable', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
-            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)],
             'password' => 'nullable|string|min:8|confirmed',
-        ] + $this->staffRules($user));
+        ] + $this->roleRules() + $this->staffRules($request, $user));
 
         $data = [
             'name' => $request->name,
@@ -178,19 +170,20 @@ class UserController extends Controller
             $data['password'] = Hash::make($request->password);
         }
 
-        // Nobody changes their own role, so an admin can't promote or lock themselves.
-        if ($user->is(auth()->user()) && ! $user->hasRole($request->role)) {
+        // Nobody changes their own roles, so an admin can't promote or lock themselves.
+        $changed = collect($request->input('roles'))->sort()->values()->all() !== $user->getRoleNames()->sort()->values()->all();
+        if ($changed && $user->is(auth()->user())) {
             return back()->withInput()->with('error', 'Kamu tidak bisa mengubah role akunmu sendiri.');
         }
-        if (! $user->hasRole($request->role)) {
+        if ($changed) {
             $this->authorize('assign roles');
         }
 
         $user->update($data);
-        $user->syncRoles($this->rolesFrom($request));
+        $user->syncRoles($request->input('roles'));
         $warning = $this->saveStaffScope($user, $request);
 
-        return redirect()->route('admin.users.index', ['role' => $request->role])->with('success', "{$user->name} disimpan.")->with('error', $warning);
+        return redirect()->route('admin.users.index', array_filter(['role' => User::roleGroup($user->mainRole())]))->with('success', "{$user->name} disimpan.")->with('error', $warning);
     }
 
     /**
@@ -231,22 +224,33 @@ class UserController extends Controller
         ];
     }
 
-    private function staffRules(?User $user = null): array
+    /** One account may hold several roles, e.g. an employee who writes articles and still takes assessments. */
+    private function roleRules(): array
+    {
+        return ['roles' => ['required', 'array'], 'roles.*' => ['distinct', Rule::in(self::ASSIGNABLE_ROLES)]];
+    }
+
+    private function hasPicked(Request $request, string $role): bool
+    {
+        return in_array($role, (array) $request->input('roles'), true);
+    }
+
+    private function staffRules(Request $request, ?User $user = null): array
     {
         return [
-            'schools' => ['exclude_unless:role,pakar', 'nullable', 'array'],
+            'schools' => [Rule::excludeIf(! $this->hasPicked($request, 'pakar')), 'nullable', 'array'],
             'schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
-            'supervisor_id' => ['exclude_unless:role,mentor', 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
+            'supervisor_id' => [Rule::excludeIf(! $this->hasPicked($request, 'mentor')), 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
             'order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'website_schools' => ['nullable', 'array'],
             'website_schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
         ];
     }
 
-    /** Email and password are needed to log in; pakar, mentor and penulis accounts may get them later. */
+    /** Email and password are needed to log in; an account that is only pakar, mentor or penulis may get them later. */
     private function loginRequired(Request $request)
     {
-        return Rule::requiredIf(! in_array($request->role, self::NO_LOGIN_YET_ROLES, true));
+        return Rule::requiredIf(array_diff((array) $request->input('roles'), self::NO_LOGIN_YET_ROLES) !== []);
     }
 
     /**
@@ -255,12 +259,13 @@ class UserController extends Controller
      */
     private function saveStaffScope(User $user, Request $request): ?string
     {
-        $user->schools()->sync($request->role === 'pakar' ? $request->input('schools', []) : []);
-        $user->update(['supervisor_id' => $request->role === 'mentor' ? $request->integer('supervisor_id') : null]);
+        $user->schools()->sync($this->hasPicked($request, 'pakar') ? $request->input('schools', []) : []);
+        $user->update(['supervisor_id' => $this->hasPicked($request, 'mentor') ? $request->integer('supervisor_id') : null]);
 
         $warning = null;
         $profile = $user->expertProfile;
-        if (! in_array($request->role, ['student', 'penulis'], true) && $request->boolean('on_website')) {
+        $teaches = array_diff($request->input('roles'), ['student', 'penulis']) !== [];
+        if ($teaches && $request->boolean('on_website')) {
             $profile ??= $user->expertProfile()->create(['name' => $user->name]);
             $profile->update(['featured' => $request->boolean('featured'), 'order' => $request->integer('order')]);
             $profile->schools()->sync($request->input('website_schools', []));
