@@ -48,10 +48,6 @@ class UserController extends Controller
         // Whoever writes articles is listed under Penulis too, whatever their role.
         $query->when($roles, fn ($q) => $q->where(fn ($q) => $q->role($roles)->when(in_array('penulis', $roles, true), fn ($q) => $q->orHas('articles'))));
 
-        // The mentor list can be narrowed to one pakar's team (the pakar list links to it).
-        $pakar = $role === 'mentor' && $request->filled('pakar') ? User::role('pakar')->find($request->integer('pakar')) : null;
-        $query->when($pakar, fn ($q) => $q->where('supervisor_id', $pakar->id));
-
         // Learners can be narrowed to those in a class or in an assessment, and the list shows which ones.
         $joined = $role === 'student' && in_array($request->query('ikut'), ['kelas', 'assessment'], true) ? $request->query('ikut') : '';
         // ... or to one school or program (its classes and sub programs included).
@@ -63,15 +59,15 @@ class UserController extends Controller
             ->when($place, fn ($q) => $q->whereHas('enrollments.course', fn ($c) => $c->whereIn('course_category_id', CourseCategory::withChildrenIds([$place->id]))))
             ->when($role === 'student', fn ($q) => $q->with([...self::ENROLLED_COURSES, 'institution:id,name']));
 
-        $users = $query->with('supervisor:id,name', 'supervisor.schools:id,name', 'schools:id,name', 'expertProfile:id,user_id')
-            ->withCount(['articles', 'mentors'])
+        $users = $query->with('schools:id,name', 'expertProfile:id,user_id')
+            ->withCount('articles')
             ->when(in_array($role, ['pakar', 'mentor'], true), fn ($q) => $q->orderBy('name'), fn ($q) => $q->latest())
             ->paginate(20)->withQueryString();
 
         $schools = $role === 'student' ? CourseCategory::roots()->with('children:id,name,parent_id')->orderBy('name')->get(['id', 'name']) : collect();
         $institutions = $role === 'student' ? Institution::has('users')->orderBy('type')->orderBy('name')->get(['id', 'name', 'type']) : collect();
 
-        return view('admin.users.index', compact('users', 'role', 'pakar', 'joined', 'place', 'schools', 'institution', 'institutions'));
+        return view('admin.users.index', compact('users', 'role', 'joined', 'place', 'schools', 'institution', 'institutions'));
     }
 
     /**
@@ -157,7 +153,7 @@ class UserController extends Controller
             'username' => 'required|string|max:20|unique:users,username,'.$user->id.'|regex:/^[a-zA-Z0-9_-]+$/',
             'email' => [$this->loginRequired($request), 'nullable', 'string', 'email', 'max:255', 'unique:users,email,'.$user->id],
             'password' => 'nullable|string|min:8|confirmed',
-        ] + $this->roleRules() + $this->staffRules($request, $user));
+        ] + $this->roleRules() + $this->staffRules($request));
 
         $data = [
             'name' => $request->name,
@@ -215,13 +211,10 @@ class UserController extends Controller
         return redirect()->route('admin.users.index', array_filter(['role' => User::roleGroup($role)]))->with('success', "Akun {$user->name} dihapus.");
     }
 
-    /** Schools to give a pakar, and pakars to put a mentor under. */
+    /** Schools to give a pakar. */
     private function staffOptions(): array
     {
-        return [
-            'schools' => CourseCategory::roots()->orderBy('name')->get(),
-            'pakars' => User::role('pakar')->orderBy('name')->get(['id', 'name']),
-        ];
+        return ['schools' => CourseCategory::roots()->orderBy('name')->get()];
     }
 
     /** One account may hold several roles, e.g. an employee who writes articles and still takes assessments. */
@@ -235,12 +228,11 @@ class UserController extends Controller
         return in_array($role, (array) $request->input('roles'), true);
     }
 
-    private function staffRules(Request $request, ?User $user = null): array
+    private function staffRules(Request $request): array
     {
         return [
             'schools' => [Rule::excludeIf(! $this->hasPicked($request, 'pakar')), 'nullable', 'array'],
             'schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
-            'supervisor_id' => [Rule::excludeIf(! $this->hasPicked($request, 'mentor')), 'required', Rule::in(User::role('pakar')->whereKeyNot($user?->id)->pluck('id'))],
             'order' => ['nullable', 'integer', 'min:0', 'max:9999'],
             'website_schools' => ['nullable', 'array'],
             'website_schools.*' => [Rule::exists('course_categories', 'id')->whereNull('parent_id')],
@@ -254,13 +246,12 @@ class UserController extends Controller
     }
 
     /**
-     * A pakar keeps their schools, a mentor their pakar; any other role has neither. Staff can also be shown on the
+     * A pakar keeps their schools; any other role has none. Staff can also be shown on the
      * site as a teacher (their expert profile). Returns a warning when the profile has to stay.
      */
     private function saveStaffScope(User $user, Request $request): ?string
     {
         $user->schools()->sync($this->hasPicked($request, 'pakar') ? $request->input('schools', []) : []);
-        $user->update(['supervisor_id' => $this->hasPicked($request, 'mentor') ? $request->integer('supervisor_id') : null]);
 
         $warning = null;
         $profile = $user->expertProfile;

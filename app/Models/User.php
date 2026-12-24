@@ -195,7 +195,7 @@ class User extends Authenticatable
         return $this->hasRole('Super-Admin');
     }
 
-    /** A mentor helps one pakar (supervisor_id): they manage the classes they made or are the mentor of. */
+    /** A mentor helps any pakar: they pick the pakar for each class they make, and manage the classes they made or mentor. */
     public function isMentor(): bool
     {
         return $this->hasRole('mentor');
@@ -211,16 +211,6 @@ class User extends Authenticatable
     public function managesAllCourses(): bool
     {
         return $this->hasAnyRole(['admin', 'Super-Admin']);
-    }
-
-    public function supervisor()
-    {
-        return $this->belongsTo(User::class, 'supervisor_id');
-    }
-
-    public function mentors()
-    {
-        return $this->hasMany(User::class, 'supervisor_id');
     }
 
     /** The schools a pakar looks after. */
@@ -258,18 +248,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Categories this user may file a class under: everything for admins, the pakar's schools and their programs,
-     * or for a mentor their pakar's. Null means no limit.
+     * Categories this user may file a class under: everything for admins and mentors (a mentor's pick of pakar narrows
+     * it, see CourseController::peopleRules), or the pakar's schools and their programs. Null means no limit.
      */
     public function courseCategoryIds(): ?array
     {
-        if ($this->managesAllCourses()) {
+        if ($this->managesAllCourses() || ($this->isMentor() && ! $this->isPakar())) {
             return null;
         }
 
-        $pakar = $this->isPakar() ? $this : ($this->isMentor() ? $this->supervisor : null);
-
-        return $pakar ? CourseCategory::withChildrenIds($pakar->schools()->pluck('course_categories.id')) : [];
+        return $this->isPakar() ? CourseCategory::withChildrenIds($this->schools()->pluck('course_categories.id')) : [];
     }
 
     /**

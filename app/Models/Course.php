@@ -384,10 +384,9 @@ class Course extends Model
 
         if ($user->isPakar()) {
             $categories = CourseCategory::withChildrenIds($user->schools()->pluck('course_categories.id'));
-            $team = $user->mentors()->pluck('id')->push($user->id);
 
-            return $query->where(fn ($q) => $q->whereIn('course_category_id', $categories)->orWhereIn('created_by', $team)
-                ->orWhereIn('mentor_id', $team)->orWhereIn('expert_id', Expert::where('user_id', $user->id)->select('id')));
+            return $query->where(fn ($q) => $q->whereIn('course_category_id', $categories)->orWhere('created_by', $user->id)
+                ->orWhere('mentor_id', $user->id)->orWhereIn('expert_id', Expert::where('user_id', $user->id)->select('id')));
         }
 
         return $user->isMentor()

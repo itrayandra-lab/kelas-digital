@@ -1,12 +1,12 @@
-{{-- The account's roles (several may be ticked), then what some roles need: the schools a pakar looks after, the pakar a
-     mentor works under, and how a teacher shows on the site. Expects $roles, $schools, $pakars and optionally $user. --}}
+{{-- The account's roles (several may be ticked), then what some roles need: the schools a pakar looks after and how a
+     teacher shows on the site. Expects $roles, $schools and optionally $user. --}}
 @php
     $pickedRoles = old('roles', isset($user) ? $user->getRoleNames()->all() : array_slice(explode(',', (string) request('role')), 0, 1));
     $roleHints = [
         'student' => 'Ikut kelas dan assessment lewat Area Peserta. Centang juga untuk karyawan yang punya peran lain.',
         'penulis' => 'Namanya tampil sebagai penulis artikel. Boleh tanpa email dan password.',
         'content-manager' => 'Menulis dan menerbitkan artikel, kategori, dan tag.',
-        'mentor' => 'Membuat kelas di sekolah milik pakarnya.',
+        'mentor' => 'Membuat kelas dan memilih pakarnya sendiri, pakar mana pun.',
         'pakar' => 'Mengelola semua kelas di sekolah yang dipegangnya.',
         'event-staff' => 'Mengurus event dan peserta event.',
         'admin' => 'Semua menu admin.',
@@ -52,22 +52,6 @@
         <p class="mt-2 text-xs text-gray-500">Pakar melihat dan mengelola semua kelas di sekolah ini, termasuk buatan mentornya.</p>
         @error('schools')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
     </fieldset>
-
-    <div x-show="roles.includes('mentor')" x-cloak class="p-4 rounded-lg bg-blue-50/60 border border-blue-100">
-        <label for="supervisor_id" class="block text-sm font-medium text-gray-700 mb-2">Pakar atasan</label>
-        <select name="supervisor_id" id="supervisor_id"
-            class="w-full block px-4 py-2.5 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition">
-            <option value="">Pilih pakar…</option>
-            @foreach ($pakars as $pakar)
-                <option value="{{ $pakar->id }}" @selected((string) old('supervisor_id', $user->supervisor_id ?? request('supervisor', '')) === (string) $pakar->id)>{{ $pakar->name }}</option>
-            @endforeach
-        </select>
-        <p class="mt-1 text-xs text-gray-500">
-            Mentor membuat kelas di sekolah milik pakarnya dan hanya melihat kelas buatannya sendiri.
-            @if ($pakars->isEmpty()) Belum ada akun pakar: buat akun dengan role Pakar dulu. @endif
-        </p>
-        @error('supervisor_id')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-    </div>
 
     <fieldset x-show="roles.some(r => ! ['student', 'penulis'].includes(r))" x-cloak class="p-4 rounded-lg bg-gray-50 border border-gray-200">
         <legend class="text-sm font-medium text-gray-700 px-1">Tampil di website</legend>

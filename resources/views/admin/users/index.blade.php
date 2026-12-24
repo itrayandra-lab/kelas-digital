@@ -95,16 +95,9 @@
 </div>
 @endif
 
-@if($pakar)
-    <div class="flex flex-wrap items-center gap-3 mb-4 px-4 py-3 rounded-lg bg-primary-50 text-sm text-primary-800">
-        <span>Menampilkan mentor dari <strong>{{ $pakar->name }}</strong>.</span>
-        <a href="{{ route('admin.users.index', ['role' => 'mentor']) }}" class="font-semibold underline">Tampilkan semua mentor</a>
-    </div>
-@endif
-
 @php
-    // Pakar and mentor pages show who they work with instead of the role, which the page title already says.
-    $columns = ['pakar' => ['Sekolah', 'Mentor'], 'mentor' => ['Pakar atasan', 'Sekolah'], 'student' => ['Kelas', 'Assessment']][$role] ?? ['Peran', 'Terdaftar'];
+    // The pakar page shows their schools instead of the role, which the page title already says.
+    $columns = ['pakar' => ['Sekolah'], 'student' => ['Kelas', 'Assessment']][$role] ?? ['Peran', 'Terdaftar'];
     $th = 'px-6 py-3 text-left text-xs font-bold text-gray-600 uppercase tracking-wider';
 @endphp
 <div class="bg-white rounded-lg shadow-sm overflow-hidden">
@@ -145,24 +138,6 @@
                         </td>
                         @if($role === 'pakar')
                             <td class="px-6 py-4 text-sm text-gray-700">{{ $user->schools->pluck('name')->implode(', ') ?: 'Semua sekolah (pakar umum)' }}</td>
-                            <td class="px-6 py-4 text-sm whitespace-nowrap">
-                                @if($user->mentors_count)
-                                    <a href="{{ route('admin.users.index', ['role' => 'mentor', 'pakar' => $user->id]) }}" class="text-primary-600 hover:underline">{{ $user->mentors_count }} mentor</a>
-                                @else
-                                    <span class="text-gray-500">Belum ada</span>
-                                @endif
-                                <div class="mt-1"><a href="{{ route('admin.users.create', ['role' => 'mentor', 'supervisor' => $user->id]) }}" class="text-primary-600 hover:underline">+ Tambah mentor</a></div>
-                            </td>
-                        @elseif($role === 'mentor')
-                            <td class="px-6 py-4 text-sm">
-                                @if($user->supervisor)
-                                    <a href="{{ route('admin.users.index', ['role' => 'mentor', 'pakar' => $user->supervisor->id]) }}" class="text-gray-800 hover:underline">{{ $user->supervisor->name }}</a>
-                                @else
-                                    <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-xs font-semibold">Belum punya pakar</span>
-                                    <p class="mt-1 text-xs text-gray-500">Belum bisa dipilih di kelas. Klik Ubah lalu isi Pakar atasan.</p>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-sm text-gray-700">{{ $user->supervisor?->schools->pluck('name')->implode(', ') ?: '-' }}</td>
                         @elseif($role === 'student')
                             @foreach([false, true] as $isAssessment)
                                 @php $taken = $user->enrollments->filter(fn ($e) => $e->course && $e->course->is_assessment === $isAssessment); @endphp

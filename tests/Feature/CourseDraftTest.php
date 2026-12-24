@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Enrollment;
+use App\Models\Expert;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -32,9 +33,9 @@ class CourseDraftTest extends TestCase
         // The school page tells them why the program still says "coming soon" to visitors.
         $this->get(route('school.show', 'amaizing-class'))->assertSee('1 kelas masih draf');
         // A mentor's class is always a draft, and a mentor can't publish one.
-        $mentor = User::factory()->create(['username' => 'mentorseo', 'supervisor_id' => $pakar->id])->assignRole('mentor');
+        $mentor = User::factory()->create(['username' => 'mentorseo'])->assignRole('mentor');
         $this->actingAs($mentor)->post(route('admin.courses.store'), [
-            'title' => 'Kelas Mentor', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 1,
+            'expert_id' => Expert::create(['name' => 'Pakar SEO', 'user_id' => $pakar->id])->id, 'title' => 'Kelas Mentor', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 1,
         ])->assertSessionHasNoErrors();
         $mine = Course::where('title', 'Kelas Mentor')->firstOrFail();
         $this->assertFalse($mine->is_published);

@@ -74,7 +74,7 @@ class CourseController extends Controller
         $course = Course::create($this->people($request, $data) + [
             'title' => $data['title'],
             // Shown when the pakar has no website profile; a chosen profile's name replaces it (see Course::booted).
-            'instructor' => ($user->isMentor() ? $user->supervisor : null)?->name ?? $user->name,
+            'instructor' => $user->name,
             'created_by' => $user->id,
             // Admins and pakar choose to show it now or keep it a draft while it is filled; a mentor's starts as a draft.
             'is_published' => $user->can('publish classes') && $request->boolean('is_published'),
@@ -313,8 +313,8 @@ class CourseController extends Controller
 
     /**
      * Pakar and mentor of the class, by who is saving it. An admin picks both. A pakar is the pakar of a new class and
-     * picks one of their own mentors. A mentor is the mentor of a new class and their pakar its pakar. Saving an
-     * existing class never takes it from the pakar it already has, unless an admin does it.
+     * picks any mentor. A mentor is the mentor of a new class and picks its pakar. Saving an existing class never takes
+     * it from the pakar it already has, unless an admin does it.
      */
     private function people(Request $request, array $data, ?Course $course = null): array
     {
@@ -324,7 +324,7 @@ class CourseController extends Controller
             $user->managesAllCourses() => ['expert_id' => $data['expert_id'], 'mentor_id' => $data['mentor_id'] ?? null],
             $user->isPakar() => ['mentor_id' => $data['mentor_id'] ?? null] + ($course ? [] : ['expert_id' => $user->expertProfile?->id]),
             $course !== null => [],
-            default => ['expert_id' => $user->supervisor?->expertProfile?->id, 'mentor_id' => $user->id],
+            default => ['expert_id' => $data['expert_id'], 'mentor_id' => $user->id],
         };
     }
 
@@ -332,7 +332,9 @@ class CourseController extends Controller
     {
         $user = $request->user();
 
-        if ($user->managesAllCourses()) {
+        $mentors = User::role('mentor')->pluck('id');
+        // An admin picks the pakar of any class; a mentor picks it when making one.
+        if ($user->managesAllCourses() || ($user->isMentor() && ! $user->isPakar() && ! $request->route('course'))) {
             $expert = Expert::with(['schools', 'user.schools'])->find($request->input('expert_id'));
             $category = CourseCategory::find($request->input('course_category_id'));
             $school = $category?->parent_id ?? $category?->id;
@@ -343,14 +345,13 @@ class CourseController extends Controller
                         $fail('Pakar ini tidak mengajar di sekolah yang dipilih. Pilih pakar dari sekolah itu.');
                     }
                 }],
-                'mentor_id' => ['nullable', Rule::in($expert?->user_id ? User::role('mentor')->where('supervisor_id', $expert->user_id)->pluck('id') : [])],
-            ];
+            ] + ($user->managesAllCourses() ? ['mentor_id' => ['nullable', Rule::in($mentors)]] : []);
         }
 
-        // A pakar picks from their own mentors; the class's current mentor stays allowed.
+        // A pakar picks any mentor; the class's current mentor stays allowed.
         $current = Course::whereKey($request->route('course'))->value('mentor_id');
 
-        return $user->isPakar() ? ['mentor_id' => ['nullable', Rule::in($user->mentors()->pluck('id')->push($current)->filter())]] : [];
+        return $user->isPakar() ? ['mentor_id' => ['nullable', Rule::in($mentors->push($current)->filter())]] : [];
     }
 
     /** Uploaded pictures live under courses/; the shared default picture is never deleted. */
@@ -363,7 +364,7 @@ class CourseController extends Controller
 
     /**
      * Schools with their programs, and the experts the class can be shown under, as far as this user may use them:
-     * admins get everything; a pakar or mentor only their schools and their own expert profile.
+     * admins and mentors pick among all pakar and schools; a pakar gets their own schools.
      */
     private function formOptions(): array
     {
@@ -373,16 +374,12 @@ class CourseController extends Controller
         return [
             'schools' => CourseCategory::roots()->with('children')->orderBy('name')->get()
                 ->when($allowed !== null, fn ($schools) => $schools->whereIn('id', $allowed)->values()),
-            // Only admins choose; a pakar chooses among their own mentors, a mentor chooses nothing.
-            'experts' => $user->managesAllCourses()
+            // Admins and mentors choose the pakar; admins and pakar choose the mentor.
+            'experts' => $allowed === null
                 ? Expert::with(['schools:id', 'user.schools:id'])->orderBy('name')->get()
                     ->map(fn (Expert $e) => ['id' => $e->id, 'name' => $e->name, 'user_id' => $e->user_id, 'schools' => $e->schoolIds()])
                 : collect(),
-            'mentors' => match (true) {
-                $user->managesAllCourses() => User::role('mentor')->whereNotNull('supervisor_id')->orderBy('name')->get(['id', 'name', 'supervisor_id']),
-                $user->isPakar() => $user->mentors()->orderBy('name')->get(['id', 'name', 'supervisor_id']),
-                default => collect(),
-            },
+            'mentors' => $user->managesAllCourses() || $user->isPakar() ? User::role('mentor')->orderBy('name')->get(['id', 'name']) : collect(),
         ];
     }
 

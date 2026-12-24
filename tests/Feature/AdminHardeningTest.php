@@ -122,32 +122,26 @@ class AdminHardeningTest extends TestCase
         $this->put(route('admin.users.update', $student), $form($student, 'event-staff'))->assertSessionHasNoErrors();
         $this->assertTrue($student->fresh()->hasRole('event-staff'));
 
-        // A mentor needs a pakar to work under.
-        $this->put(route('admin.users.update', $student), $form($student, 'mentor'))->assertSessionHasErrors('supervisor_id');
+        // A mentor needs no pakar of their own: they pick one for each class.
+        $this->put(route('admin.users.update', $student), $form($student, 'mentor'))->assertSessionHasNoErrors();
 
         // The Mentor tab lists only mentors and its add button opens the form with the mentor role chosen.
         $mentor = User::factory()->create(['name' => 'Mentor Satu', 'username' => 'mentor1'])->assignRole('mentor');
-        $this->get(route('admin.users.index', ['role' => 'mentor']))->assertOk()->assertSee($mentor->name)->assertDontSee('murid')
-            ->assertSee('<title>Mentor', false)->assertSee('Belum punya pakar');
+        $this->get(route('admin.users.index', ['role' => 'mentor']))->assertOk()->assertSee($mentor->name)->assertSee('murid')->assertDontSee('adminray')
+            ->assertSee('<title>Mentor', false);
         $this->get(route('admin.users.create', ['role' => 'mentor']))->assertOk()->assertSee('name="roles[]" value="mentor" x-model="roles" checked', false);
 
-        // Pakar and mentor have their own lists: a pakar with their schools and mentors, a mentor with their pakar.
-        // A pakar who writes shows under Penulis too.
+        // The pakar list shows their schools. A pakar who writes shows under Penulis too.
         $pakar = User::factory()->create(['name' => 'Pakar Satu', 'username' => 'pakar1'])->assignRole('pakar');
         $pakar->schools()->attach(CourseCategory::where('slug', 'amaizing-class')->value('id'));
-        $mentor->update(['supervisor_id' => $pakar->id]);
         Article::create(['title' => 'Tulisan Pakar', 'content' => '<p>Isi</p>', 'status' => 'draft', 'post_type' => 'post', 'author' => 'Pakar Satu', 'author_id' => $pakar->id]);
         $this->get(route('admin.users.index', ['role' => 'pakar']))->assertOk()
-            ->assertSeeInOrder(['Pakar Satu', 'Menulis 1 artikel', 'amAIzing Class', '1 mentor', 'Tambah mentor'])->assertDontSee('Mentor Satu');
-        $this->get(route('admin.users.index', ['role' => 'mentor', 'pakar' => $pakar->id]))->assertOk()
-            ->assertSee('Menampilkan mentor dari <strong>Pakar Satu</strong>', false)
-            ->assertSeeInOrder(['Mentor Satu', 'Pakar Satu', 'amAIzing Class'])->assertDontSee('Belum punya pakar');
+            ->assertSeeInOrder(['Pakar Satu', 'Menulis 1 artikel', 'amAIzing Class'])->assertDontSee('Mentor Satu');
         $this->get(route('admin.users.index', ['role' => 'penulis']))->assertOk()->assertSee('Pakar Satu')->assertDontSee('Mentor Satu');
-        $this->get(route('admin.users.create', ['role' => 'mentor', 'supervisor' => $pakar->id]))->assertOk()->assertSee('<option value="'.$pakar->id.'" selected', false);
 
-        // Each sees their own team on the dashboard.
-        $this->actingAs($pakar)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'amAIzing Class', 'Mentor Satu']);
-        $this->actingAs($mentor)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'Pakar Satu', 'amAIzing Class']);
+        // The dashboard tells a pakar their schools and a mentor how the pakar of a class is chosen.
+        $this->actingAs($pakar)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'amAIzing Class']);
+        $this->actingAs($mentor)->get(route('admin.dashboard'))->assertOk()->assertSeeInOrder(['Tim kamu', 'Pilih pakar mana pun']);
     }
 
     public function test_an_employee_can_hold_several_roles_and_stay_a_participant(): void

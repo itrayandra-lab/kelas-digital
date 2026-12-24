@@ -35,17 +35,13 @@
                         <dd class="mt-1 font-medium text-gray-900">{{ $me->schools->pluck('name')->implode(', ') ?: 'Semua sekolah (pakar umum)' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-gray-500">Mentor yang membantumu</dt>
-                        <dd class="mt-1 font-medium text-gray-900">{{ $me->mentors->pluck('name')->implode(', ') ?: 'Belum ada. Admin bisa menambahkannya.' }}</dd>
+                        <dt class="text-gray-500">Mentor</dt>
+                        <dd class="mt-1 font-medium text-gray-900">Pilih mentor mana pun saat membuat atau mengubah kelas.</dd>
                     </div>
                 @else
                     <div>
-                        <dt class="text-gray-500">Pakar atasanmu</dt>
-                        <dd class="mt-1 font-medium text-gray-900">{{ $me->supervisor?->name ?? 'Belum ada. Minta admin mengisinya.' }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-gray-500">Sekolah</dt>
-                        <dd class="mt-1 font-medium text-gray-900">{{ $me->supervisor?->schools->pluck('name')->implode(', ') ?: '-' }}</dd>
+                        <dt class="text-gray-500">Pakar</dt>
+                        <dd class="mt-1 font-medium text-gray-900">Pilih pakar mana pun saat membuat kelas. Kelasnya masuk ke sekolah pakar itu.</dd>
                     </div>
                 @endif
             </dl>
