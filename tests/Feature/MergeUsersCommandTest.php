@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\CourseCategory;
 use App\Models\Employee;
 use App\Models\Enrollment;
+use App\Models\QuizAttempt;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,8 +54,29 @@ class MergeUsersCommandTest extends TestCase
         }
 
         $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--simpan' => true])->expectsOutputToContain('enrollments')->assertFailed();
+        // Only a double sign-up to a (free) assessment may be dropped; a class sign-up may hold a payment.
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--assessment-ganda' => true, '--simpan' => true])->assertFailed();
         $a->update(['email' => null]);
         $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--email' => true])->expectsOutputToContain('tidak punya email')->assertFailed();
         $this->assertNotNull($a->fresh());
+    }
+
+    public function test_a_double_assessment_sign_up_is_dropped_and_the_answers_kept(): void
+    {
+        $category = CourseCategory::create(['name' => 'Karyawan', 'description' => '-']);
+        $course = Course::create([
+            'title' => 'Assessment Tahunan', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0, 'is_assessment' => true,
+            'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => $category->id, 'level' => 'Beginner',
+        ]);
+        [$a, $b] = [User::factory()->create(['username' => 'a1']), User::factory()->create(['username' => 'b1'])];
+        foreach ([$a, $b] as $u) {
+            Enrollment::create(['user_id' => $u->id, 'course_id' => $course->id, 'status' => 'active']);
+            QuizAttempt::create(['user_id' => $u->id, 'course_id' => $course->id, 'kind' => 'post', 'score' => 80, 'passed' => true, 'answers' => []]);
+        }
+
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--assessment-ganda' => true, '--simpan' => true])->assertSuccessful();
+        $this->assertNull($a->fresh());
+        $this->assertSame(1, Enrollment::where('user_id', $b->id)->count());
+        $this->assertSame(2, QuizAttempt::where('user_id', $b->id)->count());
     }
 }

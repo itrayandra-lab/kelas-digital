@@ -13,6 +13,7 @@ class MergeUsers extends Command
         {dari : username akun yang dihapus}
         {ke : username akun yang dipertahankan}
         {--email : pakai email akun "dari" (misalnya email SSO karyawan) untuk akun "ke"}
+        {--assessment-ganda : kalau dua akun terdaftar di assessment yang sama, hapus pendaftaran akun "dari" (jawabannya tetap dipindah)}
         {--simpan : benar-benar simpan; tanpa ini hanya menampilkan rencana}';
 
     protected $description = 'Gabungkan dua akun milik satu orang: data akun "dari" pindah ke akun "ke", lalu akun "dari" dihapus.';
@@ -62,10 +63,17 @@ class MergeUsers extends Command
         $this->line("Dari: {$from->username} ({$from->name}, {$from->email}) → dihapus");
         $this->line("Ke:   {$to->username} ({$to->name}, {$to->email}) → dipertahankan");
 
+        // Two sign-ups to the same free assessment: the answers sit in quiz_attempts, so one sign-up row can go.
+        $doubleAssessments = $this->option('assessment-ganda')
+            ? DB::table('enrollments')->where('user_id', $from->id)
+                ->whereIn('course_id', DB::table('enrollments')->where('user_id', $to->id)->select('course_id'))
+                ->whereIn('course_id', DB::table('courses')->where('is_assessment', true)->select('id'))->pluck('id')
+            : collect();
+
         $clashes = [];
         foreach (self::ONE_PER_PERSON as $table => $keys) {
             $column = self::MOVE[$table];
-            $mine = DB::table($table)->where($column, $from->id)->get($keys ?: ['id']);
+            $mine = DB::table($table)->where($column, $from->id)->when($table === 'enrollments', fn ($q) => $q->whereNotIn('id', $doubleAssessments))->get($keys ?: ['id']);
             foreach ($mine as $row) {
                 $taken = DB::table($table)->where($column, $to->id)->where(fn ($q) => collect($keys)->each(fn ($k) => $q->where($k, $row->$k)))->exists();
                 if ($taken) {
@@ -74,15 +82,16 @@ class MergeUsers extends Command
             }
         }
         if ($clashes) {
-            $this->error('Kedua akun sama-sama punya data ini, jadi tidak bisa digabung otomatis: '.implode('; ', $clashes));
+            $this->error('Kedua akun sama-sama punya data ini, jadi tidak bisa digabung otomatis: '.implode('; ', $clashes).'. Kalau yang dobel hanya pendaftaran assessment, tambahkan --assessment-ganda.');
 
             return self::FAILURE;
         }
 
-        $counts = collect(self::MOVE)->map(fn ($column, $table) => DB::table($table)->where($column, $from->id)->count())->filter();
+        $counts = collect(self::MOVE)->map(fn ($column, $table) => DB::table($table)->where($column, $from->id)->count())
+            ->put('enrollments', DB::table('enrollments')->where('user_id', $from->id)->count() - $doubleAssessments->count())->filter();
         $schools = DB::table('course_category_user')->where('user_id', $from->id)->count();
         $roles = $from->getRoleNames()->diff($to->getRoleNames());
-        $this->table(['Data', 'Jumlah dipindah'], $counts->map(fn ($n, $t) => [$t, $n])->values()->push(['sekolah pakar', $schools])->push(['peran tambahan', $roles->implode(', ') ?: '-']));
+        $this->table(['Data', 'Jumlah dipindah'], $counts->map(fn ($n, $t) => [$t, $n])->values()->push(['sekolah pakar', $schools])->push(['pendaftaran assessment ganda dihapus', $doubleAssessments->count()])->push(['peran tambahan', $roles->implode(', ') ?: '-']));
         if ($this->option('email')) {
             $this->line("Email akun \"ke\" menjadi: {$from->email}");
         }
@@ -93,7 +102,8 @@ class MergeUsers extends Command
             return self::SUCCESS;
         }
 
-        DB::transaction(function () use ($from, $to, $roles) {
+        DB::transaction(function () use ($from, $to, $roles, $doubleAssessments) {
+            DB::table('enrollments')->whereIn('id', $doubleAssessments)->delete();
             foreach (self::MOVE as $table => $column) {
                 DB::table($table)->where($column, $from->id)->update([$column => $to->id]);
             }
