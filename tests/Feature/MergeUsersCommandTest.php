@@ -53,6 +53,8 @@ class MergeUsersCommandTest extends TestCase
         }
 
         $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--simpan' => true])->expectsOutputToContain('enrollments')->assertFailed();
+        $a->update(['email' => null]);
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--email' => true])->expectsOutputToContain('tidak punya email')->assertFailed();
         $this->assertNotNull($a->fresh());
     }
 }

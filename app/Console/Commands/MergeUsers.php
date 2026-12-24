@@ -53,6 +53,12 @@ class MergeUsers extends Command
             return self::FAILURE;
         }
 
+        if ($this->option('email') && blank($from->email)) {
+            $this->error("Akun {$from->username} tidak punya email, jadi --email akan mengosongkan email akun {$to->username}. Jalankan tanpa --email.");
+
+            return self::FAILURE;
+        }
+
         $this->line("Dari: {$from->username} ({$from->name}, {$from->email}) → dihapus");
         $this->line("Ke:   {$to->username} ({$to->name}, {$to->email}) → dipertahankan");
 
