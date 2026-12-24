@@ -1,0 +1,58 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Course;
+use App\Models\CourseCategory;
+use App\Models\Employee;
+use App\Models\Enrollment;
+use App\Models\User;
+use Database\Seeders\RolePermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class MergeUsersCommandTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_it_moves_the_participant_account_into_the_main_one_and_deletes_it(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $category = CourseCategory::create(['name' => 'Karyawan', 'description' => '-']);
+        $course = Course::create([
+            'title' => 'Assessment', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => $category->id, 'level' => 'Beginner',
+        ]);
+        $main = User::factory()->create(['username' => '21050', 'email' => 'elan@contoh.test'])->assignRole('content-manager');
+        $extra = User::factory()->create(['username' => 'k21050', 'email' => 'elan.sso@contoh.test'])->assignRole('student');
+        Employee::create(['code' => '21050', 'name' => 'Elan', 'email' => 'elan.sso@contoh.test', 'company' => 'PT Contoh', 'division' => 'Creative', 'user_id' => $extra->id]);
+        Enrollment::create(['user_id' => $extra->id, 'course_id' => $course->id, 'status' => 'active']);
+
+        $this->artisan('pengguna:gabung', ['dari' => 'k21050', 'ke' => '21050'])->expectsOutputToContain('Belum ada yang diubah')->assertSuccessful();
+        $this->assertNotNull($extra->fresh());
+
+        $this->artisan('pengguna:gabung', ['dari' => 'k21050', 'ke' => '21050', '--email' => true, '--simpan' => true])->assertSuccessful();
+        $main->refresh();
+        $this->assertNull($extra->fresh());
+        $this->assertSame('elan.sso@contoh.test', $main->email);
+        $this->assertSame($main->id, Employee::where('code', '21050')->value('user_id'));
+        $this->assertSame(1, Enrollment::where('user_id', $main->id)->count());
+        $this->assertEqualsCanonicalizing(['content-manager', 'student'], $main->getRoleNames()->all());
+    }
+
+    public function test_it_refuses_when_both_accounts_hold_the_same_one_per_person_data(): void
+    {
+        $category = CourseCategory::create(['name' => 'Karyawan', 'description' => '-']);
+        $course = Course::create([
+            'title' => 'Assessment', 'instructor' => 'Tim', 'description' => '-', 'course_type' => 'free', 'price' => 0,
+            'thumbnail' => 'default-course.jpg', 'trailer_video_id' => '', 'course_category_id' => $category->id, 'level' => 'Beginner',
+        ]);
+        [$a, $b] = [User::factory()->create(['username' => 'a1']), User::factory()->create(['username' => 'b1'])];
+        foreach ([$a, $b] as $u) {
+            Enrollment::create(['user_id' => $u->id, 'course_id' => $course->id, 'status' => 'active']);
+        }
+
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--simpan' => true])->expectsOutputToContain('enrollments')->assertFailed();
+        $this->assertNotNull($a->fresh());
+    }
+}
