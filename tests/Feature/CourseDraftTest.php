@@ -32,15 +32,19 @@ class CourseDraftTest extends TestCase
         $this->get(route('course.show', $course->slug))->assertOk()->assertSee('Draf');
         // The school page tells them why the program still says "coming soon" to visitors.
         $this->get(route('school.show', 'amaizing-class'))->assertSee('1 kelas masih draf');
-        // A mentor's class is always a draft, and a mentor can't publish one.
+        // A mentor saves a draft too, and publishes it when it is ready.
         $mentor = User::factory()->create(['username' => 'mentorseo'])->assignRole('mentor');
         $this->actingAs($mentor)->post(route('admin.courses.store'), [
-            'expert_id' => Expert::create(['name' => 'Pakar SEO', 'user_id' => $pakar->id])->id, 'title' => 'Kelas Mentor', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 1,
+            'expert_id' => Expert::create(['name' => 'Pakar SEO', 'user_id' => $pakar->id])->id, 'title' => 'Kelas Mentor', 'description' => 'Belajar.', 'course_type' => 'free', 'level' => 'Beginner', 'course_category_id' => $program->id, 'is_published' => 0,
         ])->assertSessionHasNoErrors();
         $mine = Course::where('title', 'Kelas Mentor')->firstOrFail();
         $this->assertFalse($mine->is_published);
-        $this->get(route('admin.courses.index'))->assertSee('Pakar atau admin yang menerbitkan');
-        $this->put(route('admin.courses.publish', $mine), ['is_published' => 1])->assertForbidden();
+        $this->get(route('admin.courses.index'))->assertSee('Terbitkan');
+        $this->put(route('admin.courses.publish', $mine), ['is_published' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue($mine->fresh()->is_published);
+        // ... but not someone else's class.
+        $this->put(route('admin.courses.publish', $course), ['is_published' => 0])->assertForbidden();
+        $mine->update(['is_published' => false]);
         $this->actingAs($pakar);
 
         // Visitors and other learners get a 404 and don't find it in the catalog; an enrolled learner keeps access.

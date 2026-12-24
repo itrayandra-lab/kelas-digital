@@ -76,7 +76,7 @@ class CourseController extends Controller
             // Shown when the pakar has no website profile; a chosen profile's name replaces it (see Course::booted).
             'instructor' => $user->name,
             'created_by' => $user->id,
-            // Admins and pakar choose to show it now or keep it a draft while it is filled; a mentor's starts as a draft.
+            // Admins, pakar and mentors choose to show it now or keep it a draft while it is filled.
             'is_published' => $user->can('publish classes') && $request->boolean('is_published'),
             'description' => $data['description'],
             'course_type' => $data['course_type'],
