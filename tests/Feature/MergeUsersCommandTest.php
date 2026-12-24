@@ -55,13 +55,19 @@ class MergeUsersCommandTest extends TestCase
 
         $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--simpan' => true])->expectsOutputToContain('enrollments')->assertFailed();
         // Only a double sign-up to a (free) assessment may be dropped; a class sign-up may hold a payment.
-        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--assessment-ganda' => true, '--simpan' => true])->assertFailed();
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--daftar-ganda' => true, '--simpan' => true])->assertFailed();
         $a->update(['email' => null]);
         $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--email' => true])->expectsOutputToContain('tidak punya email')->assertFailed();
         $this->assertNotNull($a->fresh());
+
+        // A trial sign-up (no order) to the same class holds no payment, so it may go.
+        Enrollment::where('user_id', $a->id)->update(['payment_method' => 'trial']);
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--daftar-ganda' => true, '--simpan' => true])->assertSuccessful();
+        $this->assertNull($a->fresh());
+        $this->assertSame(1, Enrollment::where('user_id', $b->id)->count());
     }
 
-    public function test_a_double_assessment_sign_up_is_dropped_and_the_answers_kept(): void
+    public function test_a_retaken_assessment_keeps_only_the_first_try(): void
     {
         $category = CourseCategory::create(['name' => 'Karyawan', 'description' => '-']);
         $course = Course::create([
@@ -74,9 +80,14 @@ class MergeUsersCommandTest extends TestCase
             QuizAttempt::create(['user_id' => $u->id, 'course_id' => $course->id, 'kind' => 'post', 'score' => 80, 'passed' => true, 'answers' => []]);
         }
 
-        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--assessment-ganda' => true, '--simpan' => true])->assertSuccessful();
+        // Both took it: the merge stops unless told to keep the first try.
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--daftar-ganda' => true, '--simpan' => true])
+            ->expectsOutputToContain('--nilai-pertama')->assertFailed();
+        // a1 started first, so a1's answers stay and b1's later retake goes.
+        QuizAttempt::where('user_id', $a->id)->update(['score' => 40, 'created_at' => now()->subHour()]);
+        $this->artisan('pengguna:gabung', ['dari' => 'a1', 'ke' => 'b1', '--nilai-pertama' => true, '--simpan' => true])->assertSuccessful();
         $this->assertNull($a->fresh());
         $this->assertSame(1, Enrollment::where('user_id', $b->id)->count());
-        $this->assertSame(2, QuizAttempt::where('user_id', $b->id)->count());
+        $this->assertSame([40], QuizAttempt::where('user_id', $b->id)->pluck('score')->all());
     }
 }
