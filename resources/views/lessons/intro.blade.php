@@ -113,7 +113,7 @@
             <li>Setiap soal punya batas waktu yang tampil di layar, biasanya {{ \App\Models\QuizAttempt::rule('choice_seconds') }} detik untuk soal pilihan dan {{ \App\Models\QuizAttempt::rule('essay_seconds') / 60 }} menit untuk essay. Kalau waktunya habis, soal dianggap kosong dan langsung lanjut.</li>
             <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
             <li>Pre-test berisi soal pilihan dan benar/salah. Post-test bisa berisi essay. Essay dinilai dari isi jawabanmu dibandingkan dengan kunci jawaban pengajar, bukan dari panjang tulisan atau tata bahasa. Salah ketik dan bahasa sehari-hari tidak mengurangi nilai.</li>
-            <li>Kalau post-test berisi essay, nilainya gabungan: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%.</li>
+            <li>Kalau post-test berisi essay, nilainya gabungan: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%, kecuali tes yang memakai poin. Cara hitungnya tertulis di halaman awal tiap tes.</li>
         </ul>
     </div>
     @endif

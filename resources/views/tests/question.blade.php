@@ -13,6 +13,7 @@
 [data-no-copy] textarea { -webkit-user-select:text; user-select:text; }
 .q-opt { display:flex; align-items:center; gap:.7rem; padding:.8rem 1rem; border:1.5px solid var(--border); border-radius:12px; margin-top:.6rem; cursor:pointer; font-size:.92rem; color:var(--ink-2); background:#fff; }
 .q-opt:hover { background:var(--surf); }
+.q-opt:has(input:disabled) { opacity:.55; cursor:not-allowed; }
 .q-opt:has(input:checked) { border-color:var(--blue); background:var(--blue-xl); }
 .q-timer { width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Sora',sans-serif; font-weight:800; font-size:1.25rem; color:var(--ink); background:conic-gradient(var(--blue) calc(var(--p) * 1%), var(--border) 0); position:relative; flex-shrink:0; }
 .q-timer::before { content:''; position:absolute; inset:6px; background:#fff; border-radius:50%; }
@@ -35,7 +36,7 @@
             <div style="flex:1;">
                 <div style="display:flex;justify-content:space-between;font-size:.8rem;color:var(--muted);margin-bottom:.35rem;">
                     <span>Soal <strong style="color:var(--ink);">{{ $number }}</strong> dari {{ $total }}</span>
-                    @if($question->type === 'multiple')<span style="font-weight:700;color:var(--blue);">Pilih semua yang benar</span>@endif
+                    @if($question->type === 'multiple')<span style="font-weight:700;color:var(--blue);">{{ $question->pickLimit() ? 'Pilih '.$question->pickLimit().' jawaban' : 'Pilih semua yang benar' }}</span>@endif
                 </div>
                 <div style="height:6px;background:var(--border);border-radius:999px;overflow:hidden;">
                     <div style="height:100%;width:{{ ($number - 1) / $total * 100 }}%;background:var(--blue);"></div>
@@ -111,6 +112,17 @@
             block(e);
             document.getElementById('q-paste-hint').style.display = 'block';
         }));
+    }
+
+    const picks = {{ (int) $question->pickLimit() }};
+    if (picks) {
+        const boxes = [...form.querySelectorAll('input[type=checkbox]')];
+        const sync = () => {
+            const full = boxes.filter(b => b.checked).length >= picks;
+            boxes.forEach(b => b.disabled = full && !b.checked);
+        };
+        form.addEventListener('change', sync);
+        sync();
     }
 
     const tick = setInterval(function () {

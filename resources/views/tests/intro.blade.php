@@ -97,9 +97,11 @@
                         <li>Sudah yakin dengan jawabanmu? Klik <strong>Lanjut</strong> tanpa menunggu waktu habis.</li>
                         <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
                         <li>Tes bisa diulang {{ \App\Models\QuizAttempt::rule('retake_minutes') }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
+                        @php $usesPoints = \App\Models\QuizAttempt::usesPoints($questions, $course); @endphp
+                        @if($usesPoints)<li>Nilai dihitung dari jumlah poin: {{ $questions->groupBy('type')->map(fn ($qs, $type) => $qs->count().' soal '.['single' => 'pilih 1 jawaban', 'multiple' => 'pilih beberapa jawaban', 'true_false' => 'benar/salah', 'essay' => 'essay'][$type].' ('.$qs->sum(fn ($q) => $q->points ?? 1).' poin)')->implode(', ') }}. Jawaban yang benar sebagian tetap dapat poin, dan salah pilih tidak mengurangi poin.</li>@endif
                         @if($hasEssay)
                             <li>Jawaban essay dibandingkan dengan kunci jawaban pengajar, bukan dinilai dari panjang tulisan atau tata bahasa. Nilainya muncul beberapa menit setelah tes selesai.</li>
-                            @if($kind === 'post' && ! $course->is_assessment && $questions->contains(fn ($q) => $q->type !== 'essay'))<li>Nilai akhir post-test: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%.</li>@endif
+                            @if($kind === 'post' && ! $usesPoints && ! $course->is_assessment && $questions->contains(fn ($q) => $q->type !== 'essay'))<li>Nilai akhir post-test: soal pilihan {{ 100 - $course->essay_weight }}% dan essay {{ $course->essay_weight }}%.</li>@endif
                         @endif
                     </ul>
                 @else

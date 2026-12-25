@@ -207,6 +207,15 @@
         <p class="mt-1 text-xs text-gray-500">Kosongkan untuk otomatis: {{ \App\Models\QuizAttempt::rule('choice_seconds') }} detik untuk pilihan ganda dan benar/salah, {{ $essaySeconds / 60 }} menit untuk essay.</p>
     </div>
 
+    @unless($assess)
+        <div>
+            <label for="points_{{ $formId }}" class="block text-sm font-medium text-gray-700 mb-1">Poin soal</label>
+            <input type="number" id="points_{{ $formId }}" name="points" value="{{ $keep ? old('points') : $question?->points }}" min="1" max="100" placeholder="kosong = bobot biasa"
+                class="w-full md:w-64 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500">
+            <p class="mt-1 text-xs text-gray-500">Kalau ada soal yang diisi poin, nilai tes ini dihitung dari jumlah poin, bukan bobot essay kelas. Soal pilihan ganda lebih dari 1 jawaban: tiap jawaban benar dapat bagian poin, dan peserta hanya bisa memilih sebanyak jumlah jawaban benar.</p>
+        </div>
+    @endunless
+
     <div class="flex gap-2">
         <button type="submit" class="px-4 py-2 bg-primary-600 text-white text-sm font-semibold rounded-lg hover:bg-primary-700">Simpan soal</button>
         <button type="button" @click="$dispatch('close-form')" class="px-4 py-2 bg-white border border-gray-300 text-sm rounded-lg">Batal</button>

@@ -259,6 +259,7 @@ class QuizAttempt extends Model
      *
      * In a class, as in a school exam, the choice questions and the essays are each scored out of 100 and
      * combined by the class's essay weight: 60/40 by default, whatever the number of questions on each side.
+     * A class test with points on its questions adds up those points instead (1 for a question left without).
      * An assessment counts every question as one point; its ranking weighs competencies instead.
      */
     public function grade(Collection $questions, Course $course): void
@@ -280,6 +281,7 @@ class QuizAttempt extends Model
 
         $share = match (true) {
             $questions->isEmpty() => 1.0,
+            self::usesPoints($questions, $course) => $questions->sum(fn ($q) => $credit($q) * ($q->points ?? 1)) / $questions->sum(fn ($q) => $q->points ?? 1),
             $course->is_assessment, $essayAvg === null || $choiceAvg === null => $average($questions),
             default => $choiceAvg * (100 - $course->essay_weight) / 100 + $essayAvg * $course->essay_weight / 100,
         };
@@ -291,6 +293,12 @@ class QuizAttempt extends Model
             // The pre-test only needs to be taken; the post-test must reach the course's pass score.
             'passed' => $this->kind === 'pre' || $score >= $course->post_test_pass_score,
         ]);
+    }
+
+    /** Whether this test's score is a sum of points rather than the class's choice/essay weighting. */
+    public static function usesPoints(Collection $questions, Course $course): bool
+    {
+        return ! $course->is_assessment && $questions->contains(fn ($q) => (bool) $q->points);
     }
 
     private function clean(CourseQuestion $question, mixed $answer): mixed

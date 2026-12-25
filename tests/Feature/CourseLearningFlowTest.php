@@ -537,6 +537,56 @@ class CourseLearningFlowTest extends TestCase
         $this->assertStringContainsString('Skor 55/100', $attempt->ai_feedback[$essay->id]);
     }
 
+    /** The mid test: 30 × 1, 15 × 3 and 5 × 5 points. Each correct pick is a point and a wrong pick costs nothing. */
+    public function test_a_test_with_points_is_scored_by_points(): void
+    {
+        $section = $this->course->sections()->create(['title' => 'Mid Test', 'order' => 9]);
+        $answers = $marks = [];
+        $add = function (string $type, int $points, array|string $options) use ($section) {
+            $q = $this->question($section, 'post', $type, 'Soal poin', $options);
+            $q->update(['points' => $points]);
+
+            return $q->fresh('options');
+        };
+        foreach (range(1, 30) as $i) {
+            $q = $add('single', 1, ['Benar' => true, 'Salah' => false]);
+            $answers[$q->id] = $q->options->firstWhere('is_correct', $i <= 24)->id;
+        }
+        foreach ([3, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1] as $right) {
+            $q = $add('multiple', 3, ['A' => true, 'B' => true, 'C' => true, 'D' => false, 'E' => false]);
+            [$correct, $wrong] = $q->options->partition('is_correct');
+            $answers[$q->id] = $correct->take($right)->concat($wrong->take(3 - $right))->pluck('id')->all();
+        }
+        foreach ([1, 0.5, 1, 0, 1] as $mark) {
+            $marks[$add('essay', 5, 'Kunci')->id] = $mark;
+        }
+        $this->assertSame(3, $q->pickLimit());
+        $this->assertSame(0.0, $q->scoreFor([]));
+        $this->assertEqualsWithDelta(1 / 3, $q->scoreFor($q->options->pluck('id')->all()), 0.0001); // ticking everything doesn't pay off
+
+        $attempt = new QuizAttempt(['kind' => 'post', 'answers' => $answers, 'essay_marks' => $marks]);
+        $attempt->grade($section->questions()->with('options')->get(), $this->course);
+        $this->assertSame(75, $attempt->score); // 24 + 33 + 17.5 = 74.5 of 100
+    }
+
+    public function test_admin_sets_points_and_learners_see_the_pick_limit(): void
+    {
+        $this->seed(RolePermissionSeeder::class);
+        $section = $this->course->sections()->create(['title' => 'Mid Test', 'order' => 0]);
+        $data = ['type' => 'multiple', 'question' => 'Pilih tiga', 'correct' => ['0', '1', '2'],
+            'options' => array_map(fn ($t) => ['text' => $t], ['A', 'B', 'C', 'D', 'E'])];
+        $this->actingAs(User::factory()->create(['username' => 'poinadmin'])->assignRole('admin'));
+        $this->post(route('admin.questions.store', [$section, 'post']), $data + ['points' => 0])->assertSessionHasErrors('points');
+        $this->post(route('admin.questions.store', [$section, 'post']), $data + ['points' => 3])->assertSessionHasNoErrors();
+        $this->assertSame(3, $section->questions()->sole()->points);
+
+        $this->actingAs($this->student());
+        $url = [$this->course->slug, $section, 'post'];
+        $this->get(route('course.test', $url))->assertOk()->assertSee('Nilai dihitung dari jumlah poin: 1 soal pilih beberapa jawaban (3 poin)');
+        $this->post(route('course.test.start', $url));
+        $this->get(route('course.test', $url))->assertOk()->assertSee('Pilih 3 jawaban')->assertDontSee('Pilih semua yang benar');
+    }
+
     /** The AI scores each rubric criterion; the weighting is done by the app, and an admin can correct one criterion. */
     public function test_an_essay_with_a_rubric_is_scored_per_criterion(): void
     {

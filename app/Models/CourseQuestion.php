@@ -19,9 +19,9 @@ class CourseQuestion extends Model
     /** Pre-tests only measure the starting point, so they have no essays. */
     public const PRE_TYPES = ['single', 'multiple', 'true_false'];
 
-    protected $fillable = ['course_id', 'section_id', 'kind', 'dimension_id', 'type', 'question', 'image', 'answer_key', 'rubric', 'order', 'duration_seconds'];
+    protected $fillable = ['course_id', 'section_id', 'kind', 'dimension_id', 'type', 'question', 'image', 'answer_key', 'rubric', 'order', 'duration_seconds', 'points'];
 
-    protected $casts = ['rubric' => 'array'];
+    protected $casts = ['rubric' => 'array', 'points' => 'integer'];
 
     protected static function booted(): void
     {
@@ -105,10 +105,17 @@ class CourseQuestion extends Model
             ? QuizAttempt::ASSESSMENT_MULTIPLE_PICKS : null;
     }
 
+    /** How many options a learner may tick in a test scored by points: as many as there are right ones. Null means no limit. */
+    public function pickLimit(): ?int
+    {
+        return $this->points && $this->type === 'multiple' ? $this->options->where('is_correct', true)->count() : null;
+    }
+
     /**
      * Credit for a choice question, from 0 to 1. Single and true/false are all or nothing. "Pick all that
      * apply" gives partial credit: each correct pick adds a share, each wrong pick takes one away
-     * (so ticking every option doesn't pay off), never below zero. Essays are scored by the AI or an admin.
+     * (so ticking every option doesn't pay off), never below zero. With points, every correct pick counts and a
+     * wrong one costs nothing, since only as many options as there are right ones may be ticked. Essays are scored by the AI or an admin.
      */
     public function scoreFor(mixed $answer): float
     {
@@ -141,6 +148,11 @@ class CourseQuestion extends Model
         // Pick-three in an assessment: 3 right = 1, 2 right = 0.5, 0 or 1 right = 0 (Part 3 scoring rule), whatever the third pick was.
         if ($correct->count() === QuizAttempt::ASSESSMENT_MULTIPLE_PICKS && in_array($this->course_id, Course::assessmentIds()) && $this->options->count() > $correct->count()) {
             return [0.0, 0.0, 0.5, 1.0][min($hits, 3)];
+        }
+
+        // The page stops at the limit; picks beyond it (a tampered form) each cancel a correct one.
+        if ($this->points) {
+            return max(0, $hits - max(0, $given->count() - $correct->count())) / $correct->count();
         }
 
         return max(0, $hits - $misses) / $correct->count();

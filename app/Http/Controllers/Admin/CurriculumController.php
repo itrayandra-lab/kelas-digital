@@ -298,7 +298,7 @@ class CurriculumController extends Controller
             ->when($to === 'pre', fn ($qs) => $qs->whereIn('type', CourseQuestion::PRE_TYPES));
         DB::transaction(function () use ($questions, $section, $to) {
             foreach ($questions->values() as $i => $q) {
-                $copy = $section->questions()->create($q->only(['course_id', 'type', 'question', 'answer_key', 'rubric', 'duration_seconds']) + ['kind' => $to, 'order' => $i + 1]);
+                $copy = $section->questions()->create($q->only(['course_id', 'type', 'question', 'answer_key', 'rubric', 'duration_seconds', 'points']) + ['kind' => $to, 'order' => $i + 1]);
                 $copy->options()->createMany($q->options->map->only(['text', 'is_correct'])->all());
             }
         });
@@ -585,6 +585,7 @@ class CurriculumController extends Controller
             'question' => 'required|string|max:5000',
             'answer_key' => 'exclude_unless:type,essay|required|string|max:5000',
             'duration_seconds' => 'nullable|integer|min:5|max:600',
+            'points' => 'nullable|integer|min:1|max:100',
             'rubric' => 'exclude_unless:type,essay|nullable|array|max:10',
             'rubric.*.name' => 'exclude_unless:type,essay|required|string|max:100',
             'rubric.*.weight' => 'exclude_unless:type,essay|required|integer|min:1|max:100',
@@ -605,6 +606,7 @@ class CurriculumController extends Controller
             'duration_seconds.integer' => 'Durasi harus berupa angka detik.',
             'duration_seconds.min' => 'Durasi minimal 5 detik.',
             'duration_seconds.max' => 'Durasi maksimal 600 detik (10 menit).',
+            'points.*' => 'Poin soal diisi angka bulat 1 sampai 100, atau dikosongkan.',
             'rubric.*.name.required' => 'Isi nama setiap kriteria rubrik, atau hapus barisnya.',
             'rubric.*.weight.required' => 'Isi bobot setiap kriteria rubrik.',
             'rubric.*.weight.min' => 'Bobot kriteria rubrik minimal 1%.',
@@ -631,6 +633,7 @@ class CurriculumController extends Controller
             'rubric' => $rubric ?: null,
             'dimension_id' => $data['dimension_id'] ?? null,
             'duration_seconds' => $data['duration_seconds'] ?? null,
+            'points' => $course->is_assessment ? null : ($data['points'] ?? null),
         ];
     }
 
