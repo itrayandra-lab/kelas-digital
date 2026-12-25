@@ -580,9 +580,13 @@ class CourseLearningFlowTest extends TestCase
         $this->post(route('admin.questions.store', [$section, 'post']), $data + ['points' => 3])->assertSessionHasNoErrors();
         $this->assertSame(3, $section->questions()->sole()->points);
 
+        $section->questions()->update(['duration_seconds' => 75]);
+        $this->question($section, 'post', 'essay', 'Jelaskan', 'Kunci')->update(['duration_seconds' => 300]);
+
         $this->actingAs($this->student());
         $url = [$this->course->slug, $section, 'post'];
-        $this->get(route('course.test', $url))->assertOk()->assertSee('Nilai dihitung dari jumlah poin: 1 soal pilih beberapa jawaban (3 poin)');
+        $this->get(route('course.test', $url))->assertOk()->assertSee('Nilai dihitung dari jumlah poin: 1 soal pilih beberapa jawaban (3 poin)')
+            ->assertSee('Setiap soal pilihan punya waktu 75 detik, setiap soal essay punya waktu 5 menit');
         $this->post(route('course.test.start', $url));
         $this->get(route('course.test', $url))->assertOk()->assertSee('Pilih 3 jawaban')->assertDontSee('Pilih semua yang benar');
     }

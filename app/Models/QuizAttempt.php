@@ -115,6 +115,14 @@ class QuizAttempt extends Model
         return (int) ceil($questions->sum(fn ($q) => self::secondsFor($q)) / 60);
     }
 
+    /** The time these questions really give, for telling learners: "75", or "60 sampai 90" when it differs per question. */
+    public static function timeRange(Collection $questions, int $unit = 1): string
+    {
+        $times = $questions->map(fn ($q) => round(self::secondsFor($q) / $unit, 1));
+
+        return $times->min() === $times->max() ? (string) $times->min() : $times->min().' sampai '.$times->max();
+    }
+
     public function secondsLeft(CourseQuestion $question): int
     {
         return max(0, self::secondsFor($question) - (int) $this->question_started_at->diffInSeconds(now(), true));

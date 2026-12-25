@@ -10,8 +10,8 @@
 
 @section('content')
 @php
-    $choiceSeconds = \App\Models\QuizAttempt::rule('choice_seconds');
-    $essayMinutes = \App\Models\QuizAttempt::rule('essay_seconds') / 60;
+    $timeRule = $questions->groupBy(fn ($q) => $q->type === 'essay' ? 'essay' : 'pilihan')
+        ->map(fn ($qs, $kind) => "setiap soal {$kind} punya waktu ".($kind === 'essay' ? \App\Models\QuizAttempt::timeRange($qs, 60).' menit' : \App\Models\QuizAttempt::timeRange($qs).' detik'))->implode(', ');
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
 
@@ -93,7 +93,7 @@
                     <div style="font-size:.8rem;font-weight:700;color:var(--ink);margin-bottom:.3rem;">Tata cara</div>
                     <ul data-tour="test-rules" style="font-size:.85rem;color:var(--ink-2);line-height:1.9;padding-left:1.1rem;list-style:disc;">
                         <li>Soal muncul satu per satu. Kamu tidak bisa kembali ke soal sebelumnya.</li>
-                        <li>Setiap soal pilihan punya waktu {{ $choiceSeconds }} detik{{ $hasEssay ? ', dan setiap soal essay '.$essayMinutes.' menit' : '' }}. Kalau waktunya habis, soal itu dianggap kosong dan langsung lanjut.</li>
+                        <li>{{ ucfirst($timeRule) }}. Kalau waktunya habis, soal itu dianggap kosong dan langsung lanjut.</li>
                         <li>Sudah yakin dengan jawabanmu? Klik <strong>Lanjut</strong> tanpa menunggu waktu habis.</li>
                         <li>Me-refresh atau menutup halaman tidak menghentikan waktu.</li>
                         <li>Tes bisa diulang {{ \App\Models\QuizAttempt::rule('retake_minutes') }} menit setelah percobaan terakhir selesai.{{ $kind === 'post' ? ' Nilai resminya diambil dari percobaan pertama yang lulus.' : ' Nilai awalnya tetap dari pre-test pertama.' }}</li>
@@ -258,15 +258,13 @@
 @push('scripts')
 @include('partials.tour-assets')
 @php
-    $choiceSeconds = \App\Models\QuizAttempt::rule('choice_seconds');
-    $essayMinutes = \App\Models\QuizAttempt::rule('essay_seconds') / 60;
     $hasEssay = $questions->contains('type', 'essay');
     $totalMinutes = \App\Models\QuizAttempt::minutesFor($questions);
 @endphp
 <script>
 {{-- Shown before the first test of each kind, because the timer only starts after "Mulai". --}}
 KATour.page({{ Js::from('test-'.$kind) }}, [
-  { element: '[data-tour="test-stats"]', popover: { title: {{ Js::from("Waktunya {$totalMinutes} menit") }}, description: {{ Js::from("Setiap soal pilihan punya waktu {$choiceSeconds} detik".($hasEssay ? " dan setiap essay {$essayMinutes} menit" : '').". Di atas soal ada hitungan mundur. Kalau waktunya habis, soal itu dianggap kosong dan otomatis pindah ke soal berikutnya.".($kind === 'post' ? " Nilai minimal untuk lulus: {$course->post_test_pass_score}." : '')) }}, side: 'bottom' } },
+  { element: '[data-tour="test-stats"]', popover: { title: {{ Js::from("Waktunya {$totalMinutes} menit") }}, description: {{ Js::from(ucfirst($timeRule).". Di atas soal ada hitungan mundur. Kalau waktunya habis, soal itu dianggap kosong dan otomatis pindah ke soal berikutnya.".($kind === 'post' ? " Nilai minimal untuk lulus: {$course->post_test_pass_score}." : '')) }}, side: 'bottom' } },
   { element: '[data-tour="test-rules"]', popover: { title: 'Baca tata caranya', description: {{ Js::from('Soal muncul satu per satu dan tidak bisa kembali ke soal sebelumnya. Kalau sudah yakin, klik Lanjut tanpa menunggu waktu habis.'.($hasEssay ? ' Untuk soal essay, tulis jawaban dengan kata-katamu sendiri. Tidak perlu sama persis dengan materi; yang dinilai adalah maksudnya.' : '')) }}, side: 'top' } },
   { element: '[data-tour="test-start"]', popover: { title: 'Siap? Klik di sini', description: {{ Js::from('Waktu mulai berjalan begitu tombol ini diklik. Pastikan internet stabil dan kamu tidak sedang terburu-buru.'.($kind === 'pre' ? ' Pre-test tidak menentukan lulus atau tidak, jadi kerjakan dengan santai.' : ' Kalau belum lulus, kamu bisa mencoba lagi.')) }}, side: 'top' } }
 ]);
